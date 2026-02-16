@@ -12,14 +12,13 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 | Fallout 4 | Creation Engine | ✅ Plugin Ready |
 | Starfield | Creation Engine 2 | ✅ Plugin Ready |
 | The Witcher 3 | REDengine 3 | ✅ Plugin Ready |
-| Fallout: New Vegas | Gamebryo | ✅ Plugin Ready |
-| Fallout 3 | Gamebryo | ✅ Plugin Ready |
-| Morrowind | Gamebryo | ✅ Plugin Ready |
-| Oblivion Remastered | Unreal Engine 5 | ✅ Plugin Ready |
-| Elden Ring | FromSoftware Engine | ✅ Plugin Ready |
-| Mount & Blade II: Bannerlord | TaleWorlds Engine | ✅ Plugin Ready |
-| Stardew Valley | Custom (SMAPI) | ✅ Plugin Ready |
-
+| Fallout: New Vegas | Gamebryo | ⚠️ Plugin Ready (untested) |
+| Fallout 3 | Gamebryo | ⚠️ Plugin Ready (untested) |
+| Morrowind | Gamebryo | ⚠️ Plugin Ready (untested) |
+| Oblivion Remastered | Unreal Engine 5 | ⚠️ Plugin Ready (untested) |
+| Elden Ring | FromSoftware Engine | ⚠️ Plugin Ready (untested) |
+| Mount & Blade II: Bannerlord | TaleWorlds Engine | ⚠️ Plugin Ready (untested) |
+| Stardew Valley | Custom (SMAPI) | ⚠️ Plugin Ready (untested) |
 ## Features
 
 - Native Linux application (Python + PySide6/Qt)
