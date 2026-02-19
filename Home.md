@@ -6,10 +6,21 @@ Welcome to the Anvil-Organizer wiki!
 |---------|-------------|
 | [Anvil Organizer](Anvil-Organizer) | Features & Supported Games |
 | [Installation](Installation) | Setup Guide |
-| [Sessions](sessions/) | Daily Development Reports |
-| [Features](features/) | Feature Specifications |
-| [QA Reports](qa/) | Quality Assurance |
-| [Code Reviews](reviews/) | Code Analysis |
+
+## Sessions
+
+| Date | Summary |
+|------|---------|
+| [2026-02-19](session-2026-02-19) | Wiki setup |
+| [2026-02-18](session-2026-02-18) | Bugfixes, i18n |
+
+## Development Docs
+
+Pages follow naming conventions:
+- `session-YYYY-MM-DD` - Daily reports
+- `feature-NAME` - Feature specs
+- `qa-NAME` - QA reports
+- `review-NAME` - Code reviews
 
 ---
 
@@ -19,7 +30,10 @@ Welcome to the Anvil-Organizer wiki!
 |---------|--------------|
 | [Anvil Organizer](Anvil-Organizer#anvil-organizer-deutsch) | Funktionen & Unterstützte Spiele |
 | [Installation](Installation-‐-deutsch) | Installationsanleitung |
-| [Sessions](sessions/) | Tägliche Entwicklungsberichte |
-| [Features](features/) | Feature-Spezifikationen |
-| [QA Reports](qa/) | Qualitätsprüfungen |
-| [Code Reviews](reviews/) | Code-Analysen |
+
+## Sessions
+
+| Datum | Zusammenfassung |
+|-------|-----------------|
+| [2026-02-19](session-2026-02-19) | Wiki eingerichtet |
+| [2026-02-18](session-2026-02-18) | Bugfixes, i18n |

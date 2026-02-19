@@ -6,11 +6,9 @@
 - [Anvil Organizer](Anvil-Organizer)
 - [Installation](Installation)
 
-## Development
-- [Sessions](sessions/)
-- [Features](features/)
-- [QA Reports](qa/)
-- [Code Reviews](reviews/)
+## Sessions
+- [2026-02-19](session-2026-02-19)
+- [2026-02-18](session-2026-02-18)
 
 ---
 
