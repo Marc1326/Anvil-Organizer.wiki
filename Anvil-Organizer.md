@@ -8,10 +8,11 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 |------|--------|--------|
 | Cyberpunk 2077 | REDengine 4 | ✅ Full Support |
 | Baldur's Gate 3 | Divinity Engine | ✅ Full Support |
-| Skyrim Special Edition | Creation Engine | ✅ Plugin Ready |
-| Fallout 4 | Creation Engine | ✅ Plugin Ready |
-| Starfield | Creation Engine 2 | ✅ Plugin Ready |
-| The Witcher 3 | REDengine 3 | ✅ Plugin Ready |
+| The Witcher 3 | REDengine 3 | ✅ Full Support |
+| Red Dead Redemption 2 | RAGE | ✅ Full Support |
+| Skyrim Special Edition | Creation Engine | 🔧 In Development (plugins.txt pending) |
+| Fallout 4 | Creation Engine | 🔧 In Development (plugins.txt pending) |
+| Starfield | Creation Engine 2 | 🔧 In Development (plugins.txt pending) |
 | Fallout: New Vegas | Gamebryo | ⚠️ Plugin Ready (untested) |
 | Fallout 3 | Gamebryo | ⚠️ Plugin Ready (untested) |
 | Morrowind | Gamebryo | ⚠️ Plugin Ready (untested) |
