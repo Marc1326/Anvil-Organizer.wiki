@@ -31,6 +31,9 @@ chmod +x install.sh
 This creates a virtual environment, installs dependencies, and adds a desktop entry to your app menu.
 
 ### Manual Install
+
+> ⚠️ Manual install does not create a desktop entry. You will need to start the app from the terminal each time. Use `install.sh` or the AppImage instead for a better experience.
+
 ```bash
 git clone https://github.com/Marc1326/Anvil-Organizer.git
 cd Anvil-Organizer

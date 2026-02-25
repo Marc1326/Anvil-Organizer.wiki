@@ -31,6 +31,9 @@ chmod +x install.sh
 Das erstellt eine virtuelle Umgebung, installiert Abhängigkeiten und fügt einen Eintrag im Anwendungsmenü hinzu.
 
 ### Manuelle Installation
+
+> ⚠️ Die manuelle Installation erstellt keinen Desktop-Eintrag. Die App muss jedes Mal über das Terminal gestartet werden. Nutze `install.sh` oder das AppImage für eine bessere Erfahrung.
+
 ```bash
 git clone https://github.com/Marc1326/Anvil-Organizer.git
 cd Anvil-Organizer
