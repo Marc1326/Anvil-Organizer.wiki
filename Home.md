@@ -11,6 +11,7 @@ Welcome to the Anvil-Organizer wiki!
 
 | Date | Summary |
 |------|---------|
+| [2026-02-24](session-2026-02-24) | Bugfixes, release polish |
 | [2026-02-19](session-2026-02-19) | Wiki setup |
 | [2026-02-18](session-2026-02-18) | Bugfixes, i18n |
 
@@ -35,5 +36,6 @@ Pages follow naming conventions:
 
 | Datum | Zusammenfassung |
 |-------|-----------------|
+| [2026-02-24](session-2026-02-24) | Bugfixes, Release-Polish |
 | [2026-02-19](session-2026-02-19) | Wiki eingerichtet |
 | [2026-02-18](session-2026-02-18) | Bugfixes, i18n |
