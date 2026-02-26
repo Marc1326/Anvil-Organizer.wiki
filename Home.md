@@ -15,5 +15,33 @@ Welcome to the Anvil-Organizer wiki!
 
 | Bereich | Beschreibung |
 |---------|--------------|
-| [Anvil Organizer](Anvil-Organizer#anvil-organizer-deutsch) | Funktionen & Unterstützte Spiele |
+| [Anvil Organizer](Anvil-Organizer-‐-deutsch) | Funktionen & Unterstützte Spiele |
 | [Installation](Installation-‐-deutsch) | Installationsanleitung |
+
+## Français
+
+| Section | Description |
+|---------|-------------|
+| [Anvil Organizer](Anvil-Organizer-‐-français) | Fonctionnalités & Jeux supportés |
+| [Installation](Installation-‐-français) | Guide d'installation |
+
+## Español
+
+| Sección | Descripción |
+|---------|-------------|
+| [Anvil Organizer](Anvil-Organizer-‐-español) | Características & Juegos compatibles |
+| [Instalación](Installation-‐-español) | Guía de instalación |
+
+## Italiano
+
+| Sezione | Descrizione |
+|---------|-------------|
+| [Anvil Organizer](Anvil-Organizer-‐-italiano) | Funzionalità & Giochi supportati |
+| [Installazione](Installation-‐-italiano) | Guida all'installazione |
+
+## Português
+
+| Seção | Descrição |
+|-------|-----------|
+| [Anvil Organizer](Anvil-Organizer-‐-português) | Funcionalidades & Jogos suportados |
+| [Instalação](Installation-‐-português) | Guia de instalação |
