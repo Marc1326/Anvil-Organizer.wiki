@@ -45,3 +45,10 @@ Welcome to the Anvil-Organizer wiki!
 |-------|-----------|
 | [Anvil Organizer](Anvil-Organizer-‐-português) | Funcionalidades & Jogos suportados |
 | [Instalação](Installation-‐-português) | Guia de instalação |
+
+## Русский
+
+| Раздел | Описание |
+|--------|----------|
+| [Anvil Organizer](Anvil-Organizer-‐-русский) | Возможности & Поддерживаемые игры |
+| [Установка](Installation-‐-русский) | Руководство по установке |

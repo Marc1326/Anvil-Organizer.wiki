@@ -25,3 +25,7 @@
 ## Português
 - [Anvil Organizer](Anvil-Organizer-‐-português)
 - [Instalação](Installation-‐-português)
+
+## Русский
+- [Anvil Organizer](Anvil-Organizer-‐-русский)
+- [Установка](Installation-‐-русский)

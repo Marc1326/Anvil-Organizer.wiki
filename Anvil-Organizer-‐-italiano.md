@@ -29,7 +29,7 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 - Supporto multi-gioco tramite sistema di plugin
 - Sistema di profili con mod attivi per profilo (meglio di MO2!)
 - Distribuzione basata su link simbolici (nessun filesystem virtuale)
-- Integrazione API Nexus Mods (gestione link nxm://, download)
+- Integrazione API Nexus Mods (SSO-Login, chiave API, download diretti, link nxm://)
 - Rilevamento conflitti con indicatori visivi
 - Categorie mod con assegnazione primaria/secondaria
 - Rilevamento automatico dei framework e installazione diretta (CET, RED4ext, ecc.)
@@ -37,7 +37,11 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 - Pannello filtri con chip di proprietà e categorie
 - Backup e ripristino (ZIP con preservazione meta.ini)
 - Controllo automatico degli aggiornamenti (GitHub Releases)
-- Multilingue (6 lingue: EN, DE, ES, FR, IT, PT)
+- Browser salvataggi (visualizzazione saves, apertura nel file manager)
+- Evidenziazione conflitti mod (clic su mod → vincitori verde, perdenti rosso)
+- Gestore link NXM (download con un clic da Nexus Mods)
+- F4SE Proton Shim (abilita F4SE su Linux/Proton — prima mondiale!)
+- Multilingue (7 lingue: EN, DE, ES, FR, IT, PT, RU)
 - Supporto BG3 con workflow separato per file PAK
 - Pannello log per il debug
 
