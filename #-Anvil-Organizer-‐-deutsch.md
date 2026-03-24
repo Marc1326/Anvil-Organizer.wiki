@@ -33,6 +33,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 - Mod categories with primary/secondary support
 - Framework auto-detection and direct install (CET, RED4ext, etc.)
 - Collapsible separators with custom colors
+- Multi-selection drag & drop: select multiple mods and move them all at once
 - Filter panel with property and category chips
 - Backup & Restore (ZIP with meta.ini preservation)
 - Automatic update check (GitHub releases)
@@ -88,6 +89,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Mod-Kategorien mit Primär-/Sekundärzuweisung
 - Framework-Erkennung und Direktinstallation (CET, RED4ext, etc.)
 - Einklappbare Separatoren mit eigenen Farben
+- Mehrfachauswahl per Drag & Drop: mehrere Mods gleichzeitig auswählen und verschieben
 - Filter-Panel mit Eigenschafts- und Kategorie-Chips
 - Sicherung & Wiederherstellung (ZIP mit meta.ini)
 - Automatische Update-Prüfung (GitHub Releases)
