@@ -4,36 +4,66 @@ Um gerenciador de mods nativo para Linux — a alternativa de código aberto ao 
 
 > ⚠️ **Desenvolvimento inicial** — Anvil Organizer está em desenvolvimento ativo. Espere bugs e mudanças.
 
-## Jogos suportados
+## Jogos suportados (8 completos + 27 Beta)
 
-| Jogo | Motor | Estado |
-|------|-------|--------|
-| Cyberpunk 2077 | REDengine 4 | ✅ Suporte completo |
-| Baldur's Gate 3 | Divinity Engine | ✅ Suporte completo |
-| The Witcher 3 | REDengine 3 | ✅ Suporte completo |
-| Red Dead Redemption 2 | RAGE | ✅ Suporte completo |
-| Skyrim Special Edition | Creation Engine | 🔧 Em desenvolvimento (sistema de load-order pendente) |
-| Fallout 4 | Creation Engine | ✅ Suporte completo (F4SE Proton Shim, empacotamento BA2) |
-| Starfield | Creation Engine 2 | ✅ Suporte completo (SFSE Proton Shim, Address Library) |
-| Fallout: New Vegas | Gamebryo | ⚠️ Plugin pronto (não testado) |
-| Fallout 3 | Gamebryo | ⚠️ Plugin pronto (não testado) |
-| Morrowind | Gamebryo | ⚠️ Plugin pronto (não testado) |
-| Oblivion Remastered | Unreal Engine 5 | ⚠️ Plugin pronto (não testado) |
-| Elden Ring | FromSoftware Engine | ⚠️ Plugin pronto (não testado) |
-| Mount & Blade II: Bannerlord | TaleWorlds Engine | ⚠️ Plugin pronto (não testado) |
-| Stardew Valley | Custom (SMAPI) | ⚠️ Plugin pronto (não testado) |
+### Suporte completo
+
+| Jogo | Motor | Notas |
+|------|-------|-------|
+| Cyberpunk 2077 | REDengine 4 | CET, RED4ext, REDmod |
+| Red Dead Redemption 2 | RAGE | ASI Loader |
+| The Witcher 3: Wild Hunt | REDengine 3 | Script Merger |
+| Baldur's Gate 3 | Divinity Engine | modsettings.lsx, NativeModLoader, BG3WASD |
+| Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, empacotamento BA2, plugins.txt |
+| Fallout 4 | Creation Engine | F4SE Proton Shim, empacotamento BA2, plugins.txt |
+| Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
+| Fallout: New Vegas | Gamebryo | NVSE, plugins.txt |
+
+### Beta (27 jogos — plugin pronto, testado pela comunidade)
+
+| Jogo | Motor |
+|------|-------|
+| Mount & Blade II: Bannerlord | TaleWorlds Engine |
+| Blade & Sorcery | Unity |
+| Control | Northlight Engine |
+| Dark Souls: Remastered | FromSoftware Engine |
+| Darkest Dungeon | Custom Engine |
+| Divinity: Original Sin Enhanced Edition | Divinity Engine |
+| Dragon Age 2 | Eclipse Engine |
+| Dragon Age: Origins | Eclipse Engine |
+| Dragon's Dogma: Dark Arisen | MT Framework |
+| Elden Ring | FromSoftware Engine |
+| Fallout 3 | Gamebryo |
+| Final Fantasy VII Remake | Unreal Engine 4 |
+| Hogwarts Legacy | Unreal Engine 5 |
+| Kingdom Come: Deliverance | CryEngine |
+| Monster Hunter: World | MT Framework |
+| Morrowind | Gamebryo |
+| NieR: Automata | Custom Engine |
+| No Man's Sky | Custom Engine |
+| Oblivion Remastered | Unreal Engine 5 |
+| Sekiro: Shadows Die Twice | FromSoftware Engine |
+| Stardew Valley | Custom (SMAPI) |
+| Stellar Blade | Unreal Engine 4 |
+| Subnautica | Unity |
+| The Witcher | Aurora Engine |
+| The Witcher 2 | REDengine |
+| Valheim | Unity |
 
 ## Funcionalidades
 
 - Aplicação Linux nativa (Python + PySide6/Qt)
 - Suporte multi-jogo via sistema de plugins
+- Sistema de plugins aberto — adicionar novos jogos pela interface (Arquivo → Criar plugin de jogo)
+- Editor de plugins para modificar plugins de jogos existentes
+- Definições de frameworks baseadas em JSON
 - Sistema de perfis com mods ativos por perfil (melhor que o MO2!)
 - Implantação baseada em links simbólicos (sem sistema de arquivos virtual)
 - Integração com a API do Nexus Mods (SSO-Login, chave API, downloads diretos, links nxm://)
 - Aba de informações Nexus — obter detalhes do mod com um clique, visualizar no diálogo de detalhes
 - Detecção de conflitos com indicadores visuais
 - Categorias de mods com atribuição primária/secundária
-- Detecção automática de frameworks e instalação direta (CET, RED4ext, F4SE, SFSE, etc.)
+- Detecção automática de frameworks e instalação direta (CET, RED4ext, F4SE, SFSE, SKSE64, etc.)
 - Framework Reverse-Sync — detecta versões mais recentes de frameworks e as preserva
 - Separadores dobráveis com cores personalizadas
 - Arrastar com seleção múltipla: mover vários mods ao mesmo tempo
@@ -45,6 +75,7 @@ Um gerenciador de mods nativo para Linux — a alternativa de código aberto ao 
 - Diálogo de detalhes do mod com navegação próximo/anterior e aba de imagens
 - Gerenciador de links NXM (downloads com um clique do Nexus Mods)
 - Bloqueio de jogo ativo — a interface é bloqueada enquanto um jogo está em execução
+- SKSE64 Proton Shim (habilita SKSE64 no Linux/Proton para Skyrim SE)
 - F4SE Proton Shim (habilita F4SE no Linux/Proton — estreia mundial!)
 - SFSE Proton Shim (habilita SFSE no Linux/Proton)
 - BG3 lista de mods unificada com auto-deploy para modsettings.lsx

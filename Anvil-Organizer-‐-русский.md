@@ -4,36 +4,66 @@
 
 > ⚠️ **Ранняя разработка** — Anvil Organizer находится в активной разработке. Возможны ошибки и критические изменения.
 
-## Поддерживаемые игры
+## Поддерживаемые игры (8 полных + 27 Бета)
 
-| Игра | Движок | Статус |
-|------|--------|--------|
-| Cyberpunk 2077 | REDengine 4 | ✅ Полная поддержка |
-| Baldur's Gate 3 | Divinity Engine | ✅ Полная поддержка |
-| The Witcher 3 | REDengine 3 | ✅ Полная поддержка |
-| Red Dead Redemption 2 | RAGE | ✅ Полная поддержка |
-| Skyrim Special Edition | Creation Engine | 🔧 В разработке (система порядка загрузки) |
-| Fallout 4 | Creation Engine | ✅ Полная поддержка (F4SE Proton Shim, упаковка BA2) |
-| Starfield | Creation Engine 2 | ✅ Полная поддержка (SFSE Proton Shim, Address Library) |
-| Fallout: New Vegas | Gamebryo | ⚠️ Плагин готов (не тестировался) |
-| Fallout 3 | Gamebryo | ⚠️ Плагин готов (не тестировался) |
-| Morrowind | Gamebryo | ⚠️ Плагин готов (не тестировался) |
-| Oblivion Remastered | Unreal Engine 5 | ⚠️ Плагин готов (не тестировался) |
-| Elden Ring | FromSoftware Engine | ⚠️ Плагин готов (не тестировался) |
-| Mount & Blade II: Bannerlord | TaleWorlds Engine | ⚠️ Плагин готов (не тестировался) |
-| Stardew Valley | Custom (SMAPI) | ⚠️ Плагин готов (не тестировался) |
+### Полная поддержка
+
+| Игра | Движок | Примечания |
+|------|--------|------------|
+| Cyberpunk 2077 | REDengine 4 | CET, RED4ext, REDmod |
+| Red Dead Redemption 2 | RAGE | ASI Loader |
+| The Witcher 3: Wild Hunt | REDengine 3 | Script Merger |
+| Baldur's Gate 3 | Divinity Engine | modsettings.lsx, NativeModLoader, BG3WASD |
+| Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, упаковка BA2, plugins.txt |
+| Fallout 4 | Creation Engine | F4SE Proton Shim, упаковка BA2, plugins.txt |
+| Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
+| Fallout: New Vegas | Gamebryo | NVSE, plugins.txt |
+
+### Бета (27 игр — плагин готов, протестировано сообществом)
+
+| Игра | Движок |
+|------|--------|
+| Mount & Blade II: Bannerlord | TaleWorlds Engine |
+| Blade & Sorcery | Unity |
+| Control | Northlight Engine |
+| Dark Souls: Remastered | FromSoftware Engine |
+| Darkest Dungeon | Custom Engine |
+| Divinity: Original Sin Enhanced Edition | Divinity Engine |
+| Dragon Age 2 | Eclipse Engine |
+| Dragon Age: Origins | Eclipse Engine |
+| Dragon's Dogma: Dark Arisen | MT Framework |
+| Elden Ring | FromSoftware Engine |
+| Fallout 3 | Gamebryo |
+| Final Fantasy VII Remake | Unreal Engine 4 |
+| Hogwarts Legacy | Unreal Engine 5 |
+| Kingdom Come: Deliverance | CryEngine |
+| Monster Hunter: World | MT Framework |
+| Morrowind | Gamebryo |
+| NieR: Automata | Custom Engine |
+| No Man's Sky | Custom Engine |
+| Oblivion Remastered | Unreal Engine 5 |
+| Sekiro: Shadows Die Twice | FromSoftware Engine |
+| Stardew Valley | Custom (SMAPI) |
+| Stellar Blade | Unreal Engine 4 |
+| Subnautica | Unity |
+| The Witcher | Aurora Engine |
+| The Witcher 2 | REDengine |
+| Valheim | Unity |
 
 ## Возможности
 
 - Нативное приложение для Linux (Python + PySide6/Qt)
 - Поддержка нескольких игр через систему плагинов
+- Открытая система плагинов — добавление новых игр через интерфейс (Файл → Создать плагин игры)
+- Редактор плагинов для изменения существующих плагинов игр
+- Определения фреймворков на основе JSON
 - Система профилей с отдельными активными модами для каждого профиля (лучше MO2!)
 - Развёртывание на основе символических ссылок (без виртуальной файловой системы)
 - Интеграция с Nexus Mods API (SSO-Login, API Key, прямые загрузки, nxm://-ссылки)
 - Вкладка информации Nexus — получение данных о моде одним кликом, просмотр в диалоге деталей
 - Обнаружение конфликтов с визуальными индикаторами
 - Категории модов с первичной/вторичной поддержкой
-- Автоматическое обнаружение и установка фреймворков (CET, RED4ext, F4SE, SFSE и др.)
+- Автоматическое обнаружение и установка фреймворков (CET, RED4ext, F4SE, SFSE, SKSE64 и др.)
 - Framework Reverse-Sync — обнаруживает более новые версии фреймворков и сохраняет их
 - Сворачиваемые разделители с пользовательскими цветами
 - Множественный выбор при перетаскивании: перемещение нескольких модов одновременно
@@ -45,6 +75,7 @@
 - Диалог деталей мода с навигацией вперёд/назад и вкладкой изображений
 - Обработчик NXM-ссылок (загрузка в один клик с Nexus Mods)
 - Блокировка при запущенной игре — интерфейс блокируется пока игра запущена
+- SKSE64 Proton Shim (позволяет SKSE64 работать под Linux/Proton для Skyrim SE)
 - F4SE Proton Shim (позволяет F4SE работать под Linux/Proton — мировая премьера!)
 - SFSE Proton Shim (позволяет SFSE работать под Linux/Proton)
 - BG3 единый список модов с автоматическим развёртыванием в modsettings.lsx

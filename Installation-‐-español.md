@@ -8,8 +8,8 @@ No necesita instalación — descargar, hacer ejecutable, iniciar.
 
 ### Iniciar
 ```bash
-chmod +x Anvil_Organizer-0.1.0-x86_64.AppImage
-./Anvil_Organizer-0.1.0-x86_64.AppImage
+chmod +x Anvil_Organizer-1.1.0-x86_64.AppImage
+./Anvil_Organizer-1.1.0-x86_64.AppImage
 ```
 
 ---
