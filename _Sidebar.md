@@ -5,11 +5,13 @@
 ## English
 - [Anvil Organizer](Anvil-Organizer)
 - [Installation](Installation)
+- [Create Game Plugin](Create-Game-Plugin)
 - [Migration from Windows](Migration-from-Windows)
 
 ## Deutsch
 - [Anvil Organizer](Anvil-Organizer-‐-deutsch)
 - [Installation](Installation-‐-deutsch)
+- [Game-Plugin erstellen](Create-Game-Plugin-‐-deutsch)
 - [Migration von Windows](Migration-from-Windows-‐-deutsch)
 
 ## Français

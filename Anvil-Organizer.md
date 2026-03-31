@@ -86,6 +86,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 ## Pages
 
 - [Installation](Installation)
+- [Create Game Plugin](Create-Game-Plugin)
 - [Getting Started](Getting-Started)
 - [FAQ](FAQ)
 
@@ -179,5 +180,6 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 ## Seiten
 
 - [Installation](Installation-‐-deutsch)
+- [Game-Plugin erstellen](Create-Game-Plugin-‐-deutsch)
 - [Erste Schritte](Getting-Started)
 - [FAQ](FAQ)
