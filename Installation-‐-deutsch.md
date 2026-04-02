@@ -42,7 +42,3 @@ python3 -m venv .venv
 .venv/bin/python main.py
 ```
 
-## Pakete (in Arbeit)
-- 📦 AUR (Arch/CachyOS/Manjaro)
-- 📦 .deb (Debian/Ubuntu/Mint)
-- 📦 .rpm (Fedora/openSUSE)
