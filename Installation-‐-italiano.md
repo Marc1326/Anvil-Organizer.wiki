@@ -1,15 +1,40 @@
-## AppImage (consigliato)
+## Script di installazione (consigliato)
 
-Nessuna installazione necessaria — scarica, rendi eseguibile, avvia.
+Un comando per installare Anvil con voce nel desktop e handler NXM:
 
-### Download
-- [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest)
-- [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/TODO)
-
-### Avvio
 ```bash
-chmod +x Anvil_Organizer-1.1.0-x86_64.AppImage
-./Anvil_Organizer-1.1.0-x86_64.AppImage
+curl -sSL https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/Anvil-Organizer-installer.sh | bash
+```
+
+Questo scarica l'ultima AppImage in `~/Applications/`, crea una voce nel desktop e registra l'handler dei link NXM. Non richiede `sudo`.
+
+---
+
+## AppImage (manuale)
+
+Scaricare da [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), rendere eseguibile, avviare:
+
+```bash
+chmod +x Anvil_Organizer-*-x86_64.AppImage
+./Anvil_Organizer-*-x86_64.AppImage
+```
+
+---
+
+## Pacchetto .deb (Debian / Ubuntu)
+
+Scaricare da [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), poi:
+
+```bash
+sudo apt install ./anvil-organizer_*_amd64.deb
+```
+
+---
+
+## AUR (Arch Linux, CachyOS, EndeavourOS, Manjaro)
+
+```bash
+paru -S anvil-organizer
 ```
 
 ---
@@ -32,7 +57,7 @@ Questo crea un ambiente virtuale, installa le dipendenze e aggiunge una voce nel
 
 ### Installazione manuale
 
-> ⚠️ L'installazione manuale non crea una voce nel desktop. L'applicazione dovrà essere avviata dal terminale ogni volta. Usa `install.sh` o l'AppImage per un'esperienza migliore.
+> ⚠️ L'installazione manuale non crea una voce nel desktop. L'applicazione dovrà essere avviata dal terminale ogni volta. Usa lo script di installazione o l'AppImage per un'esperienza migliore.
 
 ```bash
 git clone https://github.com/Marc1326/Anvil-Organizer.git
@@ -41,4 +66,3 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py
 ```
-

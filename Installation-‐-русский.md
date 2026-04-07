@@ -1,15 +1,40 @@
-## AppImage (рекомендуется)
+## Скрипт установки (рекомендуется)
 
-Установка не требуется — скачайте, сделайте исполняемым, запустите.
+Одна команда для установки Anvil с ярлыком и обработчиком NXM-ссылок:
 
-### Загрузка
-- [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest)
-- [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/TODO)
-
-### Запуск
 ```bash
-chmod +x Anvil_Organizer-1.1.0-x86_64.AppImage
-./Anvil_Organizer-1.1.0-x86_64.AppImage
+curl -sSL https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/Anvil-Organizer-installer.sh | bash
+```
+
+Скрипт загружает последнюю AppImage в `~/Applications/`, создаёт ярлык на рабочем столе и регистрирует обработчик NXM-ссылок. `sudo` не требуется.
+
+---
+
+## AppImage (вручную)
+
+Скачать с [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), сделать исполняемым, запустить:
+
+```bash
+chmod +x Anvil_Organizer-*-x86_64.AppImage
+./Anvil_Organizer-*-x86_64.AppImage
+```
+
+---
+
+## Пакет .deb (Debian / Ubuntu)
+
+Скачать с [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), затем:
+
+```bash
+sudo apt install ./anvil-organizer_*_amd64.deb
+```
+
+---
+
+## AUR (Arch Linux, CachyOS, EndeavourOS, Manjaro)
+
+```bash
+paru -S anvil-organizer
 ```
 
 ---
@@ -32,7 +57,7 @@ chmod +x install.sh
 
 ### Ручная установка
 
-> ⚠️ Ручная установка не создаёт ярлык на рабочем столе. Приложение придётся запускать из терминала каждый раз. Используйте `install.sh` или AppImage для лучшего опыта.
+> ⚠️ Ручная установка не создаёт ярлык на рабочем столе. Приложение придётся запускать из терминала каждый раз. Используйте скрипт установки или AppImage для лучшего опыта.
 
 ```bash
 git clone https://github.com/Marc1326/Anvil-Organizer.git
@@ -41,4 +66,3 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py
 ```
-

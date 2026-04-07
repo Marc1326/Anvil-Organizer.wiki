@@ -1,15 +1,40 @@
-## AppImage (recommended)
+## Installer Script (recommended)
 
-No installation needed — download, make executable, run.
+One command to install Anvil with desktop entry and NXM handler:
 
-### Download
-- [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest)
-- [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/TODO)
-
-### Run
 ```bash
-chmod +x Anvil_Organizer-1.1.0-x86_64.AppImage
-./Anvil_Organizer-1.1.0-x86_64.AppImage
+curl -sSL https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/Anvil-Organizer-installer.sh | bash
+```
+
+This downloads the latest AppImage to `~/Applications/`, creates a desktop entry, and registers the NXM link handler. No `sudo` required.
+
+---
+
+## AppImage (manual)
+
+Download from [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), make executable, run:
+
+```bash
+chmod +x Anvil_Organizer-*-x86_64.AppImage
+./Anvil_Organizer-*-x86_64.AppImage
+```
+
+---
+
+## .deb Package (Debian / Ubuntu)
+
+Download from [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), then:
+
+```bash
+sudo apt install ./anvil-organizer_*_amd64.deb
+```
+
+---
+
+## AUR (Arch Linux, CachyOS, EndeavourOS, Manjaro)
+
+```bash
+paru -S anvil-organizer
 ```
 
 ---
@@ -32,7 +57,7 @@ This creates a virtual environment, installs dependencies, and adds a desktop en
 
 ### Manual Install
 
-> ⚠️ Manual install does not create a desktop entry. You will need to start the app from the terminal each time. Use `install.sh` or the AppImage instead for a better experience.
+> ⚠️ Manual install does not create a desktop entry. You will need to start the app from the terminal each time. Use the installer script or the AppImage instead for a better experience.
 
 ```bash
 git clone https://github.com/Marc1326/Anvil-Organizer.git
@@ -41,4 +66,3 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py
 ```
-
