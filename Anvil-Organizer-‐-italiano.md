@@ -4,7 +4,7 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 
 > ⚠️ **Sviluppo iniziale** — Anvil Organizer è in fase di sviluppo attivo. Potrebbero verificarsi bug e modifiche.
 
-## Giochi supportati (8 completi + 27 Beta)
+## Giochi supportati (7 completi + 28 Beta)
 
 ### Supporto completo
 
@@ -17,9 +17,8 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 | Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, impacchettamento BA2, plugins.txt |
 | Fallout 4 | Creation Engine | F4SE Proton Shim, impacchettamento BA2, plugins.txt |
 | Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
-| Fallout: New Vegas | Gamebryo | NVSE, plugins.txt |
 
-### Beta (27 giochi — plugin pronto, testato dalla comunità)
+### Beta (28 giochi — plugin pronto, feedback benvenuto)
 
 | Gioco | Motore |
 |-------|--------|
@@ -49,11 +48,14 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 | The Witcher | Aurora Engine |
 | The Witcher 2 | REDengine |
 | Valheim | Unity |
+| Fallout: New Vegas | Gamebryo |
+| Ghost Recon Breakpoint | AnvilNext / Forge |
 
 ## Funzionalità
 
 - Applicazione Linux nativa (Python + PySide6/Qt)
 - Supporto multi-gioco tramite sistema di plugin
+- Gestione dello spazio di archiviazione per componenti, istanze di gioco e l’intera directory dati di Anvil
 - Sistema di plugin aperto — aggiungere nuovi giochi tramite interfaccia (File → Crea plugin di gioco)
 - Editor di plugin per modificare plugin di giochi esistenti
 - Definizioni di framework basate su JSON
@@ -80,6 +82,7 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 - SFSE Proton Shim (abilita SFSE su Linux/Proton)
 - BG3 lista mod unificata con auto-deploy su modsettings.lsx
 - BG3 supporto framework (NativeModLoader, BG3WASD)
+- Distribuzione nativa degli archivi Forge di Ghost Recon Breakpoint con backup e ripristino verificati
 - Multilingue (7 lingue: EN, DE, ES, FR, IT, PT, RU)
 - Pannello log per il debug
 

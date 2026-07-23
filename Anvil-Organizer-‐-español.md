@@ -4,7 +4,7 @@ Un gestor de mods nativo para Linux — la alternativa de código abierto a Mod 
 
 > ⚠️ **Desarrollo temprano** — Anvil Organizer está en desarrollo activo. Se esperan errores y cambios.
 
-## Juegos compatibles (8 completos + 27 Beta)
+## Juegos compatibles (7 completos + 28 Beta)
 
 ### Soporte completo
 
@@ -17,9 +17,8 @@ Un gestor de mods nativo para Linux — la alternativa de código abierto a Mod 
 | Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, empaquetado BA2, plugins.txt |
 | Fallout 4 | Creation Engine | F4SE Proton Shim, empaquetado BA2, plugins.txt |
 | Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
-| Fallout: New Vegas | Gamebryo | NVSE, plugins.txt |
 
-### Beta (27 juegos — plugin listo, probado por la comunidad)
+### Beta (28 juegos — plugin listo, comentarios bienvenidos)
 
 | Juego | Motor |
 |-------|-------|
@@ -49,11 +48,14 @@ Un gestor de mods nativo para Linux — la alternativa de código abierto a Mod 
 | The Witcher | Aurora Engine |
 | The Witcher 2 | REDengine |
 | Valheim | Unity |
+| Fallout: New Vegas | Gamebryo |
+| Ghost Recon Breakpoint | AnvilNext / Forge |
 
 ## Características
 
 - Aplicación nativa de Linux (Python + PySide6/Qt)
 - Soporte multi-juego mediante sistema de plugins
+- Gestión de almacenamiento para componentes, instancias de juego y el directorio de datos completo de Anvil
 - Sistema de plugins abierto — agregar nuevos juegos desde la interfaz (Archivo → Crear plugin de juego)
 - Editor de plugins para modificar plugins de juegos existentes
 - Definiciones de frameworks basadas en JSON
@@ -80,6 +82,7 @@ Un gestor de mods nativo para Linux — la alternativa de código abierto a Mod 
 - SFSE Proton Shim (habilita SFSE en Linux/Proton)
 - BG3 lista de mods unificada con auto-deploy a modsettings.lsx
 - BG3 soporte de frameworks (NativeModLoader, BG3WASD)
+- Despliegue nativo de archivos Forge de Ghost Recon Breakpoint con copia de seguridad y restauración verificadas
 - Multilingüe (7 idiomas: EN, DE, ES, FR, IT, PT, RU)
 - Panel de registros para depuración
 

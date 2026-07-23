@@ -4,7 +4,7 @@ Um gerenciador de mods nativo para Linux — a alternativa de código aberto ao 
 
 > ⚠️ **Desenvolvimento inicial** — Anvil Organizer está em desenvolvimento ativo. Espere bugs e mudanças.
 
-## Jogos suportados (8 completos + 27 Beta)
+## Jogos suportados (7 completos + 28 Beta)
 
 ### Suporte completo
 
@@ -17,9 +17,8 @@ Um gerenciador de mods nativo para Linux — a alternativa de código aberto ao 
 | Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, empacotamento BA2, plugins.txt |
 | Fallout 4 | Creation Engine | F4SE Proton Shim, empacotamento BA2, plugins.txt |
 | Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
-| Fallout: New Vegas | Gamebryo | NVSE, plugins.txt |
 
-### Beta (27 jogos — plugin pronto, testado pela comunidade)
+### Beta (28 jogos — plugin pronto, comentários bem-vindos)
 
 | Jogo | Motor |
 |------|-------|
@@ -49,11 +48,14 @@ Um gerenciador de mods nativo para Linux — a alternativa de código aberto ao 
 | The Witcher | Aurora Engine |
 | The Witcher 2 | REDengine |
 | Valheim | Unity |
+| Fallout: New Vegas | Gamebryo |
+| Ghost Recon Breakpoint | AnvilNext / Forge |
 
 ## Funcionalidades
 
 - Aplicação Linux nativa (Python + PySide6/Qt)
 - Suporte multi-jogo via sistema de plugins
+- Gerenciamento de armazenamento para componentes, instâncias de jogos e o diretório de dados completo do Anvil
 - Sistema de plugins aberto — adicionar novos jogos pela interface (Arquivo → Criar plugin de jogo)
 - Editor de plugins para modificar plugins de jogos existentes
 - Definições de frameworks baseadas em JSON
@@ -80,6 +82,7 @@ Um gerenciador de mods nativo para Linux — a alternativa de código aberto ao 
 - SFSE Proton Shim (habilita SFSE no Linux/Proton)
 - BG3 lista de mods unificada com auto-deploy para modsettings.lsx
 - BG3 suporte a frameworks (NativeModLoader, BG3WASD)
+- Implantação nativa de arquivos Forge do Ghost Recon Breakpoint com backup e restauração verificados
 - Multilíngue (7 idiomas: EN, DE, ES, FR, IT, PT, RU)
 - Painel de logs para depuração
 

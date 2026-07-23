@@ -4,7 +4,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 
 > ⚠️ **Early Development** — Anvil Organizer is under active development. Expect bugs and breaking changes.
 
-## Supported Games (8 Full + 27 Beta)
+## Supported Games (7 Full + 28 Beta)
 
 ### Full Support
 
@@ -17,9 +17,8 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 | Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, BA2 packing, plugins.txt |
 | Fallout 4 | Creation Engine | F4SE Proton Shim, BA2 packing, plugins.txt |
 | Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
-| Fallout: New Vegas | Gamebryo | NVSE, plugins.txt |
 
-### Beta (27 games — plugin ready, community-tested)
+### Beta (28 games — plugin ready, feedback welcome)
 
 | Game | Engine |
 |------|--------|
@@ -49,11 +48,14 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 | The Witcher | Aurora Engine |
 | The Witcher 2 | REDengine |
 | Valheim | Unity |
+| Fallout: New Vegas | Gamebryo |
+| Ghost Recon Breakpoint | AnvilNext / Forge |
 
 ## Features
 
 - Native Linux application (Python + PySide6/Qt)
 - Multi-game support via plugin system
+- Storage management for individual components, game instances, and the complete Anvil data directory
 - Open Plugin System — add new games via UI (File → Create Game Plugin)
 - Plugin Editor for modifying existing game plugins
 - JSON-based framework definitions
@@ -80,12 +82,15 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 - SFSE Proton Shim (enables SFSE under Linux/Proton)
 - BG3 unified mod list with auto-deploy to modsettings.lsx
 - BG3 framework support (NativeModLoader, BG3WASD)
+- Native Ghost Recon Breakpoint Forge deployment with verified backup and restore
 - Internationalization (7 languages: EN, DE, ES, FR, IT, PT, RU)
 - Log panel for debugging
 
 ## Pages
 
 - [Installation](Installation)
+- [Storage Management](Storage-Management)
+- [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint)
 - [Create Game Plugin](Create-Game-Plugin)
 - [Getting Started](Getting-Started)
 - [FAQ](FAQ)
@@ -98,7 +103,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 
 > ⚠️ **Frühe Entwicklung** — Anvil Organizer wird aktiv entwickelt. Fehler und Änderungen sind zu erwarten.
 
-## Unterstützte Spiele (8 Voll + 27 Beta)
+## Unterstützte Spiele (7 Voll + 28 Beta)
 
 ### Volle Unterstützung
 
@@ -111,9 +116,8 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 | Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, BA2-Packing, plugins.txt |
 | Fallout 4 | Creation Engine | F4SE Proton Shim, BA2-Packing, plugins.txt |
 | Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
-| Fallout: New Vegas | Gamebryo | NVSE, plugins.txt |
 
-### Beta (27 Spiele — Plugin bereit, Community-getestet)
+### Beta (28 Spiele — Plugin bereit, Feedback willkommen)
 
 | Spiel | Engine |
 |-------|--------|
@@ -143,11 +147,14 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 | The Witcher | Aurora Engine |
 | The Witcher 2 | REDengine |
 | Valheim | Unity |
+| Fallout: New Vegas | Gamebryo |
+| Ghost Recon Breakpoint | AnvilNext / Forge |
 
 ## Funktionen
 
 - Native Linux-Anwendung (Python + PySide6/Qt)
 - Multi-Game Unterstützung über Plugin-System
+- Speicherverwaltung für einzelne Komponenten, Spielinstanzen und das vollständige Anvil-Datenverzeichnis
 - Offenes Plugin-System — neue Spiele per UI hinzufügen (Datei → Spiel-Plugin erstellen)
 - Plugin-Editor zum Bearbeiten bestehender Spiel-Plugins
 - JSON-basierte Framework-Definitionen
@@ -174,12 +181,15 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - SFSE Proton Shim (ermöglicht SFSE unter Linux/Proton)
 - BG3 einheitliche Mod-Liste mit Auto-Deploy nach modsettings.lsx
 - BG3 Framework-Unterstützung (NativeModLoader, BG3WASD)
+- Natives Ghost-Recon-Breakpoint-Forge-Deployment mit verifiziertem Backup und Restore
 - Mehrsprachig (7 Sprachen: EN, DE, ES, FR, IT, PT, RU)
 - Log-Panel für Debugging
 
 ## Seiten
 
 - [Installation](Installation-‐-deutsch)
+- [Speicherverwaltung](Storage-Management-‐-deutsch)
+- [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint-‐-deutsch)
 - [Game-Plugin erstellen](Create-Game-Plugin-‐-deutsch)
 - [Erste Schritte](Getting-Started)
 - [FAQ](FAQ)

@@ -4,7 +4,7 @@
 
 > ⚠️ **Ранняя разработка** — Anvil Organizer находится в активной разработке. Возможны ошибки и критические изменения.
 
-## Поддерживаемые игры (8 полных + 27 Бета)
+## Поддерживаемые игры (7 полных + 28 Бета)
 
 ### Полная поддержка
 
@@ -17,9 +17,8 @@
 | Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, упаковка BA2, plugins.txt |
 | Fallout 4 | Creation Engine | F4SE Proton Shim, упаковка BA2, plugins.txt |
 | Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
-| Fallout: New Vegas | Gamebryo | NVSE, plugins.txt |
 
-### Бета (27 игр — плагин готов, протестировано сообществом)
+### Бета (28 игр — плагин готов, отзывы приветствуются)
 
 | Игра | Движок |
 |------|--------|
@@ -49,11 +48,14 @@
 | The Witcher | Aurora Engine |
 | The Witcher 2 | REDengine |
 | Valheim | Unity |
+| Fallout: New Vegas | Gamebryo |
+| Ghost Recon Breakpoint | AnvilNext / Forge |
 
 ## Возможности
 
 - Нативное приложение для Linux (Python + PySide6/Qt)
 - Поддержка нескольких игр через систему плагинов
+- Управление хранилищем для компонентов, игровых экземпляров и всего каталога данных Anvil
 - Открытая система плагинов — добавление новых игр через интерфейс (Файл → Создать плагин игры)
 - Редактор плагинов для изменения существующих плагинов игр
 - Определения фреймворков на основе JSON
@@ -80,6 +82,7 @@
 - SFSE Proton Shim (позволяет SFSE работать под Linux/Proton)
 - BG3 единый список модов с автоматическим развёртыванием в modsettings.lsx
 - BG3 поддержка фреймворков (NativeModLoader, BG3WASD)
+- Нативное развёртывание архивов Forge для Ghost Recon Breakpoint с проверенным резервным копированием и восстановлением
 - Многоязычность (7 языков: EN, DE, ES, FR, IT, PT, RU)
 - Панель логов для отладки
 

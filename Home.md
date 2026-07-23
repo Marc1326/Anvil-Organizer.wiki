@@ -8,6 +8,8 @@ Welcome to the Anvil-Organizer wiki!
 |---------|-------------|
 | [Anvil Organizer](Anvil-Organizer) | Features & Supported Games |
 | [Installation](Installation) | Setup Guide |
+| [Storage Management](Storage-Management) | Move Anvil data safely between directories and drives |
+| [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint) | Native Linux Forge deployment (Beta) |
 | [Migration from Windows](Migration-from-Windows) | Move your mods from MO2 to Anvil |
 
 ---
@@ -18,6 +20,8 @@ Welcome to the Anvil-Organizer wiki!
 |---------|--------------|
 | [Anvil Organizer](Anvil-Organizer-‐-deutsch) | Funktionen & Unterstützte Spiele |
 | [Installation](Installation-‐-deutsch) | Installationsanleitung |
+| [Speicherverwaltung](Storage-Management-‐-deutsch) | Anvil-Daten sicher zwischen Verzeichnissen und Laufwerken verschieben |
+| [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint-‐-deutsch) | Natives Forge-Deployment unter Linux (Beta) |
 | [Migration von Windows](Migration-from-Windows-‐-deutsch) | Mods von MO2 nach Anvil umziehen |
 
 ## Français

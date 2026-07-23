@@ -1,0 +1,78 @@
+# Anvil Organizer (Deutsch)
+
+Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2.
+
+> ⚠️ **Frühe Entwicklung** — Anvil Organizer wird aktiv entwickelt. Fehler und Änderungen sind zu erwarten.
+
+## Unterstützte Spiele (7 Voll + 28 Beta)
+
+### Volle Unterstützung
+
+| Spiel | Engine | Hinweise |
+|-------|--------|----------|
+| Cyberpunk 2077 | REDengine 4 | CET, RED4ext, REDmod |
+| Red Dead Redemption 2 | RAGE | ASI Loader |
+| The Witcher 3: Wild Hunt | REDengine 3 | Script Merger Support |
+| Baldur's Gate 3 | Divinity Engine | modsettings.lsx, NativeModLoader, BG3WASD |
+| Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, BA2-Packing, plugins.txt |
+| Fallout 4 | Creation Engine | F4SE Proton Shim, BA2-Packing, plugins.txt |
+| Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
+
+### Beta (28 Spiele — Plugin bereit, Feedback willkommen)
+
+| Spiel | Engine |
+|-------|--------|
+| Mount & Blade II: Bannerlord | TaleWorlds Engine |
+| Blade & Sorcery | Unity |
+| Control | Northlight Engine |
+| Dark Souls: Remastered | FromSoftware Engine |
+| Darkest Dungeon | Custom Engine |
+| Divinity: Original Sin Enhanced Edition | Divinity Engine |
+| Dragon Age 2 | Eclipse Engine |
+| Dragon Age: Origins | Eclipse Engine |
+| Dragon's Dogma: Dark Arisen | MT Framework |
+| Elden Ring | FromSoftware Engine |
+| Fallout 3 | Gamebryo |
+| Final Fantasy VII Remake | Unreal Engine 4 |
+| Hogwarts Legacy | Unreal Engine 5 |
+| Kingdom Come: Deliverance | CryEngine |
+| Monster Hunter: World | MT Framework |
+| Morrowind | Gamebryo |
+| NieR: Automata | Custom Engine |
+| No Man's Sky | Custom Engine |
+| Oblivion Remastered | Unreal Engine 5 |
+| Sekiro: Shadows Die Twice | FromSoftware Engine |
+| Stardew Valley | Custom (SMAPI) |
+| Stellar Blade | Unreal Engine 4 |
+| Subnautica | Unity |
+| The Witcher | Aurora Engine |
+| The Witcher 2 | REDengine |
+| Valheim | Unity |
+| Fallout: New Vegas | Gamebryo |
+| Ghost Recon Breakpoint | AnvilNext / Forge |
+
+## Funktionen
+
+- Native Linux-Anwendung (Python + PySide6/Qt)
+- Multi-Game-Unterstützung über Plugin-System
+- Speicherverwaltung für einzelne Komponenten, Spielinstanzen und das vollständige Anvil-Datenverzeichnis
+- Offenes Plugin-System — neue Spiele per UI hinzufügen
+- Profile mit separaten aktiven Mods
+- Symlink-basiertes Deployment für Standard-Spielplugins
+- Nexus Mods API, Direkt-Downloads und nxm://-Links
+- Konflikterkennung und Kategorien
+- Framework-Erkennung und Direktinstallation
+- Sicherung und Wiederherstellung
+- SKSE64-, F4SE- und SFSE-Proton-Shims
+- BG3-Auto-Deploy nach modsettings.lsx
+- Natives Ghost-Recon-Breakpoint-Forge-Deployment mit verifiziertem Backup und Restore
+- Sieben Sprachen: EN, DE, ES, FR, IT, PT, RU
+
+## Seiten
+
+- [Installation](Installation-‐-deutsch)
+- [Speicherverwaltung](Storage-Management-‐-deutsch)
+- [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint-‐-deutsch)
+- [Game-Plugin erstellen](Create-Game-Plugin-‐-deutsch)
+- [Migration von Windows](Migration-from-Windows-‐-deutsch)
+- [Proton Tools](Proton-Tools-‐-deutsch)

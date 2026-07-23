@@ -5,6 +5,8 @@
 ## English
 - [Anvil Organizer](Anvil-Organizer)
 - [Installation](Installation)
+- [Storage Management](Storage-Management)
+- [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint)
 - [Create Game Plugin](Create-Game-Plugin)
 - [Migration from Windows](Migration-from-Windows)
 - [Proton Tools](Proton-Tools)
@@ -12,6 +14,8 @@
 ## Deutsch
 - [Anvil Organizer](Anvil-Organizer-‐-deutsch)
 - [Installation](Installation-‐-deutsch)
+- [Speicherverwaltung](Storage-Management-‐-deutsch)
+- [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint-‐-deutsch)
 - [Game-Plugin erstellen](Create-Game-Plugin-‐-deutsch)
 - [Migration von Windows](Migration-from-Windows-‐-deutsch)
 - [Proton Tools](Proton-Tools-‐-deutsch)

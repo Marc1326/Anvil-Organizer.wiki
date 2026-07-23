@@ -4,7 +4,7 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 
 > ⚠️ **Développement précoce** — Anvil Organizer est en cours de développement actif. Des bugs et des changements sont à prévoir.
 
-## Jeux supportés (8 complets + 27 Beta)
+## Jeux supportés (7 complets + 28 Beta)
 
 ### Support complet
 
@@ -17,9 +17,8 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 | Skyrim Special Edition | Creation Engine | SKSE64 Proton Shim, empaquetage BA2, plugins.txt |
 | Fallout 4 | Creation Engine | F4SE Proton Shim, empaquetage BA2, plugins.txt |
 | Starfield | Creation Engine 2 | SFSE Proton Shim, Address Library |
-| Fallout: New Vegas | Gamebryo | NVSE, plugins.txt |
 
-### Beta (27 jeux — plugin prêt, testé par la communauté)
+### Beta (28 jeux — plugin prêt, retours bienvenus)
 
 | Jeu | Moteur |
 |-----|--------|
@@ -49,11 +48,14 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 | The Witcher | Aurora Engine |
 | The Witcher 2 | REDengine |
 | Valheim | Unity |
+| Fallout: New Vegas | Gamebryo |
+| Ghost Recon Breakpoint | AnvilNext / Forge |
 
 ## Fonctionnalités
 
 - Application Linux native (Python + PySide6/Qt)
 - Support multi-jeux via un système de plugins
+- Gestion du stockage pour les composants, les instances de jeu et le répertoire de données complet d’Anvil
 - Système de plugins ouvert — ajouter de nouveaux jeux via l'interface (Fichier → Créer un plugin de jeu)
 - Éditeur de plugins pour modifier les plugins de jeux existants
 - Définitions de frameworks basées sur JSON
@@ -80,6 +82,7 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 - SFSE Proton Shim (permet SFSE sous Linux/Proton)
 - BG3 liste de mods unifiée avec auto-deploy vers modsettings.lsx
 - BG3 support des frameworks (NativeModLoader, BG3WASD)
+- Déploiement natif des archives Forge de Ghost Recon Breakpoint avec sauvegarde et restauration vérifiées
 - Multilingue (7 langues : EN, DE, ES, FR, IT, PT, RU)
 - Panneau de logs pour le débogage
 
