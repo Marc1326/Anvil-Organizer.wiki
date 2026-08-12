@@ -54,6 +54,7 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 ├── .downloads/                   # Heruntergeladene Archive
 ├── .overwrite/                   # (Placeholder, noch nicht funktional)
 ├── .deploy_manifest.json         # Tracking aller erstellten Symlinks
+├── .modindex.json                # Zwischengespeicherte Dateilisten je Mod
 └── categories.json               # Kategorien
 ```
 
@@ -214,7 +215,7 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
 5. **NIEMALS** Legacy-API (per-Profile modlist.txt) verwenden — immer globale API
 6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: mod_deployer.py, GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen.
 7. **NIEMALS** die Mod-Ordnerstruktur durch Flatten zerstören
-8. **NIEMALS** Code ändern ohne vorher MO2-Referenz zu lesen (`/home/mob/Projekte/mo2-referenz/src/`)
+8. **NIEMALS** Code ändern ohne vorher MO2-Referenz zu lesen (`/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/src/`)
 
 ---
 
@@ -225,12 +226,23 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
 3. **modlist.txt nicht invertiert** — Einfacher zu lesen. Deployer reversed intern.
 4. **Framework Direct-Install** — MO2 verwaltet keine Frameworks. Anvil kopiert sie ins Game-Dir.
 5. **Persistent Deploy** — Symlinks bleiben nach Game-Ende bestehen (kein VFS das beendet wird).
+6. **Zwischengespeicherte Dateilisten** — MO2 liest den Mod-Baum bei jedem Refresh neu
+   (`DirectoryRefresher::refresh()`). Anvil merkt sich die Dateiliste je Mod in
+   `.modindex.json`, sonst dauert der Start bei mehreren hundert Mods zu lange.
+   Ob eine Mod neu eingelesen werden muss, entscheidet ein Abdruck ueber alle
+   Ordner der Mod (Pfad + Aenderungszeit, blake2b). Die Zeit des Wurzelordners
+   allein genuegt nicht — eine Datei, die in einem Unterordner umbenannt wird,
+   aendert sie nicht. Nicht erkannt wird ein an Ort und Stelle ueberschriebener
+   Dateiinhalt; die Dateiliste stimmt dann trotzdem, nur die Groessenangabe nicht.
+   Der Deployer prueft zusaetzlich vor jeder Mod (`ModIndex.refresh()`) und meldet
+   ueber `DeployResult.missing_sources`, wenn eine Mod nicht vollstaendig ins Spiel
+   gelangt ist. Das blockiert den Spielstart bewusst **nicht**.
 
 ---
 
 ## 11. MO2-Referenz
 
-Der MO2-Quellcode liegt in `/home/mob/Projekte/mo2-referenz/src/`. Wichtige Dateien:
+Der MO2-Quellcode liegt in `/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/src/`. Wichtige Dateien:
 
 | MO2-Datei | Anvil-Äquivalent | Beschreibung |
 |-----------|-----------------|-------------|
