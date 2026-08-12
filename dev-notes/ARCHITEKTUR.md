@@ -170,6 +170,52 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
 
 ---
 
+## 6b. Charakter-Presets
+
+Ein Preset (z.B. ACU bei Cyberpunk) ist eine Einstellungsdatei, die ein
+Framework einliest — keine Mod im ueblichen Sinn. Anvil baut daraus trotzdem
+eine **gewoehnliche Mod** in `.mods/`, mit dem Zielpfad schon im Ordner:
+
+```
+.mods/ACU-Preset - Grace (female)/
+  bin/x64/plugins/cyber_engine_tweaks/mods/
+    AppearanceChangeUnlocker/character-presets/female/Grace.preset
+```
+
+Gruende: Der gewoehnliche Deploy bringt sie ohne Sonderweg an die richtige
+Stelle, und ein Update des Frameworks wirft sie nicht weg — was passierte,
+schriebe man sie in dessen Ordner hinein.
+
+- Presets stehen in der **modlist.txt** und in **active_mods.json** wie jede
+  andere Mod. Ohne Eintrag in der modlist.txt werden sie nie ausgerollt
+  (`mod_deployer.deploy()` liest die Liste).
+- **Nur die Anzeige** ist anders: sie werden aus der Mod-Liste herausgefiltert
+  und in einem eigenen Bereich darunter gezeigt (Gegenstueck zum
+  Frameworks-Bereich). Zustaendig ist `MainWindow._split_presets()`.
+- Die **Erkennung entscheidet der Inhalt**, nicht der Name und nicht der
+  Trenner: `character_presets.is_preset_mod()` verlangt, dass alle Dateien der
+  Mod die Preset-Endung tragen UND unter dem Zielpfad der Preset-Art liegen.
+  Eine Mod mit zusaetzlichem `.archive` greift ins Spiel ein und bleibt eine
+  gewoehnliche Mod.
+- Welche Preset-Arten ein Spiel kennt, sagt `plugin.get_preset_kinds()`. Leer
+  heisst: der Bereich existiert dort gar nicht.
+- Die Erkennung liest die **zwischengespeicherte Dateiliste** aus
+  `.modindex.json` (siehe 10.6). Ist der Index leer oder veraltet, erscheint
+  das Preset wieder in der Mod-Liste — ein bewusster, unschaedlicher Rueckfall.
+- Von Anvil selbst angelegte Dateien (`meta.ini`, `codes.txt`,
+  `fomod_choices.json`) und Punktdateien zaehlen bei der Erkennung nicht mit.
+  Die Liste muss zu `mod_deployer._SKIP_FILES` passen; ein Test haelt beide
+  Mengen gleich.
+- Beim Umsortieren haengt ein Preset an seinem vorherigen **sichtbaren
+  Vorgaenger** (`merge_hidden_order()`), nicht am Trenner. Zieht man
+  ausgerechnet die Mod ueber ihm woanders hin, wandert es mit. Fuers
+  Ausrollen folgenlos — Presets kollidieren mit nichts.
+- Im Bereich gibt es nur **Ein/Aus, Ordner oeffnen und Loeschen**. Umbenennen,
+  Eigenschaften, Kategorien und das Verschieben in der Reihenfolge sind fuer
+  Presets nicht erreichbar. Bewusste Einschraenkung, kein Versehen.
+
+---
+
 ## 7. modlist.txt
 
 ### Format (v2)
@@ -215,7 +261,8 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
 5. **NIEMALS** Legacy-API (per-Profile modlist.txt) verwenden — immer globale API
 6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: mod_deployer.py, GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen.
 7. **NIEMALS** die Mod-Ordnerstruktur durch Flatten zerstören
-8. **NIEMALS** Code ändern ohne vorher MO2-Referenz zu lesen (`/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/src/`)
+8. **NIEMALS** einen Eintrag, der nur aus der ANZEIGE genommen wird (gesperrte Frameworks, Presets), beim Umsortieren seine Position in der modlist.txt verlieren lassen — siehe `merge_hidden_order()`
+9. **NIEMALS** Code ändern ohne vorher MO2-Referenz zu lesen (`/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/src/`)
 
 ---
 
@@ -225,6 +272,7 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
 2. **Getrennte Dateien** — modlist.txt (Reihenfolge) + active_mods.json (Aktiv-Status). Ermöglicht globale Reihenfolge mit profil-spezifischem Aktiv-Status.
 3. **modlist.txt nicht invertiert** — Einfacher zu lesen. Deployer reversed intern.
 4. **Framework Direct-Install** — MO2 verwaltet keine Frameworks. Anvil kopiert sie ins Game-Dir.
+4b. **Eigene Bereiche statt einer Liste** — MO2 zeigt jede Mod in einer einzigen Liste und filtert hoechstens. Anvil zieht ganze Mod-Klassen (Frameworks, Charakter-Presets) in eigene Bereiche unter der Liste.
 5. **Persistent Deploy** — Symlinks bleiben nach Game-Ende bestehen (kein VFS das beendet wird).
 6. **Zwischengespeicherte Dateilisten** — MO2 liest den Mod-Baum bei jedem Refresh neu
    (`DirectoryRefresher::refresh()`). Anvil merkt sich die Dateiliste je Mod in
