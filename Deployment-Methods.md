@@ -78,7 +78,7 @@ OverlayFS is available only when the runtime checks pass:
 
 If a requirement is missing, Anvil keeps the stored selection but disables the Overlay choice and displays the reason. Symlinks remain the safe default.
 
-OverlayFS is not available when Anvil itself runs as a Flatpak — the sandbox cannot reach `pkexec` on the host. For OverlayFS, use the AppImage or a native installation.
+OverlayFS also works when Anvil runs as a Flatpak: mounting and the polkit setup are executed on the host via `flatpak-spawn`, including the password-free rule once it is set up.
 
 ## Safety and troubleshooting
 

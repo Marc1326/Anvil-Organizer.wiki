@@ -78,7 +78,7 @@ OverlayFS só está disponível quando as verificações são aprovadas:
 
 Se faltar algum requisito, o Anvil mantém a seleção guardada, mas desativa OverlayFS no diálogo e apresenta o motivo. Os links simbólicos continuam a ser o método seguro predefinido.
 
-O OverlayFS não está disponível quando o próprio Anvil é executado como Flatpak — a sandbox não consegue alcançar o `pkexec` no anfitrião. Para o OverlayFS, utiliza a AppImage ou uma instalação nativa.
+O OverlayFS também funciona quando o Anvil é executado como Flatpak: a montagem e a configuração do polkit são executadas no anfitrião através do `flatpak-spawn`, incluindo a regra sem palavra-passe depois de configurada.
 
 ## Segurança e resolução de problemas
 

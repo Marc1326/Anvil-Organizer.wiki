@@ -78,7 +78,7 @@ OverlayFS wird nur angeboten, wenn die Laufzeitprüfung erfolgreich ist:
 
 Sind Voraussetzungen nicht erfüllt, bleibt die gespeicherte Auswahl erhalten, aber die Overlay-Auswahl wird im Dialog gesperrt und der Grund angezeigt. Symlinks bleiben jederzeit der sichere Standardweg.
 
-OverlayFS steht nicht zur Verfügung, wenn Anvil selbst als Flatpak läuft — die Sandbox erreicht `pkexec` auf dem Host nicht. Nutze für OverlayFS das AppImage oder eine native Installation.
+OverlayFS funktioniert auch, wenn Anvil als Flatpak läuft: Mount und polkit-Einrichtung werden über `flatpak-spawn` auf dem Host ausgeführt — inklusive der eingerichteten Regel ohne Passwortabfrage.
 
 ## Sicherheit und Fehlerbehebung
 
