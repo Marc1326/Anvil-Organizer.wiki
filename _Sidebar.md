@@ -4,6 +4,7 @@
 
 ## English
 - [Anvil Organizer](Anvil-Organizer)
+- [Deployment Methods & OverlayFS](Deployment-Methods)
 - [Installation](Installation)
 - [Storage Management](Storage-Management)
 - [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint)
@@ -13,6 +14,7 @@
 
 ## Deutsch
 - [Anvil Organizer](Anvil-Organizer-‐-deutsch)
+- [Bereitstellung & OverlayFS](Deployment-Methods-‐-deutsch)
 - [Installation](Installation-‐-deutsch)
 - [Speicherverwaltung](Storage-Management-‐-deutsch)
 - [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint-‐-deutsch)
