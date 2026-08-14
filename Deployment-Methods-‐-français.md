@@ -78,6 +78,8 @@ OverlayFS est disponible uniquement si les vérifications réussissent :
 
 Si une condition manque, Anvil conserve le choix enregistré, mais désactive OverlayFS dans le dialogue et affiche la raison. Les liens symboliques restent la méthode sûre par défaut.
 
+OverlayFS n'est pas disponible lorsque Anvil lui-même fonctionne en Flatpak — le bac à sable ne peut pas atteindre `pkexec` sur l'hôte. Utilisez l'AppImage ou une installation native pour OverlayFS.
+
 ## Sécurité et dépannage
 
 - Effectuez les mises à jour du jeu et la vérification des fichiers Steam uniquement lorsque OverlayFS est démonté.

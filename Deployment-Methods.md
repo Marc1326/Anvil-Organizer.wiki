@@ -78,6 +78,8 @@ OverlayFS is available only when the runtime checks pass:
 
 If a requirement is missing, Anvil keeps the stored selection but disables the Overlay choice and displays the reason. Symlinks remain the safe default.
 
+OverlayFS is not available when Anvil itself runs as a Flatpak — the sandbox cannot reach `pkexec` on the host. For OverlayFS, use the AppImage or a native installation.
+
 ## Safety and troubleshooting
 
 - Run game updates and Steam file verification only while OverlayFS is unmounted.
