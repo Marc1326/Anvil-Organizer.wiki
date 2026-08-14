@@ -2,7 +2,7 @@
 
 Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Organizer 2.
 
-> ⚠️ **Développement précoce** — Anvil Organizer est en cours de développement actif. Des bugs et des changements sont à prévoir.
+> ✅ **Fonctionnalités terminées** — Les fonctions générales sont finalisées. Le développement continue avec les corrections de bugs, les plugins de jeux et les applications auxiliaires nécessaires à certains jeux.
 
 ## Jeux supportés (7 complets + 28 Beta)
 
@@ -60,7 +60,7 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 - Éditeur de plugins pour modifier les plugins de jeux existants
 - Définitions de frameworks basées sur JSON
 - Système de profils avec mods actifs par profil (mieux que MO2 !)
-- Déploiement basé sur les liens symboliques (pas de système de fichiers virtuel)
+- Déploiement par liens symboliques par défaut, avec OverlayFS expérimental en option
 - Intégration de l'API Nexus Mods (SSO-Login, clé API, téléchargements directs, liens nxm://)
 - Onglet info Nexus — récupérer les détails du mod en un clic, afficher dans le dialogue de détails
 - Détection de conflits avec indicateurs visuels
@@ -88,4 +88,5 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 
 ## Pages
 
+- [Méthodes de déploiement et OverlayFS](Deployment-Methods-‐-français)
 - [Installation](Installation-‐-français)

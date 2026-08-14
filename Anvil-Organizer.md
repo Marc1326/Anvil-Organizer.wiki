@@ -2,7 +2,7 @@
 
 A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 
-> ⚠️ **Early Development** — Anvil Organizer is under active development. Expect bugs and breaking changes.
+> ✅ **Feature complete** — The general feature set is finished. Development continues with bug fixes, game plugins, and companion apps required by individual games.
 
 ## Supported Games (7 Full + 28 Beta)
 
@@ -60,7 +60,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 - Plugin Editor for modifying existing game plugins
 - JSON-based framework definitions
 - Profile system with per-profile active mods (better than MO2!)
-- Symlink-based deployment (no virtual filesystem)
+- Symlink deployment by default, with optional experimental OverlayFS
 - Nexus Mods API integration (SSO-Login, API Key, direct downloads, nxm:// link handling)
 - Nexus Info Tab — fetch mod details with one click, view in mod detail dialog
 - Conflict detection with visual indicators
@@ -88,6 +88,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 
 ## Pages
 
+- [Deployment Methods and OverlayFS](Deployment-Methods)
 - [Installation](Installation)
 - [Storage Management](Storage-Management)
 - [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint)
@@ -101,7 +102,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 
 Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2.
 
-> ⚠️ **Frühe Entwicklung** — Anvil Organizer wird aktiv entwickelt. Fehler und Änderungen sind zu erwarten.
+> ✅ **Funktional fertig** — Der allgemeine Funktionsumfang ist abgeschlossen. Weiterentwickelt werden Bugfixes, Game-Plugins und spielbedingt notwendige Zusatz-Apps.
 
 ## Unterstützte Spiele (7 Voll + 28 Beta)
 
@@ -159,7 +160,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Plugin-Editor zum Bearbeiten bestehender Spiel-Plugins
 - JSON-basierte Framework-Definitionen
 - Profil-System mit separaten aktiven Mods pro Profil (besser als MO2!)
-- Symlink-basiertes Deployment (kein virtuelles Dateisystem)
+- Symlink-Deployment als Standard und optionales experimentelles OverlayFS
 - Nexus Mods API Integration (SSO-Login, API Key, Direkt-Downloads, nxm://-Links)
 - Nexus-Info-Tab — Mod-Details per Rechtsklick abrufen, im Detail-Dialog anzeigen
 - Konflikterkennung mit visuellen Indikatoren
@@ -187,6 +188,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 
 ## Seiten
 
+- [Bereitstellungsmethoden und OverlayFS](Deployment-Methods-‐-deutsch)
 - [Installation](Installation-‐-deutsch)
 - [Speicherverwaltung](Storage-Management-‐-deutsch)
 - [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint-‐-deutsch)

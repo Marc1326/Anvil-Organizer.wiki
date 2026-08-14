@@ -24,25 +24,30 @@
 
 ## Français
 - [Anvil Organizer](Anvil-Organizer-‐-français)
+- [Méthodes de déploiement et OverlayFS](Deployment-Methods-‐-français)
 - [Installation](Installation-‐-français)
 - [Migration depuis Windows](Migration-from-Windows-‐-français)
 
 ## Español
 - [Anvil Organizer](Anvil-Organizer-‐-español)
+- [Métodos de despliegue y OverlayFS](Deployment-Methods-‐-español)
 - [Instalación](Installation-‐-español)
 - [Migración desde Windows](Migration-from-Windows-‐-español)
 
 ## Italiano
 - [Anvil Organizer](Anvil-Organizer-‐-italiano)
+- [Metodi di distribuzione e OverlayFS](Deployment-Methods-‐-italiano)
 - [Installazione](Installation-‐-italiano)
 - [Migrazione da Windows](Migration-from-Windows-‐-italiano)
 
 ## Português
 - [Anvil Organizer](Anvil-Organizer-‐-português)
+- [Métodos de implantação e OverlayFS](Deployment-Methods-‐-português)
 - [Instalação](Installation-‐-português)
 - [Migração do Windows](Migration-from-Windows-‐-português)
 
 ## Русский
 - [Anvil Organizer](Anvil-Organizer-‐-русский)
+- [Способы развёртывания и OverlayFS](Deployment-Methods-‐-русский)
 - [Установка](Installation-‐-русский)
 - [Миграция с Windows](Migration-from-Windows-‐-русский)

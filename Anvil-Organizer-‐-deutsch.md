@@ -2,7 +2,7 @@
 
 Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2.
 
-> ⚠️ **Frühe Entwicklung** — Anvil Organizer wird aktiv entwickelt. Fehler und Änderungen sind zu erwarten.
+> ✅ **Funktional fertig** — Der allgemeine Funktionsumfang ist abgeschlossen. Weiterentwickelt werden Bugfixes, Game-Plugins und spielbedingt notwendige Zusatz-Apps.
 
 ## Unterstützte Spiele (7 Voll + 28 Beta)
 
@@ -58,7 +58,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Speicherverwaltung für einzelne Komponenten, Spielinstanzen und das vollständige Anvil-Datenverzeichnis
 - Offenes Plugin-System — neue Spiele per UI hinzufügen
 - Profile mit separaten aktiven Mods
-- Symlink-basiertes Deployment für Standard-Spielplugins
+- Symlink-Deployment als Standard und optionales experimentelles OverlayFS
 - Nexus Mods API, Direkt-Downloads und nxm://-Links
 - Konflikterkennung und Kategorien
 - Framework-Erkennung und Direktinstallation
@@ -70,6 +70,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 
 ## Seiten
 
+- [Bereitstellungsmethoden und OverlayFS](Deployment-Methods-‐-deutsch)
 - [Installation](Installation-‐-deutsch)
 - [Speicherverwaltung](Storage-Management-‐-deutsch)
 - [Ghost Recon Breakpoint](Ghost-Recon-Breakpoint-‐-deutsch)

@@ -1,6 +1,6 @@
 # Bereitstellungsmethoden und OverlayFS
 
-[English version](Deployment-Methods)
+[English](Deployment-Methods) · **Deutsch** · [Français](Deployment-Methods-‐-français) · [Español](Deployment-Methods-‐-español) · [Italiano](Deployment-Methods-‐-italiano) · [Português](Deployment-Methods-‐-português) · [Русский](Deployment-Methods-‐-русский)
 
 Anvil kann Mods pro Spielinstanz auf zwei Arten bereitstellen. Die Auswahl befindet sich unter **Einstellungen → Experte → Bereitstellung der Mods** und wird für jede Instanz getrennt gespeichert.
 

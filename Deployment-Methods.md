@@ -1,6 +1,6 @@
 # Deployment Methods and OverlayFS
 
-[Deutsche Version](Deployment-Methods-‐-deutsch)
+[English](Deployment-Methods) · [Deutsch](Deployment-Methods-‐-deutsch) · [Français](Deployment-Methods-‐-français) · [Español](Deployment-Methods-‐-español) · [Italiano](Deployment-Methods-‐-italiano) · [Português](Deployment-Methods-‐-português) · [Русский](Deployment-Methods-‐-русский)
 
 Anvil can deploy mods in two ways. The selection is stored per game instance under **Settings → Expert → Mod deployment**.
 
