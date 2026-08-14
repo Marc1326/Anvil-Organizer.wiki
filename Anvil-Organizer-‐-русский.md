@@ -90,5 +90,3 @@
 
 - [Способы развёртывания и OverlayFS](Deployment-Methods-‐-русский)
 - [Установка](Installation-‐-русский)
-- [Начало работы](Getting-Started)
-- [FAQ](FAQ)
