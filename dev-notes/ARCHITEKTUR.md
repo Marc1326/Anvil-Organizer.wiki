@@ -1,6 +1,6 @@
 # Anvil Organizer — Architektur-Dokumentation
 
-**Letzte Aktualisierung:** 2026-03-21
+**Letzte Aktualisierung:** 2026-08-28
 **Zweck:** Diese Datei beschreibt wie Anvil aufgebaut ist. Sie ist die verbindliche Referenz für alle Entwickler (CC, Claude, Agents). Bevor Code geändert wird, muss diese Datei gelesen werden.
 
 ---
@@ -116,6 +116,7 @@ Das würde einen Symlink direkt im Game-Root erstellen — das zerstört das Gam
 Für jede aktive Mod (reversed, höchste Priorität zuletzt):
   Für jede Datei in .mods/ModName/:
     Berechne relativen Pfad (z.B. archive/pc/mod/datei.archive)
+    Gleiche die Schreibweise an (CaseIndex)
     Ziel = Game-Dir + relativer Pfad
     Wenn Ziel eine echte Datei ist → ÜBERSPRINGE (Safety Rule, AUSSER Frameworks)
     Wenn Ziel ein Symlink ist → Entferne (niedrigere Priorität)
@@ -124,6 +125,77 @@ Für jede aktive Mod (reversed, höchste Priorität zuletzt):
 ```
 
 **Hinweis:** Es gibt keinen Whitelist-Filter für Ordnernamen. Alle Dateien aus aktivierten Mods werden deployed (wie in v0.1.0). Metadata-Dateien (`meta.ini`, `codes.txt`) werden übersprungen.
+
+### Groß-/Kleinschreibung im Zielpfad (`case_paths.py`, seit 28.08.2026)
+Unter Windows sind `meshes` und `Meshes` derselbe Ordner, auf ext4 zwei
+verschiedene. Bringt eine Mod beide Schreibweisen mit — etwa aus zwei Optionen
+eines FOMOD-Installers — oder schreiben zwei Mods denselben Ordner
+unterschiedlich, liegen im Spiel zwei Ordner nebeneinander und die Hälfte der
+Dateien bleibt unsichtbar.
+
+`CaseIndex` gleicht den **Zielpfad** an, bevor er ins Manifest geht: Für jede
+Ebene gilt die Schreibweise, die im Ziel schon liegt; gibt es sie noch nicht,
+bleibt die gewünschte und wird für die nächste Mod vorgemerkt. Der Index hält
+die Namen je Ordner im Speicher — ohne das wäre die Auflösung quadratisch.
+
+**Wo `CaseIndex` benutzt wird** (nicht nur der Deployer):
+
+| Stelle | Wogegen wird aufgelöst |
+|---|---|
+| `mod_deployer.py` | Spielordner bzw. Trenner-Zielpfad |
+| `overlay_staging.py` | erst Spielordner, dann die Schicht |
+| `mod_deployer._write_archive_load_order` / `overlay_deployer` | Ordner der Archiv-Ladeliste |
+| `fomod_parser.assemble_fomod_files` | der frisch angelegte Zielordner |
+| `ba2_packer._stage_mod_files` | die beiden Staging-Ordner |
+| `mainwindow._path_matches` / `_fw_uninstall` | Spielordner (Framework-Erkennung) |
+
+Wichtige Festlegungen:
+- **Bestehende Mod-Ordner werden nicht verändert.** In `.mods/` wird nichts
+  verschoben, umbenannt oder gelöscht — ein Fehler hier kann keine Dateien
+  kosten (Regel 2 in Abschnitt 9 bleibt gültig). Nebeneffekt: bereits kaputt
+  installierte Mods sind ohne Neuinstallation repariert.
+  **Ausnahme:** `assemble_fomod_files` gleicht beim Zusammenbau an. Dort
+  entsteht der Ordner in diesem Aufruf gerade erst; ohne die Angleichung
+  landen zwei Optionen, die dieselbe Datei unterschiedlich schreiben, beide
+  im Mod — und welche im Spiel gilt, entschiede das Dateisystem statt der
+  FOMOD-Priorität.
+- **Bei Frameworks weicht nur der Dateiname zurück, nie der Ordner.** Bei
+  Cyberpunk stehen alle Loader in `GameDirectInstallMods`; ohne Angleichung
+  entstünden `RED4ext/` und `red4ext/` nebeneinander. Weicht nur die
+  Schreibweise des **Dateinamens** ab und zeigt sie auf eine echte
+  Spieldatei, gilt der Name aus dem Archiv: Ein `version.dll`, das auf ein
+  vorhandenes `Version.dll` gezogen wird, kostet beim Zurückschreiben die
+  Originaldatei des Spiels. Den ganzen Pfad zurückzunehmen wäre falsch —
+  das zerreißt das Framework auf zwei Ordner.
+- **Beide Deploy-Wege, an derselben Stelle und mit derselben Regel.** Symlink
+  (`mod_deployer.py`) und OverlayFS (`overlay_staging.py`) gleichen **vor** der
+  Archiv-Nummerierung an, sonst entstünden `001_x.pak` und `001_X.pak`. Beim
+  Overlay wird gegen den echten Spielordner aufgelöst und erst danach gegen die
+  Schicht: Der Kernel legt nur buchstabengleiche Ordner zusammen.
+- **Ein Ziel, ein Eintrag.** Bringt eine Mod dieselbe Datei in zwei
+  Schreibweisen mit, zeigen beide auf dasselbe Ziel. Sie darf nur einmal
+  verbucht werden — sonst räumt die Zähler-Bereinigung
+  (`_drop_superseded_numbered` bzw. der `nummerierte`-Block im Staging) genau
+  die Datei weg, die gerade entstanden ist. Dafür sorgen
+  `_drop_duplicate_links()` und das `gelegt`-Set.
+- Alles, was **nach** der Angleichung auf dem Pfad arbeitet, muss
+  schreibweise-unabhängig vergleichen: `GameCopyDeployPaths`, der
+  Konflikt-Scanner und beide Schreiber der Archiv-Ladeliste tun das.
+- `apply_data_path()` erkennt das Data-Präfix ebenfalls unabhängig von der
+  Schreibweise und setzt die Fassung aus der Spiel-Konfiguration durch, sonst
+  landet ein Archiv mit `data/` unter `Data/data/`.
+- Nebenwirkung: Bringt eine Mod eine Datei mit, die im Spiel bereits unter
+  anderer Schreibweise als **echte Datei** liegt, greift jetzt die Schutzregel
+  („niemals eine echte Spieldatei überschreiben"): die Datei wird übersprungen
+  und über `skipped_real_files` gemeldet. Vorher wurde sie still in einen
+  zweiten Ordner gelegt, wo das Spiel sie ohnehin nicht gefunden hätte.
+  **Das weicht von der Referenz ab** — dort bekommt der Spielordner Priorität 0
+  und Mods `priority + 1` (`directoryrefresher.cpp`), die Mod gewinnt also.
+  Anvils Schutzregel (Abschnitt 9, Regel 1) wiegt hier schwerer; der
+  Unterschied ist gewollt, nicht übersehen.
+- Ordner-Mods (LML, REDmod) hängen als **ganzer Ordner** im Spiel und laufen an
+  der Dateischleife vorbei. Ihr Zielordner wird deshalb einmal vor der
+  Mod-Schleife angeglichen (`lml_rel` / `redmod_rel` in `mod_deployer.py`).
 
 ### GameCopyDeployPaths (neu seit 20.03.2026)
 Manche Programme (z.B. CET's Lua VM) können Linux-Symlinks nicht durch Wine's S:-Drive folgen. Für diese Pfade werden Dateien als echte Kopien statt Symlinks deployed.
@@ -255,7 +327,7 @@ schriebe man sie in dessen Ordner hinein.
 ## 9. Was NIEMALS passieren darf
 
 1. **NIEMALS** Mod-Dateien direkt ins Game-Verzeichnis kopieren (nur Symlinks, außer Frameworks und GameCopyDeployPaths)
-2. **NIEMALS** die Ordnerstruktur in `.mods/` verändern (Flatten nur für den obersten Wrapper-Ordner des Archivs, NICHT für Game-Verzeichnisse wie archive/, bin/, r6/)
+2. **NIEMALS** die Ordnerstruktur in `.mods/` verändern (Flatten nur für den obersten Wrapper-Ordner des Archivs, NICHT für Game-Verzeichnisse wie archive/, bin/, r6/). Gilt für **bestehende** Mod-Ordner; wie ein Mod beim Installieren erst zusammengebaut wird, regelt Abschnitt 5 (Groß-/Kleinschreibung)
 3. **NIEMALS** Frameworks in `.mods/` oder modlist.txt ablegen
 4. **NIEMALS** modlist.txt ändern ohne auch active_mods.json zu aktualisieren (bei Rename/Delete)
 5. **NIEMALS** Legacy-API (per-Profile modlist.txt) verwenden — immer globale API
@@ -285,6 +357,13 @@ schriebe man sie in dessen Ordner hinein.
    Der Deployer prueft zusaetzlich vor jeder Mod (`ModIndex.refresh()`) und meldet
    ueber `DeployResult.missing_sources`, wenn eine Mod nicht vollstaendig ins Spiel
    gelangt ist. Das blockiert den Spielstart bewusst **nicht**.
+7. **Zielpfade nach Schreibweise angeglichen** — kein Unterschied im Ansatz,
+   sondern derselbe Mechanismus an anderer Stelle. Die Referenz loest die
+   Schreibweise in ihrem virtuellen Baum auf (`directoryentry.cpp`,
+   `getSubDirectory`) und liest den Spielordner zuerst ein
+   (`directoryrefresher.cpp`) — `CaseIndex` macht beides genauso, nur auf dem
+   echten Dateisystem, weil es unter Linux keinen virtuellen Baum gibt.
+   Siehe Abschnitt 5.
 
 ---
 
