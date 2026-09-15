@@ -1,6 +1,6 @@
 # Anvil Organizer — Architektur-Dokumentation
 
-**Letzte Aktualisierung:** 2026-08-28
+**Letzte Aktualisierung:** 2026-09-15
 **Zweck:** Diese Datei beschreibt wie Anvil aufgebaut ist. Sie ist die verbindliche Referenz für alle Entwickler (CC, Claude, Agents). Bevor Code geändert wird, muss diese Datei gelesen werden.
 
 ---
@@ -320,7 +320,159 @@ schriebe man sie in dessen Ordner hinein.
 - Werden vom Deployer ÜBERSPRUNGEN (keine Symlinks)
 - Können nicht aktiviert/deaktiviert werden
 - Dienen nur zur visuellen Gruppierung in der GUI
+- Beim Sortieren der Mod-Liste bleiben sie als Überschriften stehen; sortiert wird innerhalb ihres Blocks (siehe 8b)
 - Kompatibel mit MO2-Format
+
+---
+
+## 8b. Mod-Liste und Seitenleiste: Sortieren, Spalten, Layout
+
+Seit 14.09.2026 (#111, #112).
+
+### Mod-Liste: Sortieren ist nur Anzeige (`mod_list.py`)
+
+- Sortiert wird ausschließlich die Abbildung im `ModListProxyModel`.
+  `ModListModel._rows`, Prioritäten, modlist.txt, active_mods.json und die
+  Deploy-Reihenfolge ändern sich durch Sortieren **nie**. Das Quellmodell hat
+  keine eigene `sort()`-Methode.
+- **Natürliche Reihenfolge = Priorität aufsteigend.** Der Proxy steht dann auf
+  `sortColumn() == -1` (Quellreihenfolge, kein `lessThan`). Das ist der Standard.
+- **Sortiert wird innerhalb der Trenner-Blöcke.** Trenner bleiben in ihrer
+  Reihenfolge als Überschriften stehen. Block = nächster Trenner **oberhalb** in
+  Quellreihenfolge; Mods vor dem ersten Trenner bilden einen eigenen Block ganz
+  oben. Die Regel gilt für jede Spalte, auch für Priorität absteigend — dort
+  drehen sich nur die Mods im Block. Leere Werte stehen in beiden Richtungen am
+  Ende des Blocks.
+- **Gruppen als Einheit:** Eine Mod-Gruppe wird mit dem Wert ihres Gruppenkopfs
+  einsortiert, die Mitglieder folgen direkt dahinter in Quellreihenfolge — aber
+  nur im selben Block. Ein Mitglied in einem anderen Block wird dort nach seinem
+  eigenen Wert einsortiert.
+- Die Ränge baut `_build_ranks()` einmal je Sortierung aus
+  `ModListModel.sort_value()`. Kein Plattenzugriff beim Sortieren.
+- **Verschieben nur bei Priorität aufsteigend.** Die einzige Abfrage dafür ist
+  `is_priority_order()` (Proxy, von `ModListView` durchgereicht). Liefert sie
+  `False`, sind gesperrt: Ziehen (`_DropTreeView.startDrag` sendet
+  `reorder_blocked` → Hinweis in der Statusleiste), Ablegen von Mod-Zeilen
+  (`canDropMimeData`/`dropMimeData` im Proxy) und „In Trenner verschieben"
+  (Menüpunkt ausgegraut, `_ctx_move_to_separator` bricht ab). Ein Archiv, das
+  von außen auf die sortierte Liste fällt, wird normal installiert; die
+  Ablagestelle wird ignoriert.
+- Ansichtszeilen immer über `mapToSource` in Quellzeilen umrechnen —
+  Ansichtszeile = Quellzeile gilt nur bei Priorität aufsteigend (Regel 9.10).
+- **Einklappen** (`_DropTreeView._collapse_allowed()`): Bei Priorität
+  aufsteigend gilt die Einstellung `ModList/collapsible_asc`, bei Priorität
+  absteigend `ModList/collapsible_dsc`. Bei jeder anderen Spalte folgt das
+  Einklappen der Einstellung für aufsteigend — die Blöcke bleiben ja erhalten.
+- **Gespeichert** (global, nicht pro Instanz, `AnvilOrganizer.conf`):
+  `modlist/sort_column` (stabiler Spaltenname, z. B. `version`),
+  `modlist/sort_order` (`asc`/`desc`) und `modlist/column_visible/<name>`.
+  Bewusst eigene Schlüssel statt `QHeaderView::saveState` (QTBUG-52436, siehe
+  `persistent_header.py`).
+
+### Mod-Liste: Spalten
+
+- Rechtsklick auf den Kopf öffnet in beiden Designs das Spaltenmenü: „Nach
+  Priorität sortieren" und je Spalte ein Häkchen. Schalter, Name und Priorität
+  sind nicht ausblendbar — ohne Priorität gäbe es keinen Weg zurück in die
+  Ordnung, in der man ziehen kann. Wird die gerade sortierte Spalte
+  ausgeblendet, springt die Sortierung auf Priorität aufsteigend. Die
+  Schalter-Spalte ist nicht sortierbar.
+- Zusatzspalten hängen hinten an (die Nummern 0–6 bleiben stabil), sind
+  standardmäßig aus und kosten keinen neuen Plattenzugriff:
+
+| Spalte | Konstante | Datenquelle |
+|---|---|---|
+| Installiert am | `COL_INSTALLED_AT` | meta.ini `installDate` (`ModEntry.install_date`, beim Zeilenbau einmal in einen Zeitstempel umgerechnet) |
+| Größe | `COL_SIZE` | `ModEntry.total_size` aus der ModIndex-Statistik (`.modindex.json`) |
+| Download-Datum | `COL_DOWNLOAD_DATE` | Archiv laut meta.ini `installationFile`, ohne Treffer über den Archivnamen Rückfall auf den Mod-Ordner aus der Archiv-`.meta`; Werte aus dem ohnehin laufenden Downloads-Scan, nachgereicht per Signal `GamePanel.downloads_scanned` → `ModListModel.set_archive_stats()`; fehlt das Archiv, bleibt das Feld leer |
+| Archivgröße | `COL_ARCHIVE_SIZE` | wie Download-Datum (beide lesen über `ModListModel.archive_info()`) |
+
+- **Spaltenbreiten klassisch:** `PersistentHeader` speichert wie bisher unter
+  `modlist/column_widths`. Eine eingeblendete Spalte bekommt mindestens ihre
+  Standardbreite; gespeicherte Breiten `<= 0` werden beim Laden übersprungen.
+  Für ausgeblendete Spalten bleibt die zuletzt gespeicherte Breite stehen (es
+  wird keine 0 geschrieben).
+- **Spaltenbreiten modern = reine Anzeige:** Der `PersistentHeader` der
+  Mod-Liste wird modern weder gelesen noch geschrieben (wie `_ph_downloads` /
+  `_ph_saves` in der Seitenleiste); klassisch gespeicherte Breiten bleiben
+  unangetastet. Jede feste Spalte ist mindestens so breit wie ihr Kopftitel in
+  der aktiven Sprache (Versalien) plus Sortierpfeil und Innenabstand —
+  gemessen über `QFontMetrics`, neu bei Sprach- und Themewechsel.
+- **Sortierpfeil modern** (`anvil/styles/header_arrow_style.py`): Die Köpfe
+  haben modern keine Trennlinien, am Spaltenrand las sich der Pfeil als Pfeil
+  der Nachbarspalte. `HeaderArrowStyle` (`QProxyStyle`) setzt ihn direkt neben
+  den Titel; `apply_header_arrow_style()` hängt ihn modern an den Kopf der
+  Mod-Liste und die vier Seitenleisten-Köpfe und nimmt ihn klassisch wieder ab.
+  Der Stil ist **Kind des Kopfes** — stirbt er vorher, stürzt das Zeichnen ab.
+  Die QSS-Regel für `::up-arrow`/`::down-arrow` gilt modern nur in Dialogen
+  (`QDialog QHeaderView::…`): Hat eine Pfeil-Regel Geometrie, fragt Qt den Stil
+  nicht mehr — eine allgemeine Regel setzt den Pfeil wieder an den Rand.
+  Breiten dazu: `title_arrow_width()`.
+- **BG3-Weiche:** `_apply_instance` ruft im BG3-Zweig direkt vor
+  `_apply_bg3_instance` `set_view_features_enabled(False)` auf, im Standardpfad
+  und im Pfad ohne Instanz `True`. In BG3-Instanzen: Kopf nicht klickbar, kein
+  Pfeil, kein Spaltenmenü, Standardspalten, Priorität aufsteigend, nichts wird
+  gespeichert. Die `bg3_*`-Dateien und `_apply_bg3_instance` selbst bleiben
+  unberührt.
+- Frameworks- und Presets-Bereich sind nicht sortierbar (Position = Ladeindex).
+
+### Seitenleiste: Sortieren (`game_panel.py`)
+
+- Spielstände, Daten, Downloads und Plugins sortieren per Klick auf den Kopf
+  (Pfeil, zweiter Klick dreht). **Nicht gespeichert** — nach dem Neustart gilt
+  der Standard. Kein Spaltenmenü.
+- **Spielstände** (Standard: Datum absteigend) und **Daten** (Standard:
+  Einfüge-Reihenfolge) sortieren über Rohwerte in `UserRole`
+  (`_SortKeyTreeItem`: Zeitstempel, Bytes), nicht über den angezeigten Text.
+  Im Daten-Tab stehen Ordner in jeder Spalte und Richtung vor Dateien.
+- **Downloads:** keine Qt-Sortierung — die Ordner-Trennzeilen hängen per
+  `setSpan` an ihrer Zeilennummer. `_sort_download_rows()` stellt die Archive
+  **an Ort und Stelle innerhalb ihrer Ordner-Gruppe** um (Wurzel-Archive bleiben
+  oben). Trennzeilen und Zeilen laufender Downloads (`_active_dl_rows`) bleiben
+  stehen, Ausblenden und Einklappen wandern mit. Beim Neuaufbau
+  (`refresh_downloads`) werden laufende Downloads nur zurückgeholt — und ein
+  wartender Download, der erst nach einem Instanzwechsel startet, bekommt nur
+  eine Zeile (`_on_dm_started`) —, wenn ihr Ziel (`save_path`) im aktuellen
+  Download-Ordner liegt (`_in_downloads_folder`). Ist ein Speicherort der
+  Instanz nicht erreichbar (z. B. Laufwerk nicht eingehängt), bekommt der
+  `DownloadManager` den eigenen Download-Ordner nur, wenn es ihn gibt; sonst
+  zeigt er auf keinen (`clear_downloads_dir()` — `set_downloads_dir()` legte ihn
+  sonst unter dem Mountpunkt an), und ein Nexus-Download wird mit
+  `status.no_downloads_folder` abgelehnt.
+- **Plugins** (Standard: Index aufsteigend = Ladereihenfolge): sortiert nur per
+  `sortItems`, kein `setSortingEnabled`. Index aufsteigend stellt die
+  Ladereihenfolge über die beim Füllen gemerkte Position wieder her. In jeder
+  anderen Sortierung ist Ziehen/Ablegen gesperrt (`order_locked`, Hinweis über
+  `reorder_blocked`).
+- **Feste Regel:** plugins.txt wird aus der **Reihenfolge des Baums**
+  geschrieben. Deshalb bricht `_persist_plugin_tree_order()` in der ersten
+  Zeile ab, solange nicht nach Index aufsteigend sortiert ist
+  (`_plugins_in_load_order()`). Ohne diese Sperre überschreibt ein Drop in
+  einer Namenssortierung die Ladereihenfolge (Regel 9.10).
+- Feste Spalten (Plugins-Index; modern auch Spielstände-Datum und
+  Downloads-Status) sind mindestens so breit wie Titel + Pfeil + Abstand in der
+  aktiven Sprache.
+
+### Layout: Hauptsplitter (`mainwindow.py`)
+
+- Mod-Liste und rechte Seitenleiste teilt der Splitter `mainSplitter`
+  (objectName; Stand in `splitter/state`). `_apply_splitter_locks()` läuft
+  **nach** `restoreState`, weil der gespeicherte Stand Griffbreite und
+  Zusammenklappbarkeit mitbringt.
+- **Modern ist die Seitenleiste ziehbar:** Mindestbreite `PANEL_MIN_WIDTH = 340`
+  (`game_panel.py`, einzige Quelle — deutsche Knopftexte), kein Maximum.
+  Greiffläche 6 px (`_MAIN_HANDLE_MODERN`), sichtbar bleibt die 1-px-Linie
+  (QSS `QSplitter#mainSplitter::handle:horizontal`, Hover `accent_soft`). Keine
+  Seite klappt weg; beim Vergrößern des Fensters wächst nur die Mod-Liste.
+- Ein gespeicherter Stand unter 340 px wird auf 340 geklemmt. Die Klemme liest
+  die Konstante, nicht `minimumWidth()` — beim Live-Themewechsel läuft sie vor
+  `GamePanel.apply_theme_metrics()`. Erststart modern ohne gespeicherten Stand:
+  340 px.
+- **Filter-Splitter modern fest:** Griff gesperrt, 1-px-Linie, wie bisher.
+- Klassisch verhalten sich beide Splitter wie vorher: Griffbreite aus dem Stil,
+  frei ziehbar, zusammenklappbar.
+- Die allgemeine Regel `QSplitter::handle:horizontal` (1 px) trifft auch
+  Dialog-Splitter — verbreitert wird nur über `#mainSplitter`.
 
 ---
 
@@ -335,6 +487,7 @@ schriebe man sie in dessen Ordner hinein.
 7. **NIEMALS** die Mod-Ordnerstruktur durch Flatten zerstören
 8. **NIEMALS** einen Eintrag, der nur aus der ANZEIGE genommen wird (gesperrte Frameworks, Presets), beim Umsortieren seine Position in der modlist.txt verlieren lassen — siehe `merge_hidden_order()`
 9. **NIEMALS** Code ändern ohne vorher MO2-Referenz zu lesen (`/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/src/`)
+10. **NIEMALS** eine Reihenfolge (modlist.txt, plugins.txt) aus einer sortierten Ansicht schreiben. Mod-Liste: Ansichtszeilen immer über `mapToSource` in Quellzeilen umrechnen, Verschieben nur solange `is_priority_order()` gilt. Plugins-Tab: `_persist_plugin_tree_order()` bricht in der ersten Zeile ab, solange nicht nach Index aufsteigend sortiert ist — diese Sperre darf nicht entfernt werden (siehe 8b)
 
 ---
 
@@ -364,6 +517,22 @@ schriebe man sie in dessen Ordner hinein.
    (`directoryrefresher.cpp`) — `CaseIndex` macht beides genauso, nur auf dem
    echten Dateisystem, weil es unter Linux keinen virtuellen Baum gibt.
    Siehe Abschnitt 5.
+8. **Sortieren ist nur Anzeige, Trenner bleiben stehen** — Die Referenz
+   schaltet bei jeder Sortierung außer Priorität auf eine flache Liste und
+   sortiert Trenner wie Mods mit (`modlistview.cpp`); Ablegen verbietet sie nur,
+   wenn nicht nach der Prioritätsspalte sortiert ist (`modlistsortproxy.cpp`).
+   Anvil sortiert innerhalb der Trenner-Blöcke, dreht bei Priorität absteigend
+   nur die Mods im Block und sperrt Verschieben bei **jeder** Sortierung außer
+   Priorität aufsteigend. Sortierung und Spaltenwahl liegen in eigenen
+   Schlüsseln (`modlist/*`) statt im `QHeaderView::saveState`-Stand.
+   Siehe Abschnitt 8b.
+9. **Plugins-Tab: sichtbare Reihenfolge = Ladereihenfolge** — In der Referenz
+   liegt die Ladereihenfolge im Modell, die Ansicht sortiert frei
+   (`pluginlist.cpp`, `pluginlistsortproxy.cpp`). In Anvil ist der Baum selbst
+   die Quelle für plugins.txt; deshalb die Schreibsperre in
+   `_persist_plugin_tree_order()` (Regel 9.10). Spielstände sind sortierbar,
+   obwohl die Referenz das verhindert (`savestab.cpp`: Zeilenindex =
+   Listenindex) — in Anvil liest nichts die Spielstände über den Zeilenindex.
 
 ---
 
@@ -379,5 +548,7 @@ Der MO2-Quellcode liegt in `/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/sr
 | `usvfsconnector.cpp` | `mod_deployer.py` | Deploy-Mechanismus |
 | `installationmanager.cpp` | `mod_installer.py` | Mod-Installation |
 | `profile.cpp` | Profil-Logik in `mainwindow.py` | Profil-Verwaltung |
+| `modlistsortproxy.cpp` | `mod_list.py` (`ModListProxyModel`) | Sortieren/Filtern der Mod-Liste |
+| `pluginlistsortproxy.cpp` | `game_panel.py` (`_apply_plugins_sort`) | Sortieren im Plugins-Tab |
 
 **REGEL: Bevor Code an Mod-Verwaltung, Deploy, oder modlist.txt geändert wird, MUSS die entsprechende MO2-Datei gelesen werden.**
