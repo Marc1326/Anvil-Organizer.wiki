@@ -53,7 +53,7 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 │   └── ...
 ├── .downloads/                   # Heruntergeladene Archive
 ├── .backups/                     # Sicherungen backup_JJJJ_MM_TT_hh_mm_ss.zip (höchstens 10, siehe 7b)
-├── .overwrite/                   # (Placeholder, noch nicht funktional)
+├── .overwrite/                   # Schreibschicht im OverlayFS-Betrieb (beim Symlink-Deploy ungenutzt)
 ├── .deploy_manifest.json         # Tracking aller erstellten Symlinks
 ├── .modindex.json                # Zwischengespeicherte Dateilisten je Mod
 └── categories.json               # Kategorien
@@ -306,6 +306,21 @@ schriebe man sie in dessen Ordner hinein.
 - `+` Prefix = Mod ist in der Liste (Aktiv-Status kommt aus active_mods.json)
 - Frameworks stehen NICHT in der modlist.txt
 
+### Fehlende modlist.txt (`ensure_global_modlist`, seit 28.11.2026)
+- `_apply_instance` ruft im Standardpfad `mod_list_io.ensure_global_modlist()`
+  (BG3 kehrt vorher zurück). Fehlt `.profiles/modlist.txt`, wird sie aus allen
+  Ordnern in `.mods/` angelegt, alphabetisch, Trenner eingeschlossen.
+- Der Aktiv-Status bleibt bei `active_mods.json` — in einer leeren Liste gälten
+  alle Mods als neu und damit als aktiv.
+- Eine alte `.profiles/<Profil>/modlist.txt` wird dabei NICHT gelesen
+  (Regel 9.5); die frühere Migration `migrate_to_global_modlist` ist entfernt,
+  weil sie bei fehlender globaler Liste alte Profil-Dateien zurückholte und
+  `active_mods.json` aller Profile überschrieb.
+- Referenz: `profile.cpp` legt eine fehlende `modlist.txt` leer an (Z. 129–131)
+  und hängt nicht gelistete Mods deaktiviert in Mod-Reihenfolge an
+  (`refreshModStatus`). Anvil schreibt die Liste gleich vollständig, den
+  Aktiv-Status übernimmt `active_mods.json`.
+
 ### active_mods.json (pro Profil)
 ```json
 ["Blur Begone", "Preem Fixes - Cloth", "VTK Vanilla HD - Head"]
@@ -435,24 +450,22 @@ Seit 14.09.2026 (#111, #112).
 | Download-Datum | `COL_DOWNLOAD_DATE` | Archiv laut meta.ini `installationFile`, ohne Treffer über den Archivnamen Rückfall auf den Mod-Ordner aus der Archiv-`.meta`; Werte aus dem ohnehin laufenden Downloads-Scan, nachgereicht per Signal `GamePanel.downloads_scanned` → `ModListModel.set_archive_stats()`; fehlt das Archiv, bleibt das Feld leer |
 | Archivgröße | `COL_ARCHIVE_SIZE` | wie Download-Datum (beide lesen über `ModListModel.archive_info()`) |
 
-- **Spaltenbreiten klassisch:** `PersistentHeader` speichert wie bisher unter
-  `modlist/column_widths`. Eine eingeblendete Spalte bekommt mindestens ihre
-  Standardbreite; gespeicherte Breiten `<= 0` werden beim Laden übersprungen.
-  Für ausgeblendete Spalten bleibt die zuletzt gespeicherte Breite stehen (es
-  wird keine 0 geschrieben).
-- **Spaltenbreiten modern = reine Anzeige:** Der `PersistentHeader` der
-  Mod-Liste wird modern weder gelesen noch geschrieben (wie `_ph_downloads` /
-  `_ph_saves` in der Seitenleiste); klassisch gespeicherte Breiten bleiben
-  unangetastet. Jede feste Spalte ist mindestens so breit wie ihr Kopftitel in
-  der aktiven Sprache (Versalien) plus Sortierpfeil und Innenabstand —
-  gemessen über `QFontMetrics`, neu bei Sprach- und Themewechsel.
-- **Sortierpfeil modern** (`anvil/styles/header_arrow_style.py`): Die Köpfe
-  haben modern keine Trennlinien, am Spaltenrand las sich der Pfeil als Pfeil
-  der Nachbarspalte. `HeaderArrowStyle` (`QProxyStyle`) setzt ihn direkt neben
-  den Titel; `apply_header_arrow_style()` hängt ihn modern an den Kopf der
-  Mod-Liste und die vier Seitenleisten-Köpfe und nimmt ihn klassisch wieder ab.
+- **Spaltenbreiten = reine Anzeige:** Die Breiten der Mod-Liste werden weder
+  gespeichert noch gelesen (`_widen_visible_columns()`); einen Schlüssel
+  `modlist/column_widths` gibt es nicht mehr. Nur Frameworks- und
+  Presets-Bereich behalten ihren `PersistentHeader` (`frameworks`, `presets`).
+  Jede feste Spalte ist mindestens so breit wie ihr Kopftitel in der aktiven
+  Sprache (Versalien) plus Sortierpfeil und Innenabstand bzw. ein typischer
+  Wert (`_standard_width()`) — gemessen über `QFontMetrics`, neu bei Sprach-
+  und Themewechsel. In der Seitenleiste speichern Downloads und Spielstände
+  ihre Breiten ebenfalls nicht (`_ph_downloads` / `_ph_saves` sind aus).
+- **Sortierpfeil** (`anvil/styles/header_arrow_style.py`): Die Köpfe haben
+  keine Trennlinien, am Spaltenrand las sich der Pfeil als Pfeil der
+  Nachbarspalte. `HeaderArrowStyle` (`QProxyStyle`) setzt ihn direkt neben den
+  Titel; `apply_header_arrow_style()` hängt ihn an den Kopf der Mod-Liste und
+  die vier Seitenleisten-Köpfe (ein Kopf mit schon gesetztem Stil bleibt, wie er ist).
   Der Stil ist **Kind des Kopfes** — stirbt er vorher, stürzt das Zeichnen ab.
-  Die QSS-Regel für `::up-arrow`/`::down-arrow` gilt modern nur in Dialogen
+  Die QSS-Regel für `::up-arrow`/`::down-arrow` gilt nur in Dialogen
   (`QDialog QHeaderView::…`): Hat eine Pfeil-Regel Geometrie, fragt Qt den Stil
   nicht mehr — eine allgemeine Regel setzt den Pfeil wieder an den Rand.
   Breiten dazu: `title_arrow_width()`.
@@ -497,9 +510,8 @@ Seit 14.09.2026 (#111, #112).
   Zeile ab, solange nicht nach Index aufsteigend sortiert ist
   (`_plugins_in_load_order()`). Ohne diese Sperre überschreibt ein Drop in
   einer Namenssortierung die Ladereihenfolge (Regel 9.10).
-- Feste Spalten (Plugins-Index; modern auch Spielstände-Datum und
-  Downloads-Status) sind mindestens so breit wie Titel + Pfeil + Abstand in der
-  aktiven Sprache.
+- Feste Spalten (Plugins-Index, Spielstände-Datum, Downloads-Status) sind
+  mindestens so breit wie Titel + Pfeil + Abstand in der aktiven Sprache.
 
 ### Layout: Hauptsplitter (`mainwindow.py`)
 
@@ -507,18 +519,15 @@ Seit 14.09.2026 (#111, #112).
   (objectName; Stand in `splitter/state`). `_apply_splitter_locks()` läuft
   **nach** `restoreState`, weil der gespeicherte Stand Griffbreite und
   Zusammenklappbarkeit mitbringt.
-- **Modern ist die Seitenleiste ziehbar:** Mindestbreite `PANEL_MIN_WIDTH = 340`
+- **Die Seitenleiste ist ziehbar:** Mindestbreite `PANEL_MIN_WIDTH = 340`
   (`game_panel.py`, einzige Quelle — deutsche Knopftexte), kein Maximum.
   Greiffläche 6 px (`_MAIN_HANDLE_MODERN`), sichtbar bleibt die 1-px-Linie
   (QSS `QSplitter#mainSplitter::handle:horizontal`, Hover `accent_soft`). Keine
   Seite klappt weg; beim Vergrößern des Fensters wächst nur die Mod-Liste.
 - Ein gespeicherter Stand unter 340 px wird auf 340 geklemmt. Die Klemme liest
   die Konstante, nicht `minimumWidth()` — beim Live-Themewechsel läuft sie vor
-  `GamePanel.apply_theme_metrics()`. Erststart modern ohne gespeicherten Stand:
-  340 px.
-- **Filter-Splitter modern fest:** Griff gesperrt, 1-px-Linie, wie bisher.
-- Klassisch verhalten sich beide Splitter wie vorher: Griffbreite aus dem Stil,
-  frei ziehbar, zusammenklappbar.
+  `GamePanel.apply_theme_metrics()`. Erststart ohne gespeicherten Stand: 340 px.
+- **Filter-Splitter fest:** Griff gesperrt, 1-px-Linie.
 - Die allgemeine Regel `QSplitter::handle:horizontal` (1 px) trifft auch
   Dialog-Splitter — verbreitert wird nur über `#mainSplitter`.
 
@@ -583,7 +592,7 @@ Seit 14.09.2026 (#111, #112).
 2. **NIEMALS** die Ordnerstruktur in `.mods/` verändern (Flatten nur für den obersten Wrapper-Ordner des Archivs, NICHT für Game-Verzeichnisse wie archive/, bin/, r6/). Gilt für **bestehende** Mod-Ordner; wie ein Mod beim Installieren erst zusammengebaut wird, regelt Abschnitt 5 (Groß-/Kleinschreibung)
 3. **NIEMALS** Frameworks in `.mods/` oder modlist.txt ablegen
 4. **NIEMALS** modlist.txt ändern ohne auch active_mods.json zu aktualisieren (bei Rename/Delete)
-5. **NIEMALS** Legacy-API (per-Profile modlist.txt) verwenden — immer globale API
+5. **NIEMALS** eine Reihenfolge pro Profil lesen oder schreiben — es gibt nur `.profiles/modlist.txt` (`read_global_modlist` / `write_global_modlist`, für Rename/Delete `rename_mod_globally` / `remove_mod_globally`). Die alte `.profiles/<Profil>/modlist.txt` wird nicht mehr gelesen; die Funktionen dafür und die Migrationen sind seit 28.11.2026 entfernt
 6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: mod_deployer.py, GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen.
 7. **NIEMALS** die Mod-Ordnerstruktur durch Flatten zerstören
 8. **NIEMALS** einen Eintrag, der nur aus der ANZEIGE genommen wird (gesperrte Frameworks, Presets), beim Umsortieren seine Position in der modlist.txt verlieren lassen — siehe `merge_hidden_order()`

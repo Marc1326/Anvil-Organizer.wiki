@@ -71,7 +71,7 @@ Un gestor de mods nativo para Linux — la alternativa de código abierto a Mod 
 - Arrastrar y soltar con selección múltiple: mover varios mods a la vez
 - Panel de filtros con chips de propiedades y categorías
 - Copia de seguridad y restauración (ZIP con preservación de meta.ini)
-- Comprobación automática de actualizaciones (GitHub Releases)
+- Comprobación de actualizaciones solo al instalar desde el código fuente (git): Ayuda → Buscar actualizaciones. Las versiones Flatpak, AUR y AppImage no buscan actualizaciones por sí mismas
 - Navegador de partidas guardadas (ver saves, abrir en gestor de archivos)
 - Resaltado de conflictos de mods (clic en mod → ganadores verde, perdedores rojo)
 - Diálogo de detalles de mod con navegación siguiente/anterior y pestaña de imágenes

@@ -71,7 +71,7 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 - Glisser-déposer multi-sélection : déplacer plusieurs mods à la fois
 - Panneau de filtres avec chips de propriétés et de catégories
 - Sauvegarde et restauration (ZIP avec préservation de meta.ini)
-- Vérification automatique des mises à jour (GitHub Releases)
+- Vérification des mises à jour uniquement pour une installation depuis les sources (git) : Aide → Rechercher des mises à jour. Les versions Flatpak, AUR et AppImage ne vérifient pas elles-mêmes les mises à jour
 - Navigateur de sauvegardes (affichage des saves, ouverture dans le gestionnaire de fichiers)
 - Mise en évidence des conflits de mods (clic sur mod → gagnants en vert, perdants en rouge)
 - Dialogue de détails du mod avec navigation suivant/précédent et onglet images

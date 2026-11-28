@@ -71,7 +71,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 - Multi-selection drag & drop: select multiple mods and move them all at once
 - Filter panel with property and category chips
 - Backup & Restore (ZIP with meta.ini preservation)
-- Automatic update check (GitHub releases)
+- Update check only when installed from source (git): Help → Check for Updates. Flatpak, AUR and AppImage builds do not check for updates themselves
 - Savegame browser (view saves, open in file manager)
 - Mod conflict highlighting (click mod → winners green, losers red)
 - Mod detail dialog with next/previous navigation and image tab
@@ -169,7 +169,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Mehrfachauswahl per Drag & Drop: mehrere Mods gleichzeitig auswählen und verschieben
 - Filter-Panel mit Eigenschafts- und Kategorie-Chips
 - Sicherung & Wiederherstellung (ZIP mit meta.ini)
-- Automatische Update-Prüfung (GitHub Releases)
+- Update-Prüfung nur bei einer Installation aus dem Quellcode (git): Hilfe → Nach Updates suchen. Flatpak, AUR und AppImage prüfen nicht selbst auf Updates
 - Spielstände-Tab (Saves anzeigen, im Dateimanager öffnen)
 - Mod-Konflikt-Hervorhebung (Klick auf Mod → Gewinner grün, Verlierer rot)
 - Mod-Detail-Dialog mit Weiter/Zurück-Navigation und Bilder-Tab

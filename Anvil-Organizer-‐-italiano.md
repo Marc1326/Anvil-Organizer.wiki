@@ -71,7 +71,7 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 - Drag & drop con selezione multipla: sposta più mod contemporaneamente
 - Pannello filtri con chip di proprietà e categorie
 - Backup e ripristino (ZIP con preservazione meta.ini)
-- Controllo automatico degli aggiornamenti (GitHub Releases)
+- Controllo aggiornamenti solo per installazioni dal codice sorgente (git): Aiuto → Cerca aggiornamenti. Le versioni Flatpak, AUR e AppImage non cercano aggiornamenti da sole
 - Browser salvataggi (visualizzazione saves, apertura nel file manager)
 - Evidenziazione conflitti mod (clic su mod → vincitori verde, perdenti rosso)
 - Dialogo dettagli mod con navigazione avanti/indietro e scheda immagini
