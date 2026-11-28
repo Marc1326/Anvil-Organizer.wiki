@@ -837,7 +837,10 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   „Cyberpunk“) beim Start auf „Anvil Dunkel“ um – das neue Design ist davon nicht betroffen.
 - **Farbpaare** (`MODERN_CYBER_PAIRS`, Hauptfarbe + Zweitfarbe): neon = Türkis + Magenta
   (Standard), classic = Gelb + Türkis, matrix = Grün + Türkis, blood = Rot + Türkis,
-  violet = Violett + Türkis. Lesen mit `pair_pref(settings)`, unbekannte Werte → neon.
+  violet = Violett + Türkis; dazu drei gedämpfte (`MODERN_CYBER_DARK_PAIRS`): night =
+  Petrol + Magenta, ember = Orange + Petrol, deepsea = Blau + Türkis. Haupt- und Zweitfarbe
+  der gedämpften Paare haben zum Hintergrund mindestens Kontrast 4,5 (beide sind Schriftfarben).
+  Lesen mit `pair_pref(settings)`, unbekannte Werte → neon.
   Die Palette hat dann zusätzlich `accent2`/`accent2_soft` (Zweitfarbe), `line` und
   `hov` werden aus der Hauptfarbe abgeleitet (leicht leuchtende Rahmen).
 - **Cyberpunk-Aufbau:** Template wie immer, danach werden alle `border-radius` auf 0
@@ -860,7 +863,10 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   Version und Priorität der Mod-Liste kommen bei `mono` über die
   FontRole des Modells in Monospace.
 - **Einstellungen → Style** (`anvil/widgets/_settings_dialog/style.py`): drei
-  Design-Karten; bei Cyberpunk wird statt der Akzentzeile die Farbpaar-Zeile gezeigt.
+  Design-Karten; bei Cyberpunk werden statt der Akzentzeile die Farbpaare gezeigt
+  (leuchtende in der ersten Zeile, gedämpfte darunter). Akzent-, Paar- und Dichte-Knöpfe
+  sind `_BoldSafeButton`: das QSS zeigt den gewählten Knopf fett, Qt misst aber mit der
+  normalen Schrift – die Klasse plant die Breite für fett mit ein.
   Gespeichert wird in `accept()`, `reject()` stellt Design, Akzent, Dichte und Paar zurück.
 - **Hell/Dunkel-Knopf in der Titelzeile** (`anvil/_mainwindow/notifications.py`):
   aus Dunkel **und** Cyberpunk geht es nach Hell, aus Hell nach Dunkel. Das Paar bleibt
