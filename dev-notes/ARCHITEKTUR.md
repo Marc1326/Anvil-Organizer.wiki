@@ -617,7 +617,7 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
   selbst bleiben unberührt.
 - Frameworks- und Presets-Bereich sind nicht sortierbar (Position = Ladeindex).
 
-### Spiel-Reiter (oben links): Sortieren (`anvil/widgets/_game_panel/`: `data_tabs.py`, `downloads.py`, `plugins.py`, `items.py`)
+### Spiel-Reiter (Seitenleiste bzw. oben links): Sortieren (`anvil/widgets/_game_panel/`: `data_tabs.py`, `downloads.py`, `plugins.py`, `items.py`)
 
 - Spielstände, Daten, Downloads und Plugins sortieren per Klick auf den Kopf
   (Pfeil, zweiter Klick dreht). **Nicht gespeichert** — nach dem Neustart gilt
@@ -653,7 +653,62 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
 - Feste Spalten (Plugins-Index, Spielstände-Datum, Downloads-Status) sind
   mindestens so breit wie Titel + Pfeil + Abstand in der aktiven Sprache.
 
-### Layout: Aufbau nach Entwurf A (`anvil/_mainwindow/layout.py`, seit 28.11.2026)
+### Layout: zwei Aufbauten, gebunden an das Design (`anvil/styles/layout_mode.py`, seit 28.11.2026)
+
+| Design | Aufbau | Bau | Größen in QSettings |
+|---|---|---|---|
+| Anvil Dunkel, Anvil Hell | **gewohnt** (`classic`) | `layout_classic.py`, `menus_classic.py` | `splitter/state`, `view/menubar_visible`, `view/toolbar_visible`, `view/toolbar_icon_size` |
+| Anvil Cyberpunk | **Kästen** (`boxes`, Entwurf A) | `layout.py`, `menus.py` (☰/?) | `layout/main_splitter`, `layout/v_splitter`, `layout/top_splitter` |
+
+- Gewählt wird **nur beim Start**: `MainWindow.__init__` liest `style/theme`,
+  `layout_for_theme()` → `self._layout_mode`, `self._classic_layout`, und
+  `set_active_layout()` (modulweit, für `dark_theme` und den Einstellungsdialog).
+  Die Farben wechseln weiter live; der Aufbau bleibt bis zum Neustart.
+- **Gemeinsamer Kern:** alle Mixins (Mod-Liste, Deploy, Profile, Downloads, BG3 …) sind
+  dieselben. Unterschiede nur an Weichen mit `self._classic_layout`: Bau
+  (`_build_classic_layout`/`_build_layout`, `_build_classic_menu_bar`/`_build_menu_bar`,
+  `create_toolbar(classic=…)`, `GamePanel(classic=…)`), Größen (`_layout_splitters()`,
+  `_apply_splitter_locks()`, Speichern/Wiederherstellen), Spielsperre (`_lock_ui`:
+  `_splitter` + Menüleiste bzw. `_v_splitter` + Fenster-Aktionen), Alt-Taste
+  (`eventFilter`), Glocken-Symbol (`_update_title_theme_btn`), Mod-Details
+  (`_connect_details_panel` nur bei Kästen). `ProfileBar` und `ProfileCards` haben
+  dieselben Signale und Namen — `self._profile_bar` ist je nach Aufbau das eine oder das andere.
+- **Reiter des GamePanels:** `GamePanel(classic=True)` = Seitenleiste mit Plugins · Daten ·
+  Spielstände · Downloads (Knöpfe über/unter den Listen, Reiter mittig);
+  `classic=False` = Kasten oben links mit Downloads · Spielstände · Daten · Plugins.
+  Indizes immer über `panel.tab_plugins`, `tab_data`, `tab_saves`, `tab_downloads`
+  (`_game_panel/tabs.py`); `TAB_*` in `_game_panel/helpers.py` gelten nur für den Kasten.
+- **Wechsel der Familie** (Einstellungen → OK oder Hell/Dunkel-Knopf):
+  `_offer_layout_restart()` (`layout_switch.py`) zeigt einen nicht blockierenden Hinweis
+  mit „Jetzt neu starten“ / „Später“; zurück zur eigenen Familie schließt ihn wieder.
+  „Jetzt neu starten“ → `restart.request_restart()`, Fenster schließen (closeEvent:
+  Deploy aufräumen, Größen speichern), `app.quit()`. Danach in `anvil/main.py`:
+  `SingleInstance.release()` (Socket weg, sonst hält der neue Start den alten Prozess für
+  eine laufende Instanz und beendet sich) und `restart.exec_restart()` = `os.execv` mit
+  gleicher PID (bleibt in der Flatpak-Sandbox bzw. im eingehängten AppImage). nxm-Links und
+  `--launch-instance` werden dabei nicht noch einmal übergeben.
+
+#### Gewohnter Aufbau (`anvil/_mainwindow/layout_classic.py`)
+
+```
+┌ Menüleiste: Datei · Ansicht · Werkzeuge · Hilfe   Instanz-Auswahl   Hell · Benachrichtigungen ┐
+├ Werkzeugleiste: Instanzen · Ordner · Profile · Plugins · Aktualisieren · Sicherung · Einst. … ＋ Mod installieren · Aktiv x/y ┤
+├ Profil-Reiter (ProfileBar) ──────────────────┐┌ GamePanel ─────────┐   mainSplitter
+│ Filter │ Suche                               ││ Cover, Starten ▾   │
+│ Panel  │ Mod-Liste                           ││ Plugins · Daten ·  │
+│        │ Presets / Frameworks                ││ Spielstände · DLs  │
+└──────────────────────────────────────────────┘└────────────────────┘
+Log · Statusleiste
+```
+
+- Stand wie vor dem Umbau (Commit d9d05bc), Code aus der Git-Geschichte zurückgeholt.
+  Titelzeile = `TitleBarSpan` (`instance_dropdown.py`) über der Menüleiste.
+  Seitenleiste ziehbar ab `PANEL_MIN_WIDTH`, Griff 6 px (`_MAIN_HANDLE_MODERN`),
+  beim Vergrößern wächst nur die Mod-Liste.
+- `anvil-layout.qss` wird hier **nicht** angehängt (`boxes_active()` in
+  `_load_modern_theme`) — ihre Regeln für Starten und Filter-Panel würden ihn ändern.
+
+#### Aufbau mit Kästen (`anvil/_mainwindow/layout.py`, Design Cyberpunk)
 
 ```
 ┌ Werkzeugleiste: ☰ · Instanzen · Ordner · Plugins · Aktualisieren · Sicherung … Instanz · Hell/Dunkel · Glocke · ? ┐
@@ -674,7 +729,7 @@ Log (CollapsibleSectionBar) · Statusleiste
   `_start_btn`, `_exe_btn`, `_exe_hint` und `_link_btn` (Verknüpfung) in die Profil-Spalte.
   Cover und Spielname im Panel werden nicht mehr gezeigt (`_game_label.text()` liefert
   weiter den Namen für `game_started`). Reiter-Reihenfolge über `TAB_DOWNLOADS`,
-  `TAB_SAVES`, `TAB_DATA`, `TAB_PLUGINS` (`_game_panel/helpers.py`) — nie feste Zahlen.
+  `TAB_SAVES`, `TAB_DATA`, `TAB_PLUGINS` bzw. `panel.tab_*` — nie feste Zahlen.
 - **Frameworks:** `ModListView.detach_frameworks()` löst den Bereich aus dem Splitter
   unter der Liste; der Kasten oben rechts zeigt ihn immer offen (Leiste versteckt),
   Titel aus `frameworks_changed(int, str)`, ohne Frameworks ist der Kasten weg.
@@ -703,8 +758,10 @@ Log (CollapsibleSectionBar) · Statusleiste
   nur die Mitte bzw. der untere Teil. Mindestbreiten: Profile 200 px
   (`PROFILE_MIN_WIDTH`), Mod-Details 260 px (`DETAILS_MIN_WIDTH`).
   **Filter-Splitter fest:** Griff gesperrt, 1-px-Linie.
-- **Optik:** `anvil/styles/modern/anvil-layout.qss` wird an jedes Design angehängt
-  (gleiche Selektoren gewinnen dort), Cyberpunk-Zusätze in `anvil-cyberpunk.qss`.
+- **Optik:** `anvil/styles/modern/anvil-layout.qss` wird angehängt, solange dieser Aufbau
+  läuft — auch nach einem Live-Wechsel zu Dunkel/Hell bis zum Neustart (gleiche Selektoren
+  gewinnen dort), Cyberpunk-Zusätze in `anvil-cyberpunk.qss`, die des Aufbaus (STARTEN,
+  Kastenkanten, Mod-Kopf) in `anvil-cyberpunk-layout.qss` — auch die nur bei Kästen.
   Keine `setStyleSheet()`-Aufrufe in den neuen Widgets.
 
 ### Layout: Bereiche unter der Mod-Liste (`anvil/widgets/_mod_list/sections.py`, Maße in `common.py`)
@@ -808,6 +865,9 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 - **Hell/Dunkel-Knopf in der Titelzeile** (`anvil/_mainwindow/notifications.py`):
   aus Dunkel **und** Cyberpunk geht es nach Hell, aus Hell nach Dunkel. Das Paar bleibt
   gespeichert und ist beim nächsten Wechsel zu Cyberpunk wieder da.
+- **Design und Aufbau:** Dunkel/Hell gehören zum gewohnten Aufbau, Cyberpunk zum Aufbau mit
+  Kästen (`layout_mode.layout_for_theme()`, siehe 8b). Wechselt ein Design die Familie,
+  gelten die Farben sofort, der Aufbau nach „Jetzt neu starten“.
 - **Neue Widgets:** kein `setStyleSheet()` – das Theme-QSS wird vererbt. Wer doch
   eigene Farben/Ecken malen muss, nimmt `theme_color()` + `theme_radius()`.
 
@@ -933,11 +993,12 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout, menus, view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, notifications, bg3, helpers |
-| `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, notifications, bg3, helpers |
+| `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
-| `anvil/widgets/profile_cards.py` | `anvil/widgets/_profile_cards/` | inline_edit, drag, widgets (Karte) |
+| `anvil/widgets/profile_cards.py` | `anvil/widgets/_profile_cards/` | inline_edit, drag, widgets (Karte) — Aufbau mit Kästen |
+| `anvil/widgets/profile_bar.py` | `anvil/widgets/_profile_bar/` | inline_edit, drag, styles, widgets — gewohnter Aufbau |
 | `anvil/plugins/base_game.py` | `anvil/plugins/_base_game/` | detection, frameworks, hooks |
 | `anvil/core/mod_deployer.py` | `anvil/core/_mod_deployer/` | deploy, purge, load_order, paths, result |
 | `anvil/core/bg3_mod_installer.py` | `anvil/core/_bg3_mod_installer/` | lifecycle, modlist, overrides, install, state, common |
