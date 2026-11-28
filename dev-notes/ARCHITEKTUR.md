@@ -759,7 +759,13 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   Paint-Code fragt `theme_radius(px)` (gibt im eckigen Design 0), Widget-eigenes QSS
   läuft durch `theme_corners(qss)`. Benutzt in: Mod-Liste (Schalter, Trennerbalken,
   Konflikt-Badge, Kategorie-Pill), Profilleiste, Cover-Knopf, Kategorie-Chips im
-  Mod-Detail. Version und Priorität der Mod-Liste kommen bei `mono` über die
+  Mod-Detail, Log-Bereich, Toast, Programme-Dialog, Instanz-Chip (Menüleiste),
+  Instanz-Manager (Auswahl, Chips, Farbfelder), Spielkacheln im Assistenten.
+  Der Log-Bereich setzt sein QSS nur beim Anlegen – nach einem Live-Wechsel
+  behalten vorhandene Einträge ihre Form bis zum Neustart.
+  Kanten-Farbe `line` im Cyberpunk: aus der Hauptfarbe gemischt, bis der Kontrast
+  zum Hintergrund mindestens 1,8 ist (`_cyber_line()`).
+  Version und Priorität der Mod-Liste kommen bei `mono` über die
   FontRole des Modells in Monospace.
 - **Einstellungen → Style** (`anvil/widgets/_settings_dialog/style.py`): drei
   Design-Karten; bei Cyberpunk wird statt der Akzentzeile die Farbpaar-Zeile gezeigt.
