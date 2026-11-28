@@ -70,7 +70,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 - Collapsible separators with custom colors
 - Multi-selection drag & drop: select multiple mods and move them all at once
 - Filter panel with property and category chips
-- Backup & Restore (ZIP with meta.ini preservation)
+- Backup & Restore (one ZIP per instance: load order, enabled mods, plugin list, groups and game settings of every profile, frameworks on/off, categories, properties, meta.ini and FOMOD choices — no mod files). Restoring overwrites the active profile's game INIs in the game (not while the game is running or with Local INIs turned off)
 - Update check only when installed from source (git): Help → Check for Updates. Flatpak, AUR and AppImage builds do not check for updates themselves
 - Savegame browser (view saves, open in file manager)
 - Mod conflict highlighting (click mod → winners green, losers red)
@@ -168,7 +168,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Einklappbare Separatoren mit eigenen Farben
 - Mehrfachauswahl per Drag & Drop: mehrere Mods gleichzeitig auswählen und verschieben
 - Filter-Panel mit Eigenschafts- und Kategorie-Chips
-- Sicherung & Wiederherstellung (ZIP mit meta.ini)
+- Sicherung & Wiederherstellung (eine ZIP pro Instanz: Ladereihenfolge, aktive Mods, Plugin-Liste, Gruppen und Spiel-Einstellungen aller Profile, Frameworks an/aus, Kategorien, Eigenschaften, meta.ini und FOMOD-Auswahl — keine Mod-Dateien). Beim Wiederherstellen werden die Spiel-INIs des aktiven Profils im Spiel überschrieben (nicht bei laufendem Spiel oder ausgeschalteten „Lokalen INIs“)
 - Update-Prüfung nur bei einer Installation aus dem Quellcode (git): Hilfe → Nach Updates suchen. Flatpak, AUR und AppImage prüfen nicht selbst auf Updates
 - Spielstände-Tab (Saves anzeigen, im Dateimanager öffnen)
 - Mod-Konflikt-Hervorhebung (Klick auf Mod → Gewinner grün, Verlierer rot)

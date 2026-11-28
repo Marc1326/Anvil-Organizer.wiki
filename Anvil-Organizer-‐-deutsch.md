@@ -62,7 +62,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Nexus Mods API, Direkt-Downloads und nxm://-Links
 - Konflikterkennung und Kategorien
 - Framework-Erkennung und Direktinstallation
-- Sicherung und Wiederherstellung
+- Sicherung und Wiederherstellung (eine ZIP pro Instanz: Ladereihenfolge, aktive Mods, Plugin-Liste, Gruppen und Spiel-Einstellungen aller Profile, Frameworks an/aus, Kategorien, Eigenschaften, meta.ini und FOMOD-Auswahl — keine Mod-Dateien). Beim Wiederherstellen werden die Spiel-INIs des aktiven Profils im Spiel überschrieben (nicht bei laufendem Spiel oder ausgeschalteten „Lokalen INIs“)
 - SKSE64-, F4SE- und SFSE-Proton-Shims
 - BG3-Auto-Deploy nach modsettings.lsx
 - Natives Ghost-Recon-Breakpoint-Forge-Deployment mit verifiziertem Backup und Restore

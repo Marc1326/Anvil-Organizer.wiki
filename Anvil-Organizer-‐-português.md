@@ -70,7 +70,7 @@ Um gerenciador de mods nativo para Linux — a alternativa de código aberto ao 
 - Separadores dobráveis com cores personalizadas
 - Arrastar com seleção múltipla: mover vários mods ao mesmo tempo
 - Painel de filtros com chips de propriedades e categorias
-- Backup e restauração (ZIP com preservação de meta.ini)
+- Backup e restauração (um ZIP por instância: ordem de carregamento, mods ativos, lista de plugins, grupos e configurações de jogo de todos os perfis, frameworks ligados/desligados, categorias, propriedades, meta.ini e escolhas FOMOD — sem ficheiros de mods). O restauro sobrescreve no jogo os INI do perfil ativo (não enquanto o jogo está em execução nem com «INIs locais» desligado)
 - Verificação de atualizações apenas em instalações a partir do código-fonte (git): Ajuda → Procurar atualizações. As versões Flatpak, AUR e AppImage não procuram atualizações sozinhas
 - Navegador de saves (visualização de saves, abrir no gerenciador de arquivos)
 - Destaque de conflitos de mods (clique no mod → vencedores verde, perdedores vermelho)
