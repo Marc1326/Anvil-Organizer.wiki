@@ -112,7 +112,7 @@ Das würde einen Symlink direkt im Game-Root erstellen — das zerstört das Gam
 2. `silent_deploy()` — Erstellt neue Symlinks für alle aktiven Mods
 3. Spiel wird gestartet
 
-### Deploy-Logik (`mod_deployer.py`)
+### Deploy-Logik (`ModDeployer.deploy()` in `anvil/core/_mod_deployer/deploy.py`)
 ```
 Für jede aktive Mod (reversed, höchste Priorität zuletzt):
   Für jede Datei in .mods/ModName/:
@@ -143,12 +143,12 @@ die Namen je Ordner im Speicher — ohne das wäre die Auflösung quadratisch.
 
 | Stelle | Wogegen wird aufgelöst |
 |---|---|
-| `mod_deployer.py` | Spielordner bzw. Trenner-Zielpfad |
+| `_mod_deployer/deploy.py` | Spielordner bzw. Trenner-Zielpfad |
 | `overlay_staging.py` | erst Spielordner, dann die Schicht |
-| `mod_deployer._write_archive_load_order` / `overlay_deployer` | Ordner der Archiv-Ladeliste |
+| `ModDeployer._write_archive_load_order` (`_mod_deployer/load_order.py`) / `overlay_deployer` | Ordner der Archiv-Ladeliste |
 | `fomod_parser.assemble_fomod_files` | der frisch angelegte Zielordner |
 | `ba2_packer._stage_mod_files` | die beiden Staging-Ordner |
-| `mainwindow._path_matches` / `_fw_uninstall` | Spielordner (Framework-Erkennung) |
+| `_mainwindow/helpers._path_matches` / `_mainwindow/framework_menu._fw_uninstall` | Spielordner (Framework-Erkennung) |
 
 Wichtige Festlegungen:
 - **Bestehende Mod-Ordner werden nicht verändert.** In `.mods/` wird nichts
@@ -169,16 +169,17 @@ Wichtige Festlegungen:
   Originaldatei des Spiels. Den ganzen Pfad zurückzunehmen wäre falsch —
   das zerreißt das Framework auf zwei Ordner.
 - **Beide Deploy-Wege, an derselben Stelle und mit derselben Regel.** Symlink
-  (`mod_deployer.py`) und OverlayFS (`overlay_staging.py`) gleichen **vor** der
+  (`_mod_deployer/deploy.py`) und OverlayFS (`overlay_staging.py`) gleichen **vor** der
   Archiv-Nummerierung an, sonst entstünden `001_x.pak` und `001_X.pak`. Beim
   Overlay wird gegen den echten Spielordner aufgelöst und erst danach gegen die
   Schicht: Der Kernel legt nur buchstabengleiche Ordner zusammen.
 - **Ein Ziel, ein Eintrag.** Bringt eine Mod dieselbe Datei in zwei
   Schreibweisen mit, zeigen beide auf dasselbe Ziel. Sie darf nur einmal
   verbucht werden — sonst räumt die Zähler-Bereinigung
-  (`_drop_superseded_numbered` bzw. der `nummerierte`-Block im Staging) genau
-  die Datei weg, die gerade entstanden ist. Dafür sorgen
-  `_drop_duplicate_links()` und das `gelegt`-Set.
+  (`_drop_superseded_numbered` in `_mod_deployer/load_order.py` bzw. der
+  `nummerierte`-Block im Staging) genau die Datei weg, die gerade entstanden
+  ist. Dafür sorgen `_drop_duplicate_links()` (`_mod_deployer/deploy.py`) und
+  das `gelegt`-Set.
 - Alles, was **nach** der Angleichung auf dem Pfad arbeitet, muss
   schreibweise-unabhängig vergleichen: `GameCopyDeployPaths`, der
   Konflikt-Scanner und beide Schreiber der Archiv-Ladeliste tun das.
@@ -196,7 +197,7 @@ Wichtige Festlegungen:
   Unterschied ist gewollt, nicht übersehen.
 - Ordner-Mods (LML, REDmod) hängen als **ganzer Ordner** im Spiel und laufen an
   der Dateischleife vorbei. Ihr Zielordner wird deshalb einmal vor der
-  Mod-Schleife angeglichen (`lml_rel` / `redmod_rel` in `mod_deployer.py`).
+  Mod-Schleife angeglichen (`lml_rel` / `redmod_rel` in `_mod_deployer/deploy.py`).
 
 ### GameCopyDeployPaths (neu seit 20.03.2026)
 Manche Programme (z.B. CET's Lua VM) können Linux-Symlinks nicht durch Wine's S:-Drive folgen. Für diese Pfade werden Dateien als echte Kopien statt Symlinks deployed.
@@ -261,10 +262,11 @@ schriebe man sie in dessen Ordner hinein.
 
 - Presets stehen in der **modlist.txt** und in **active_mods.json** wie jede
   andere Mod. Ohne Eintrag in der modlist.txt werden sie nie ausgerollt
-  (`mod_deployer.deploy()` liest die Liste).
+  (`ModDeployer.deploy()` liest die Liste).
 - **Nur die Anzeige** ist anders: sie werden aus der Mod-Liste herausgefiltert
   und in einem eigenen Bereich darunter gezeigt (Gegenstueck zum
-  Frameworks-Bereich). Zustaendig ist `MainWindow._split_presets()`.
+  Frameworks-Bereich). Zustaendig ist `MainWindow._split_presets()`
+  (`anvil/_mainwindow/presets.py`).
 - Die **Erkennung entscheidet der Inhalt**, nicht der Name und nicht der
   Trenner: `character_presets.is_preset_mod()` verlangt, dass alle Dateien der
   Mod die Preset-Endung tragen UND unter dem Zielpfad der Preset-Art liegen.
@@ -277,7 +279,7 @@ schriebe man sie in dessen Ordner hinein.
   das Preset wieder in der Mod-Liste — ein bewusster, unschaedlicher Rueckfall.
 - Von Anvil selbst angelegte Dateien (`meta.ini`, `codes.txt`,
   `fomod_choices.json`) und Punktdateien zaehlen bei der Erkennung nicht mit.
-  Die Liste muss zu `mod_deployer._SKIP_FILES` passen; ein Test haelt beide
+  Die Liste muss zu `deploy_rules.SKIP_FILES` passen; ein Test haelt beide
   Mengen gleich.
 - Beim Umsortieren haengt ein Preset an seinem vorherigen **sichtbaren
   Vorgaenger** (`merge_hidden_order()`), nicht am Trenner. Zieht man
@@ -333,9 +335,9 @@ schriebe man sie in dessen Ordner hinein.
 ## 7b. Sicherungen (`backup_io.py`)
 
 Seit 28.11.2026. „Sicherung erstellen" / „Sicherung wiederherstellen" rufen
-`MainWindow._create_backup()` / `_restore_backup()`. Die Dateiarbeit liegt Qt-frei in
-`anvil/core/backup_io.py` (`create_backup_zip`, `restore_backup_zip`); Meldungen, Auswahldialog
-(`backup_dialog.py`) und Neuladen bleiben im MainWindow.
+`MainWindow._create_backup()` / `_restore_backup()` (`anvil/_mainwindow/backup.py`). Die Dateiarbeit
+liegt Qt-frei in `anvil/core/backup_io.py` (`create_backup_zip`, `restore_backup_zip`); Meldungen,
+Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwindow/backup.py`).
 
 ### Ablage
 - Ordner: `InstancePaths.backups` — Config-Schlüssel `path_backups_directory`, Vorgabe `.backups/` im Instanzordner
@@ -392,7 +394,7 @@ Spiel-Einstellungen der Profile, `.anvil.ini`.
 
 Seit 14.09.2026 (#111, #112).
 
-### Mod-Liste: Sortieren ist nur Anzeige (`mod_list.py`)
+### Mod-Liste: Sortieren ist nur Anzeige (`anvil/widgets/_mod_list/`: `proxy.py`, `tree.py`, `columns.py`)
 
 - Sortiert wird ausschließlich die Abbildung im `ModListProxyModel`.
   `ModListModel._rows`, Prioritäten, modlist.txt, active_mods.json und die
@@ -417,7 +419,8 @@ Seit 14.09.2026 (#111, #112).
   `False`, sind gesperrt: Ziehen (`_DropTreeView.startDrag` sendet
   `reorder_blocked` → Hinweis in der Statusleiste), Ablegen von Mod-Zeilen
   (`canDropMimeData`/`dropMimeData` im Proxy) und „In Trenner verschieben"
-  (Menüpunkt ausgegraut, `_ctx_move_to_separator` bricht ab). Ein Archiv, das
+  (Menüpunkt ausgegraut, `_ctx_move_to_separator` in `_mainwindow/mod_actions.py`
+  bricht ab). Ein Archiv, das
   von außen auf die sortierte Liste fällt, wird normal installiert; die
   Ablagestelle wird ignoriert.
 - Ansichtszeilen immer über `mapToSource` in Quellzeilen umrechnen —
@@ -450,8 +453,10 @@ Seit 14.09.2026 (#111, #112).
 | Download-Datum | `COL_DOWNLOAD_DATE` | Archiv laut meta.ini `installationFile`, ohne Treffer über den Archivnamen Rückfall auf den Mod-Ordner aus der Archiv-`.meta`; Werte aus dem ohnehin laufenden Downloads-Scan, nachgereicht per Signal `GamePanel.downloads_scanned` → `ModListModel.set_archive_stats()`; fehlt das Archiv, bleibt das Feld leer |
 | Archivgröße | `COL_ARCHIVE_SIZE` | wie Download-Datum (beide lesen über `ModListModel.archive_info()`) |
 
+Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod_list_model` importierbar).
+
 - **Spaltenbreiten = reine Anzeige:** Die Breiten der Mod-Liste werden weder
-  gespeichert noch gelesen (`_widen_visible_columns()`); einen Schlüssel
+  gespeichert noch gelesen (`_widen_visible_columns()` in `widgets/_mod_list/columns.py`); einen Schlüssel
   `modlist/column_widths` gibt es nicht mehr. Nur Frameworks- und
   Presets-Bereich behalten ihren `PersistentHeader` (`frameworks`, `presets`).
   Jede feste Spalte ist mindestens so breit wie ihr Kopftitel in der aktiven
@@ -469,15 +474,15 @@ Seit 14.09.2026 (#111, #112).
   (`QDialog QHeaderView::…`): Hat eine Pfeil-Regel Geometrie, fragt Qt den Stil
   nicht mehr — eine allgemeine Regel setzt den Pfeil wieder an den Rand.
   Breiten dazu: `title_arrow_width()`.
-- **BG3-Weiche:** `_apply_instance` ruft im BG3-Zweig direkt vor
+- **BG3-Weiche:** `_apply_instance` (`_mainwindow/instances.py`) ruft im BG3-Zweig direkt vor
   `_apply_bg3_instance` `set_view_features_enabled(False)` auf, im Standardpfad
   und im Pfad ohne Instanz `True`. In BG3-Instanzen: Kopf nicht klickbar, kein
   Pfeil, kein Spaltenmenü, Standardspalten, Priorität aufsteigend, nichts wird
-  gespeichert. Die `bg3_*`-Dateien und `_apply_bg3_instance` selbst bleiben
-  unberührt.
+  gespeichert. Die `bg3_*`-Dateien, `_mainwindow/bg3.py` und `_apply_bg3_instance`
+  selbst bleiben unberührt.
 - Frameworks- und Presets-Bereich sind nicht sortierbar (Position = Ladeindex).
 
-### Seitenleiste: Sortieren (`game_panel.py`)
+### Seitenleiste: Sortieren (`anvil/widgets/_game_panel/`: `data_tabs.py`, `downloads.py`, `plugins.py`, `items.py`)
 
 - Spielstände, Daten, Downloads und Plugins sortieren per Klick auf den Kopf
   (Pfeil, zweiter Klick dreht). **Nicht gespeichert** — nach dem Neustart gilt
@@ -493,7 +498,7 @@ Seit 14.09.2026 (#111, #112).
   stehen, Ausblenden und Einklappen wandern mit. Beim Neuaufbau
   (`refresh_downloads`) werden laufende Downloads nur zurückgeholt — und ein
   wartender Download, der erst nach einem Instanzwechsel startet, bekommt nur
-  eine Zeile (`_on_dm_started`) —, wenn ihr Ziel (`save_path`) im aktuellen
+  eine Zeile (`_on_dm_started`, `_game_panel/download_actions.py`) —, wenn ihr Ziel (`save_path`) im aktuellen
   Download-Ordner liegt (`_in_downloads_folder`). Ist ein Speicherort der
   Instanz nicht erreichbar (z. B. Laufwerk nicht eingehängt), bekommt der
   `DownloadManager` den eigenen Download-Ordner nur, wenn es ihn gibt; sonst
@@ -506,22 +511,23 @@ Seit 14.09.2026 (#111, #112).
   anderen Sortierung ist Ziehen/Ablegen gesperrt (`order_locked`, Hinweis über
   `reorder_blocked`).
 - **Feste Regel:** plugins.txt wird aus der **Reihenfolge des Baums**
-  geschrieben. Deshalb bricht `_persist_plugin_tree_order()` in der ersten
+  geschrieben. Deshalb bricht `_persist_plugin_tree_order()` (`_game_panel/plugins.py`) in der ersten
   Zeile ab, solange nicht nach Index aufsteigend sortiert ist
   (`_plugins_in_load_order()`). Ohne diese Sperre überschreibt ein Drop in
   einer Namenssortierung die Ladereihenfolge (Regel 9.10).
 - Feste Spalten (Plugins-Index, Spielstände-Datum, Downloads-Status) sind
   mindestens so breit wie Titel + Pfeil + Abstand in der aktiven Sprache.
 
-### Layout: Hauptsplitter (`mainwindow.py`)
+### Layout: Hauptsplitter (`anvil/_mainwindow/view_state.py`)
 
 - Mod-Liste und rechte Seitenleiste teilt der Splitter `mainSplitter`
   (objectName; Stand in `splitter/state`). `_apply_splitter_locks()` läuft
   **nach** `restoreState`, weil der gespeicherte Stand Griffbreite und
   Zusammenklappbarkeit mitbringt.
 - **Die Seitenleiste ist ziehbar:** Mindestbreite `PANEL_MIN_WIDTH = 340`
-  (`game_panel.py`, einzige Quelle — deutsche Knopftexte), kein Maximum.
-  Greiffläche 6 px (`_MAIN_HANDLE_MODERN`), sichtbar bleibt die 1-px-Linie
+  (`widgets/_game_panel/helpers.py`, einzige Quelle — deutsche Knopftexte; über
+  `game_panel` importierbar), kein Maximum.
+  Greiffläche 6 px (`_MAIN_HANDLE_MODERN`, `_mainwindow/helpers.py`), sichtbar bleibt die 1-px-Linie
   (QSS `QSplitter#mainSplitter::handle:horizontal`, Hover `accent_soft`). Keine
   Seite klappt weg; beim Vergrößern des Fensters wächst nur die Mod-Liste.
 - Ein gespeicherter Stand unter 340 px wird auf 340 geklemmt. Die Klemme liest
@@ -531,7 +537,7 @@ Seit 14.09.2026 (#111, #112).
 - Die allgemeine Regel `QSplitter::handle:horizontal` (1 px) trifft auch
   Dialog-Splitter — verbreitert wird nur über `#mainSplitter`.
 
-### Layout: Bereiche unter der Mod-Liste (`mod_list.py`)
+### Layout: Bereiche unter der Mod-Liste (`anvil/widgets/_mod_list/sections.py`, Maße in `common.py`)
 
 - Ein senkrechter Splitter teilt Mod-Liste, Presets und Frameworks. Die
   beiden Bereiche haben je eine `CollapsibleSectionBar` (34 px,
@@ -593,7 +599,7 @@ Seit 14.09.2026 (#111, #112).
 3. **NIEMALS** Frameworks in `.mods/` oder modlist.txt ablegen
 4. **NIEMALS** modlist.txt ändern ohne auch active_mods.json zu aktualisieren (bei Rename/Delete)
 5. **NIEMALS** eine Reihenfolge pro Profil lesen oder schreiben — es gibt nur `.profiles/modlist.txt` (`read_global_modlist` / `write_global_modlist`, für Rename/Delete `rename_mod_globally` / `remove_mod_globally`). Die alte `.profiles/<Profil>/modlist.txt` wird nicht mehr gelesen; die Funktionen dafür und die Migrationen sind seit 28.11.2026 entfernt
-6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: mod_deployer.py, GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen.
+6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: `mod_deployer.py` samt Unterpaket `anvil/core/_mod_deployer/` (`deploy.py`, `purge.py`, `load_order.py`, `paths.py`), `GamePanel.silent_deploy`/`silent_purge` (`anvil/widgets/_game_panel/deploy.py`), GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen.
 7. **NIEMALS** die Mod-Ordnerstruktur durch Flatten zerstören
 8. **NIEMALS** einen Eintrag, der nur aus der ANZEIGE genommen wird (gesperrte Frameworks, Presets), beim Umsortieren seine Position in der modlist.txt verlieren lassen — siehe `merge_hidden_order()`
 9. **NIEMALS** Code ändern ohne vorher MO2-Referenz zu lesen (`/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/src/`)
@@ -665,12 +671,70 @@ Der MO2-Quellcode liegt in `/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/sr
 |-----------|-----------------|-------------|
 | `modlist.cpp` | `mod_list_io.py` | modlist.txt lesen/schreiben |
 | `modinforegular.cpp` | `mod_entry.py` | Mod-Metadaten, Rename |
-| `modlistviewactions.cpp` | `mainwindow.py` | Kontextmenü-Aktionen |
-| `usvfsconnector.cpp` | `mod_deployer.py` | Deploy-Mechanismus |
+| `modlistviewactions.cpp` | `anvil/_mainwindow/mod_actions.py` (dazu `separators.py`, `groups.py`, `categories.py`, `import_export.py`) | Kontextmenü-Aktionen |
+| `modlistcontextmenu.cpp` | `anvil/_mainwindow/mod_context_menu.py` | Aufbau des Kontextmenüs der Mod-Liste |
+| `usvfsconnector.cpp` | `mod_deployer.py` (Klasse) + `anvil/core/_mod_deployer/` (`deploy.py`, `purge.py`, `load_order.py`, `paths.py`) | Deploy-Mechanismus |
 | `installationmanager.cpp` | `mod_installer.py` | Mod-Installation |
-| `profile.cpp` | Profil-Logik in `mainwindow.py` | Profil-Verwaltung |
-| `modlistsortproxy.cpp` | `mod_list.py` (`ModListProxyModel`) | Sortieren/Filtern der Mod-Liste |
-| `pluginlistsortproxy.cpp` | `game_panel.py` (`_apply_plugins_sort`) | Sortieren im Plugins-Tab |
-| `mainwindow.cpp` (`createBackup`, `on_saveModsButton_clicked`, `on_restoreModsButton_clicked`) | `backup_io.py` + `_create_backup`/`_restore_backup` in `mainwindow.py` | Sicherung / Wiederherstellen |
+| `profile.cpp` | `anvil/_mainwindow/profiles.py` | Profil-Verwaltung |
+| `modlistsortproxy.cpp` | `anvil/widgets/_mod_list/proxy.py` (`ModListProxyModel`) | Sortieren/Filtern der Mod-Liste |
+| `pluginlistsortproxy.cpp` | `anvil/widgets/_game_panel/plugins.py` (`_apply_plugins_sort`) | Sortieren im Plugins-Tab |
+| `mainwindow.cpp` (`createBackup`, `on_saveModsButton_clicked`, `on_restoreModsButton_clicked`) | `backup_io.py` + `_create_backup`/`_restore_backup` in `anvil/_mainwindow/backup.py` | Sicherung / Wiederherstellen |
+| `modinfodialog*.cpp` | `anvil/dialogs/_mod_detail_dialog/` (ein Modul je Reiter) | Mod-Details |
+| `settingsdialog*.cpp` | `anvil/widgets/_settings_dialog/` (ein Mixin je Reiter) | Einstellungen |
 
 **REGEL: Bevor Code an Mod-Verwaltung, Deploy, oder modlist.txt geändert wird, MUSS die entsprechende MO2-Datei gelesen werden.**
+
+---
+
+## 12. Code-Aufbau: Mixins und Unterpakete
+
+Seit 28.11.2026. Große Module sind nach Aufgaben geteilt, der Code wurde dabei nur verschoben.
+
+**Regel:** Keine Python-Datei unter `anvil/` über 800 Zeilen (Ziel 700). Ausnahme nur, wenn eine
+einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschützt, Regel 9.6).
+
+**Aufbau:**
+- Die Klasse bleibt im Original-Modul und behält ihren Import-Pfad
+  (`from anvil.mainwindow import MainWindow` gilt weiter).
+- Ihre Methoden liegen in Mixins im Unterpaket `_<modul>/` direkt daneben; die Klasse erbt sie:
+  `class MainWindow(_MenusMixin, …, QMainWindow)`. Eine Qt-Basisklasse steht immer zuletzt. Mixins heißen
+  `_<Aufgabe>Mixin`, ein Modul je Aufgabe.
+- Konstanten und kleine Funktionen: `helpers.py` / `common.py` / `constants.py` im Unterpaket.
+  Das Original-Modul importiert nur, was es selbst braucht; Namen, die von außen über das
+  Original-Modul gelesen werden, reicht es weiter und markiert sie mit `# noqa: F401`.
+- Unterpakete importieren nie ihr eigenes Original-Modul (Kreisimport) und nie ein fremdes
+  `_<modul>/`-Paket – immer das Original-Modul (`anvil.widgets.game_panel`, nicht `…/_game_panel/…`).
+
+| Original-Modul | Unterpaket | Teile |
+|---|---|---|
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | menus, view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, notifications, bg3, helpers |
+| `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
+| `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
+| `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
+| `anvil/widgets/profile_bar.py` | `anvil/widgets/_profile_bar/` | inline_edit, drag, widgets, styles |
+| `anvil/plugins/base_game.py` | `anvil/plugins/_base_game/` | detection, frameworks, hooks |
+| `anvil/core/mod_deployer.py` | `anvil/core/_mod_deployer/` | deploy, purge, load_order, paths, result |
+| `anvil/core/bg3_mod_installer.py` | `anvil/core/_bg3_mod_installer/` | lifecycle, modlist, overrides, install, state, common |
+| `anvil/core/grb_forge.py` | `anvil/core/_grb_forge/` | data, archive, append, fs, common (keine Hauptklasse – Modul reicht nur weiter) |
+| `anvil/widgets/settings_dialog.py` | `anvil/widgets/_settings_dialog/` | ein Mixin je Reiter (`_build_<reiter>_tab()`) |
+| `anvil/dialogs/mod_detail_dialog.py` | `anvil/dialogs/_mod_detail_dialog/` | eine Funktion `_build_<reiter>_tab()` je Reiter, editor, common |
+| `anvil/widgets/instance_wizard.py` | `anvil/widgets/_instance_wizard/` | pages, delegate, constants |
+| `anvil/widgets/script_merger_dialog.py` | `anvil/widgets/_script_merger_dialog/` | merge_mod, kdiff3, workers, icons |
+
+**Wo liegt eine Methode?** `grep -rn "def _name" anvil/` – der Klassenname im Original-Modul
+sagt nur, wem sie gehört, nicht wo sie steht.
+
+**Tests – Namen patchen:**
+- Patchen, wo der Name **nachgeschlagen** wird: im Teilmodul, das die Methode enthält,
+  z. B. `mock.patch("anvil._mainwindow.game_start.QMessageBox")`,
+  `monkeypatch.setattr("anvil._mainwindow.profiles.Toast", …)`.
+- **Nicht** im Original-Modul (`anvil.mainwindow.QMessageBox`): dort steht der Name meist gar nicht
+  mehr, und wo er nur weitergereicht wird, gelingt der Patch, wirkt aber nicht.
+- Wirkt überall: Attribute gemeinsamer Objekte (`PySide6.QtWidgets.QMessageBox.warning`,
+  `monkeypatch.setitem(<dict>, …)`).
+- Importiert eine Methode erst beim Aufruf (`from anvil.core.mod_deployer import ModDeployer`
+  in `_crash_recovery_purge`), wird am Quellmodul gepatcht (`anvil.core.mod_deployer.ModDeployer`).
+- Methoden lassen sich weiter ungebunden aufrufen: `MainWindow._ctx_group_color(fenster, …)` mit
+  `SimpleNamespace` – alles, was die Methode über `self.` braucht, muss der Ersatz mitbringen.
+  Ruft ein Mixin eine Schwester-Methode ungebunden auf, dann über das Mixin
+  (`_DeployMixin._melde_deploy_luecken(self, …)`), nie über die Hauptklasse (Kreisimport).
