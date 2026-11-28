@@ -525,7 +525,7 @@ Fallout 4, Starfield die `iniFiles()` im Dokumente-Ordner, BG3 `graphicSettings.
 
 ---
 
-## 8b. Mod-Liste und Seitenleiste: Sortieren, Spalten, Layout
+## 8b. Mod-Liste und Spiel-Reiter: Sortieren, Spalten, Layout
 
 Seit 14.09.2026 (#111, #112).
 
@@ -617,7 +617,7 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
   selbst bleiben unberührt.
 - Frameworks- und Presets-Bereich sind nicht sortierbar (Position = Ladeindex).
 
-### Seitenleiste: Sortieren (`anvil/widgets/_game_panel/`: `data_tabs.py`, `downloads.py`, `plugins.py`, `items.py`)
+### Spiel-Reiter (oben links): Sortieren (`anvil/widgets/_game_panel/`: `data_tabs.py`, `downloads.py`, `plugins.py`, `items.py`)
 
 - Spielstände, Daten, Downloads und Plugins sortieren per Klick auf den Kopf
   (Pfeil, zweiter Klick dreht). **Nicht gespeichert** — nach dem Neustart gilt
@@ -653,24 +653,59 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
 - Feste Spalten (Plugins-Index, Spielstände-Datum, Downloads-Status) sind
   mindestens so breit wie Titel + Pfeil + Abstand in der aktiven Sprache.
 
-### Layout: Hauptsplitter (`anvil/_mainwindow/view_state.py`)
+### Layout: Aufbau nach Entwurf A (`anvil/_mainwindow/layout.py`, seit 28.11.2026)
 
-- Mod-Liste und rechte Seitenleiste teilt der Splitter `mainSplitter`
-  (objectName; Stand in `splitter/state`). `_apply_splitter_locks()` läuft
-  **nach** `restoreState`, weil der gespeicherte Stand Griffbreite und
-  Zusammenklappbarkeit mitbringt.
-- **Die Seitenleiste ist ziehbar:** Mindestbreite `PANEL_MIN_WIDTH = 340`
-  (`widgets/_game_panel/helpers.py`, einzige Quelle — deutsche Knopftexte; über
-  `game_panel` importierbar), kein Maximum.
-  Greiffläche 6 px (`_MAIN_HANDLE_MODERN`, `_mainwindow/helpers.py`), sichtbar bleibt die 1-px-Linie
-  (QSS `QSplitter#mainSplitter::handle:horizontal`, Hover `accent_soft`). Keine
-  Seite klappt weg; beim Vergrößern des Fensters wächst nur die Mod-Liste.
-- Ein gespeicherter Stand unter 340 px wird auf 340 geklemmt. Die Klemme liest
-  die Konstante, nicht `minimumWidth()` — beim Live-Themewechsel läuft sie vor
-  `GamePanel.apply_theme_metrics()`. Erststart ohne gespeicherten Stand: 340 px.
-- **Filter-Splitter fest:** Griff gesperrt, 1-px-Linie.
-- Die allgemeine Regel `QSplitter::handle:horizontal` (1 px) trifft auch
-  Dialog-Splitter — verbreitert wird nur über `#mainSplitter`.
+```
+┌ Werkzeugleiste: ☰ · Instanzen · Ordner · Plugins · Aktualisieren · Sicherung … Instanz · Hell/Dunkel · Glocke · ? ┐
+├ Downloads · Spielstände · Daten · Plugins ─────────────┐┌ Frameworks ─────────┐   layoutTopSplitter
+├ Profile ┐┌Filter┐┌ Mods (Kopf + Suche) ──────────────┐┌ Mod-Details ──┐          mainSplitter
+│ Karten  ││ »    ││ Liste                              ││ Reiter         │
+│ Einst.  ││ ✓ ✕  ││ Presets                            ││                │
+│ STARTEN ││ ▲ ⚠  ││                                    ││                │
+└─────────┘└──────┘└────────────────────────────────────┘└────────────────┘
+Log (CollapsibleSectionBar) · Statusleiste
+```
+
+- `_LayoutMixin._build_layout()` baut alles unterhalb der Werkzeugleiste. Kästen sind
+  `PanelBox` (`anvil/widgets/panel_box.py`, objectName `panelBox`, Titel `panelBoxTitle`).
+- **GamePanel bleibt Steuerobjekt** (Spiel, Downloads, Start, Deploy), steht aber
+  unsichtbar im Fenster (`_game_panel.hide()`, Eltern = zentrales Widget, damit Dialoge
+  das Hauptfenster finden). Seine Reiter `_tabs` ziehen in den Kasten oben links,
+  `_start_btn`, `_exe_btn`, `_exe_hint` und `_link_btn` (Verknüpfung) in die Profil-Spalte.
+  Cover und Spielname im Panel werden nicht mehr gezeigt (`_game_label.text()` liefert
+  weiter den Namen für `game_started`). Reiter-Reihenfolge über `TAB_DOWNLOADS`,
+  `TAB_SAVES`, `TAB_DATA`, `TAB_PLUGINS` (`_game_panel/helpers.py`) — nie feste Zahlen.
+- **Frameworks:** `ModListView.detach_frameworks()` löst den Bereich aus dem Splitter
+  unter der Liste; der Kasten oben rechts zeigt ihn immer offen (Leiste versteckt),
+  Titel aus `frameworks_changed(int, str)`, ohne Frameworks ist der Kasten weg.
+  `_lower_sections()` zählt nur Bereiche, die noch im Splitter stecken.
+- **Profile:** `ProfileCards` (`anvil/widgets/profile_cards.py` + `_profile_cards/`) mit
+  denselben Signalen und Namen wie früher die Profil-Leiste (`_tabs`, `_active_profile`,
+  `set_profiles`, `update_active_count` …). Anzahl Mods je Karte über
+  `set_count_provider()` (liest `active_mods.json`), die aktive Karte live aus
+  `update_active_count`. Löschen per Knopf fragt nach, per Rechtsklick wie bisher nicht.
+- **Filter:** `FilterStrip` schaltet dieselben Chips wie das Filter-Panel
+  (`FilterPanel.set_property_checked`). Panel an/aus läuft immer über
+  `_on_toggle_filter_panel()`, das Menü-Aktion, Filter-Knopf und Leiste angleicht
+  (`_sync_filter_controls`).
+- **Mod-Details:** `ModDetailsPanel` nutzt die Reiter-Bausteine des Detail-Dialogs
+  (über `anvil.dialogs.mod_detail_dialog`), baut einen Reiter erst, wenn er sichtbar
+  wird, und folgt der Auswahl (120 ms entprellt). Daten liefert
+  `_mod_detail_args(ordner)` — dieselbe Funktion wie für den Dialog. Trenner und BG3
+  zeigen nichts.
+- **Keine Menüleiste:** Alle Aktionen sind `QAction`s am Fenster (`_window_action`,
+  `self.addAction`) — so wirken die Kürzel ohne Menü. ☰ (`_main_menu`) enthält alles
+  außer Hilfe, ? (`_help_menu`) die Hilfe. Beim laufenden Spiel sperrt `_lock_ui()` den
+  `_v_splitter`, die Werkzeugleiste **und** die Fenster-Aktionen (`_locked_actions`).
+- **Größen:** `layout/main_splitter`, `layout/v_splitter`, `layout/top_splitter`
+  (`_layout_splitters()` in `view_state.py`). `_apply_splitter_locks()` läuft **nach**
+  `restoreState`: Griffe 6 px (`LAYOUT_GAP`), nichts klappt weg, beim Vergrößern wächst
+  nur die Mitte bzw. der untere Teil. Mindestbreiten: Profile 200 px
+  (`PROFILE_MIN_WIDTH`), Mod-Details 260 px (`DETAILS_MIN_WIDTH`).
+  **Filter-Splitter fest:** Griff gesperrt, 1-px-Linie.
+- **Optik:** `anvil/styles/modern/anvil-layout.qss` wird an jedes Design angehängt
+  (gleiche Selektoren gewinnen dort), Cyberpunk-Zusätze in `anvil-cyberpunk.qss`.
+  Keine `setStyleSheet()`-Aufrufe in den neuen Widgets.
 
 ### Layout: Bereiche unter der Mod-Liste (`anvil/widgets/_mod_list/sections.py`, Maße in `common.py`)
 
@@ -759,7 +794,7 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   Paint-Code fragt `theme_radius(px)` (gibt im eckigen Design 0), Widget-eigenes QSS
   läuft durch `theme_corners(qss)`. Benutzt in: Mod-Liste (Schalter, Trennerbalken,
   Konflikt-Badge, Kategorie-Pill), Profilleiste, Cover-Knopf, Kategorie-Chips im
-  Mod-Detail, Log-Bereich, Toast, Programme-Dialog, Instanz-Chip (Menüleiste),
+  Mod-Detail, Log-Bereich, Toast, Programme-Dialog, Instanz-Chip (Werkzeugleiste),
   Instanz-Manager (Auswahl, Chips, Farbfelder), Spielkacheln im Assistenten.
   Der Log-Bereich setzt sein QSS nur beim Anlegen – nach einem Live-Wechsel
   behalten vorhandene Einträge ihre Form bis zum Neustart.
@@ -898,11 +933,11 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | menus, view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout, menus, view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
-| `anvil/widgets/profile_bar.py` | `anvil/widgets/_profile_bar/` | inline_edit, drag, widgets, styles |
+| `anvil/widgets/profile_cards.py` | `anvil/widgets/_profile_cards/` | inline_edit, drag, widgets (Karte) |
 | `anvil/plugins/base_game.py` | `anvil/plugins/_base_game/` | detection, frameworks, hooks |
 | `anvil/core/mod_deployer.py` | `anvil/core/_mod_deployer/` | deploy, purge, load_order, paths, result |
 | `anvil/core/bg3_mod_installer.py` | `anvil/core/_bg3_mod_installer/` | lifecycle, modlist, overrides, install, state, common |
