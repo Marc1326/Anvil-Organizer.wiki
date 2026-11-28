@@ -348,20 +348,30 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 |---|---|
 | `anvil-backup.json` | Formatkennung `{"version": 2}` (auch wenn es noch keine Reihenfolge gibt) |
 | `profiles/modlist.txt` | globale Reihenfolge `.profiles/modlist.txt` |
-| `profiles/<Profil>/active_mods.json` | Aktiv-Status **jedes** Profils; verlinkte oder ungültige Profilordner werden ausgelassen (`safe_profile_directory()`) |
+| `profiles/framework_state.json` | Framework-Zustand `.profiles/framework_state.json` |
+| `profiles/<Profil>/active_mods.json` | Aktiv-Status **jedes** Profils; verlinkte oder ungültige Profilordner werden ausgelassen (`safe_profile_directory()`) — gilt für alle Profil-Einträge |
+| `profiles/<Profil>/plugins.txt` | Plugin-Reihenfolge und An/Aus des Profils |
+| `profiles/<Profil>/groups.json` | Mod-Gruppen des Profils |
+| `profiles/<Profil>/game_settings/<Datei>` | Kopie der Spiel-Einstellungen des Profils („Lokale INIs", `profile_settings.py`) |
 | `categories.json` | Kategorien der Instanz |
+| `properties.json` | eigene Eigenschaften der Instanz |
 | `mods/<Mod>/meta.ini` | meta.ini jeder Mod und jedes Trenners (verlinkte Mod-Ordner bekommen beim Wiederherstellen keine) |
+| `mods/<Mod>/fomod_choices.json` | gewählte FOMOD-Optionen der Mod (wie meta.ini) |
 
-Nicht enthalten: Mod-Dateien, `.profiles/framework_state.json`, `groups.json`, `plugins.txt`,
-Spiel-Einstellungen der Profile, `.anvil.ini`.
+Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), Fenster-/Filter-Zustand
+(`ui_state.json`), Caches, die echten Spiel-INIs im Spielordner (nur die Kopien in den Profilen).
 
 ### Wiederherstellen
-1. Erst wird die ganze ZIP gelesen (auch `categories.json` auf gültiges JSON geprüft) und der neue
+1. Erst wird die ganze ZIP gelesen (alle `.json`-Einträge auf gültiges JSON geprüft,
+   `framework_state.json` muss ein Objekt sein) und der neue
    Stand samt jetziger Reihenfolge und Aktiv-Listen ausgerechnet, dann geschrieben. Reihenfolge und
    Aktiv-Listen werden nach dem Schreiben nachgelesen (`mod_list_io` fängt Schreibfehler selbst ab). Scheitert das Lesen (`BadZipFile`, `zlib.error`, `OSError`, `ValueError`,
    `RuntimeError`, `NotImplementedError`), ist nichts verändert → Meldung `toast.backup_restore_failed`.
    Scheitert erst das Schreiben, wird trotzdem neu geladen → Meldung `toast.backup_restore_partial`.
-   Beides kommt als `RestoreError` (mit `teilweise`).
+   Beides kommt als `RestoreError` (mit `teilweise` und `einstellungen`). Erfolg liefert
+   `RestoreResult` (`mit_reihenfolge`, `einstellungen` = Profile, deren Spiel-Einstellungen ersetzt
+   wurden). Geschrieben werden nur Einträge, die in der ZIP stehen — ältere Sicherungen ohne die
+   neuen Dateien lassen diese unberührt.
 2. Reihenfolge und Aktiv-Status werden über `mod_list_io` geschrieben (`write_global_modlist`,
    `write_active_mods`), nie als Rohkopie.
 3. Mods, die erst nach der Sicherung dazukamen, bleiben hinter ihrem bisherigen Vorgänger (meist also
@@ -371,10 +381,31 @@ Spiel-Einstellungen der Profile, `.anvil.ini`.
    was in der Sicherung an war, geht zusätzlich an.
 4. Profile und Mods, die es nicht mehr gibt (gelöscht, umbenannt), werden übersprungen — sie kommen
    weder in die modlist.txt noch in eine active_mods.json zurück (sonst meldet der Deployer sie als
-   „folder missing").
-5. Danach: Kategorien neu laden, Filter zurücksetzen, Liste neu laden, Trenner-Zielpfade und
-   Nummerierungs-Ausnahmen aus den meta.ini übernehmen, `_do_redeploy()`.
-6. Sicherungen bis v1.9.0 enthalten nur die alte Profil-`modlist.txt`. Die wird NICHT zurückgeschrieben
+   „folder missing"), und es werden keine Ordner für sie angelegt. ZIP-Namen mit `""`, `.` oder `..`
+   als Teil werden übergangen.
+5. `plugins.txt`, `groups.json`, `properties.json`, `fomod_choices.json` kommen 1:1 zurück.
+   `game_settings/` wird **ersetzt**: Dateien, die beim Sichern fehlten, werden aus der Kopie
+   gelöscht (sonst kämen sie beim nächsten Profilwechsel ins Spiel). Ein verlinkter
+   `game_settings`-Ordner wird nicht beschrieben; die Dateien werden atomar (tmp + `os.replace`) ersetzt.
+6. `framework_state.json`: nur für Frameworks, die jetzt installiert sind
+   (`get_installed_frameworks()`, vom MainWindow als `frameworks=` übergeben), und nur `active`.
+   `locked` und `version` beschreiben die jetzigen Dateien und bleiben; ein Framework ohne jetzigen
+   Eintrag bekommt `locked: true` (wie frisch installiert). Alle anderen Einträge, auch
+   `_unlock_box_expires_at`, bleiben, wie sie sind.
+7. Echte Spiel-Einstellungen (nur `_restore_backup` → `_restore_live_settings`, nicht `backup_io`):
+   Besitzer der echten Dateien ist das Profil im Owner-Marker (`live_owner()`; ohne Marker das
+   aktuelle Profil, wie beim Profilwechsel). Andere Profile bekommen nur ihre Kopie. Wurde die Kopie
+   des Besitzers ersetzt, schreibt Anvil die echten Dateien wie beim Profilwechsel: erst
+   `silent_purge()`, dann `_purge_left_clean_settings()`, dann `restore_from_profile()`; scheitert
+   eins davon → `status.profile_settings_failed`. Ist „Lokale INIs" aus, bleiben die echten Dateien
+   unberührt. Läuft das Spiel, bleiben sie ebenfalls unberührt → Hinweis
+   `dialog.backup_settings_game_running` (beim Beenden übernimmt `save_to_owner()` den Stand aus
+   dem Spiel, die Sicherung muss danach noch einmal zurückgespielt werden). Auch bei
+   `teilweise` werden die schon ersetzten Kopien ins Spiel geschrieben.
+8. Danach: Kategorien, Eigenschaften und Gruppen neu laden, Filter zurücksetzen, Liste neu laden,
+   Plugin-Tab neu einlesen (`set_instance_path`), Trenner-Zielpfade und Nummerierungs-Ausnahmen
+   aus den meta.ini übernehmen, `_do_redeploy()`.
+9. Sicherungen bis v1.9.0 enthalten nur die alte Profil-`modlist.txt`. Die wird NICHT zurückgeschrieben
    (Regel 9.5); die Reihenfolge bleibt wie sie ist, Meldung `toast.backup_restored_no_order`.
 
 ---
@@ -655,11 +686,11 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
    (`on_saveButton_clicked`) kopiert `plugins.txt`, `loadorder.txt` und `lockedorder.txt`; je
    höchstens 10 (`createBackup` → `removeOldFiles`). Zurückgespielt wird 1:1, danach wirft
    `Profile::refreshModStatus()` Namen ohne Mod hinaus und hängt nicht gelistete Mods deaktiviert an.
-   Anvil legt eine ZIP mit globaler Reihenfolge, dem Aktiv-Status **aller** Profile, den Kategorien
-   und allen meta.ini an (Abschnitt 7b). Weil die Reihenfolge für alle Profile gilt (Punkt 2),
-   gehört der Aktiv-Status aller Profile dazu. Mods, die nach der Sicherung dazukamen, behalten Platz
-   und Zustand, statt deaktiviert angehängt zu werden. Die Plugin-Reihenfolge (`plugins.txt`) sichert
-   Anvil nicht.
+   Anvil legt eine ZIP mit globaler Reihenfolge, Aktiv-Status, Plugin-Liste, Gruppen und
+   Spiel-Einstellungen **aller** Profile, dazu Kategorien, Eigenschaften, Framework-Zustand und
+   allen meta.ini/FOMOD-Auswahlen an (Abschnitt 7b). Weil die Reihenfolge für alle Profile gilt
+   (Punkt 2), gehört der Aktiv-Status aller Profile dazu. Mods, die nach der Sicherung dazukamen,
+   behalten Platz und Zustand, statt deaktiviert angehängt zu werden.
 
 ---
 
