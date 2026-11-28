@@ -1,6 +1,6 @@
 # Anvil Organizer — Architektur-Dokumentation
 
-**Letzte Aktualisierung:** 2026-09-15
+**Letzte Aktualisierung:** 2026-11-28
 **Zweck:** Diese Datei beschreibt wie Anvil aufgebaut ist. Sie ist die verbindliche Referenz für alle Entwickler (CC, Claude, Agents). Bevor Code geändert wird, muss diese Datei gelesen werden.
 
 ---
@@ -52,6 +52,7 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 │   │   └── active_mods.json
 │   └── ...
 ├── .downloads/                   # Heruntergeladene Archive
+├── .backups/                     # Sicherungen backup_JJJJ_MM_TT_hh_mm_ss.zip (höchstens 10, siehe 7b)
 ├── .overwrite/                   # (Placeholder, noch nicht funktional)
 ├── .deploy_manifest.json         # Tracking aller erstellten Symlinks
 ├── .modindex.json                # Zwischengespeicherte Dateilisten je Mod
@@ -314,6 +315,53 @@ schriebe man sie in dessen Ordner hinein.
 
 ---
 
+## 7b. Sicherungen (`backup_io.py`)
+
+Seit 28.11.2026. „Sicherung erstellen" / „Sicherung wiederherstellen" rufen
+`MainWindow._create_backup()` / `_restore_backup()`. Die Dateiarbeit liegt Qt-frei in
+`anvil/core/backup_io.py` (`create_backup_zip`, `restore_backup_zip`); Meldungen, Auswahldialog
+(`backup_dialog.py`) und Neuladen bleiben im MainWindow.
+
+### Ablage
+- Ordner: `InstancePaths.backups` — Config-Schlüssel `path_backups_directory`, Vorgabe `.backups/` im Instanzordner
+- Dateiname `backup_JJJJ_MM_TT_hh_mm_ss.zip`; nach jedem Anlegen werden die ältesten gelöscht, bis höchstens 10 übrig sind
+
+### Inhalt der ZIP
+| Eintrag in der ZIP | Quelle |
+|---|---|
+| `anvil-backup.json` | Formatkennung `{"version": 2}` (auch wenn es noch keine Reihenfolge gibt) |
+| `profiles/modlist.txt` | globale Reihenfolge `.profiles/modlist.txt` |
+| `profiles/<Profil>/active_mods.json` | Aktiv-Status **jedes** Profils; verlinkte oder ungültige Profilordner werden ausgelassen (`safe_profile_directory()`) |
+| `categories.json` | Kategorien der Instanz |
+| `mods/<Mod>/meta.ini` | meta.ini jeder Mod und jedes Trenners (verlinkte Mod-Ordner bekommen beim Wiederherstellen keine) |
+
+Nicht enthalten: Mod-Dateien, `.profiles/framework_state.json`, `groups.json`, `plugins.txt`,
+Spiel-Einstellungen der Profile, `.anvil.ini`.
+
+### Wiederherstellen
+1. Erst wird die ganze ZIP gelesen (auch `categories.json` auf gültiges JSON geprüft) und der neue
+   Stand samt jetziger Reihenfolge und Aktiv-Listen ausgerechnet, dann geschrieben. Reihenfolge und
+   Aktiv-Listen werden nach dem Schreiben nachgelesen (`mod_list_io` fängt Schreibfehler selbst ab). Scheitert das Lesen (`BadZipFile`, `zlib.error`, `OSError`, `ValueError`,
+   `RuntimeError`, `NotImplementedError`), ist nichts verändert → Meldung `toast.backup_restore_failed`.
+   Scheitert erst das Schreiben, wird trotzdem neu geladen → Meldung `toast.backup_restore_partial`.
+   Beides kommt als `RestoreError` (mit `teilweise`).
+2. Reihenfolge und Aktiv-Status werden über `mod_list_io` geschrieben (`write_global_modlist`,
+   `write_active_mods`), nie als Rohkopie.
+3. Mods, die erst nach der Sicherung dazukamen, bleiben hinter ihrem bisherigen Vorgänger (meist also
+   unter ihrem Trenner; hat der Vorgänger den Trenner gewechselt, wandert der Mod mit) und behalten in
+   jedem Profil ihren An/Aus-Zustand (`_merge_order`).
+   Enthält die Sicherung keine Reihenfolge (Instanz war beim Sichern neu), bleiben jetzt aktive Mods an;
+   was in der Sicherung an war, geht zusätzlich an.
+4. Profile und Mods, die es nicht mehr gibt (gelöscht, umbenannt), werden übersprungen — sie kommen
+   weder in die modlist.txt noch in eine active_mods.json zurück (sonst meldet der Deployer sie als
+   „folder missing").
+5. Danach: Kategorien neu laden, Filter zurücksetzen, Liste neu laden, Trenner-Zielpfade und
+   Nummerierungs-Ausnahmen aus den meta.ini übernehmen, `_do_redeploy()`.
+6. Sicherungen bis v1.9.0 enthalten nur die alte Profil-`modlist.txt`. Die wird NICHT zurückgeschrieben
+   (Regel 9.5); die Reihenfolge bleibt wie sie ist, Meldung `toast.backup_restored_no_order`.
+
+---
+
 ## 8. Separatoren
 
 - Ordner in `.mods/` mit Suffix `_separator` (z.B. `naked_separator/`)
@@ -474,6 +522,59 @@ Seit 14.09.2026 (#111, #112).
 - Die allgemeine Regel `QSplitter::handle:horizontal` (1 px) trifft auch
   Dialog-Splitter — verbreitert wird nur über `#mainSplitter`.
 
+### Layout: Bereiche unter der Mod-Liste (`mod_list.py`)
+
+- Ein senkrechter Splitter teilt Mod-Liste, Presets und Frameworks. Die
+  beiden Bereiche haben je eine `CollapsibleSectionBar` (34 px,
+  `_SECTION_BAR_HEIGHT`). Zugeklappt ist der Bereich genau so hoch wie seine
+  Leiste.
+- **Fenstergröße:** Wächst das Fenster, bekommt nur die Mod-Liste den Platz
+  (Stretch 1/0/0) – die Bereiche behalten ihre Höhe. Schrumpft es, gibt zuerst
+  die Mod-Liste nach, aber nie unter 120 px (`_MOD_LIST_MIN`, Mindesthöhe der
+  Liste im Splitter); danach die Bereiche.
+- **Grundregel: offen heißt sichtbar.** `_TREE_MIN_VISIBLE` = 90 px ist eine
+  Sicherheitsgrenze (Leiste + Spaltenkopf + eine Zeile ergeben höchstens 88 px).
+  Klick und Ziehen lassen einen offenen Bereich bei 90 px oder weniger nie
+  stehen: Er bleibt oder wird zu. Nur Qt selbst kann einen offenen Bereich so
+  stauchen (kleiner werdendes Fenster – schon bei der Mindestgröße 1000×650 möglich, wenn der
+  Nachbar hochgezogen ist) – dann verschwindet nur die Liste und kommt
+  mit mehr Platz zurück. Geprüft wird bei jeder Größenänderung des Bereichs
+  (`eventFilter`, Resize).
+- **Ziehen an der Leiste** (`_drag_section`): Der Platz kommt nur aus der
+  Mod-Liste, nie vom Nachbarbereich; sie behält mindestens 120 px. Ein Zug nach
+  oben macht nie kleiner. Eine zugeklappte Leiste klappt nur
+  auf, wenn sie wirklich Platz gewinnt.
+- **Ziehen am Splittergriff:** Hier verteilt Qt selbst (die 120 px der
+  Mod-Liste gelten auch hier), und Qt schiebt auch den entfernteren Bereich mit (bei zugeklappten Presets
+  bewegt Griff 1 in Wahrheit die Frameworks).
+- **Loslassen** (`_settle_after_drag`): Für Leiste und Griff gilt dieselbe Regel.
+  Ein offener Bereich mit 90 px oder weniger klappt zu, sonst wird seine Höhe
+  gemerkt. Am Griff (`_on_handle_released`, nur linke Maustaste) wird nur
+  ausgewertet, was sich seit dem Drücken verändert hat – ein Klick ohne Zug
+  ändert nichts. Gemerkt wird nur bei den zwei Bereichen am Griff; ein
+  mitgeschobener Bereich klappt höchstens zu und behält seine alte Höhe.
+- **Klick zum Aufklappen** (`_open_section`): Qt hebt nur die Höchstgrenze auf
+  und ließe den Bereich auf Leistenhöhe stehen. Darum setzt Anvil die Höhen
+  selbst. Ziel ist die gemerkte Höhe, sonst 220 px (`_SECTION_OPEN_HEIGHT`). Den
+  Platz gibt zuerst die Mod-Liste bis auf ihre 120 px. Reicht das nicht, gibt
+  ein offener Nachbar ab, aber nur so weit, dass seine Liste sichtbar bleibt.
+  Reicht es dann nur für weniger als das Ziel, geht der Bereich kleiner auf,
+  solange er über 90 px bleibt – sonst bleibt er zu.
+- **Klick zum Zuklappen** (`_close_section`): Der Bereich geht auf Leistenhöhe,
+  den Platz bekommt die Mod-Liste. Der Nachbar bleibt unverändert.
+- **Von selbst geöffnet** (`_ensure_section_room`, beim Show-Ereignis eines
+  Bereichs per `QTimer.singleShot(0)`, weil Qt die Höhen erst im nächsten
+  Durchlauf verteilt): Das Show-Ereignis kommt beim ersten Zeigen des Fensters
+  (auch nach einer Meldung beim Start über einen nxm-Link), beim Einblenden
+  (ein Spiel bekommt Presets oder Frameworks) und wenn die Liste wieder
+  gezeigt wird (Wechsel im Stapel, Fenster wiederhergestellt).
+  Erscheint ein offener Bereich zum ersten Mal, legt Anvil seine Höhe auf
+  130 px fest (`_SECTION_AUTO_HEIGHT`) – nicht Qts Schätzung. Danach bekommt
+  nur ein offener Bereich ohne sichtbare Zeile Platz (gemerkte Höhe, sonst
+  130 px); ein wieder gezeigter Bereich behält seine Höhe. Es klappt
+  dabei nichts zu – zugeklappt wird nur durch den Benutzer. Ausgeblendete
+  Bereiche behalten bei Qt ihre Höhe.
+
 ---
 
 ## 9. Was NIEMALS passieren darf
@@ -533,6 +634,17 @@ Seit 14.09.2026 (#111, #112).
    `_persist_plugin_tree_order()` (Regel 9.10). Spielstände sind sortierbar,
    obwohl die Referenz das verhindert (`savestab.cpp`: Zeilenindex =
    Listenindex) — in Anvil liest nichts die Spielstände über den Zeilenindex.
+10. **Sicherung als eine ZIP für die ganze Instanz** — Die Referenz hat zwei getrennte Knöpfe
+   (`mainwindow.cpp`): „Backup of mod list" (`on_saveModsButton_clicked`) kopiert die `modlist.txt`
+   des **aktuellen** Profils als `modlist.txt.<Zeitstempel>` daneben, „Backup of load order"
+   (`on_saveButton_clicked`) kopiert `plugins.txt`, `loadorder.txt` und `lockedorder.txt`; je
+   höchstens 10 (`createBackup` → `removeOldFiles`). Zurückgespielt wird 1:1, danach wirft
+   `Profile::refreshModStatus()` Namen ohne Mod hinaus und hängt nicht gelistete Mods deaktiviert an.
+   Anvil legt eine ZIP mit globaler Reihenfolge, dem Aktiv-Status **aller** Profile, den Kategorien
+   und allen meta.ini an (Abschnitt 7b). Weil die Reihenfolge für alle Profile gilt (Punkt 2),
+   gehört der Aktiv-Status aller Profile dazu. Mods, die nach der Sicherung dazukamen, behalten Platz
+   und Zustand, statt deaktiviert angehängt zu werden. Die Plugin-Reihenfolge (`plugins.txt`) sichert
+   Anvil nicht.
 
 ---
 
@@ -550,5 +662,6 @@ Der MO2-Quellcode liegt in `/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/sr
 | `profile.cpp` | Profil-Logik in `mainwindow.py` | Profil-Verwaltung |
 | `modlistsortproxy.cpp` | `mod_list.py` (`ModListProxyModel`) | Sortieren/Filtern der Mod-Liste |
 | `pluginlistsortproxy.cpp` | `game_panel.py` (`_apply_plugins_sort`) | Sortieren im Plugins-Tab |
+| `mainwindow.cpp` (`createBackup`, `on_saveModsButton_clicked`, `on_restoreModsButton_clicked`) | `backup_io.py` + `_create_backup`/`_restore_backup` in `mainwindow.py` | Sicherung / Wiederherstellen |
 
 **REGEL: Bevor Code an Mod-Verwaltung, Deploy, oder modlist.txt geändert wird, MUSS die entsprechende MO2-Datei gelesen werden.**
