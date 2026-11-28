@@ -255,12 +255,14 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
 ### framework_state.json (`anvil/core/framework_state.py`)
 - Liegt im Profile-Ordner der Instanz (`.profiles/framework_state.json`, Ort aus `.anvil.ini`), gilt
   für alle Profile. Ein Eintrag je Framework-Name: `{"locked": bool, "active": bool, "version": str}`.
-- Geschrieben bei der Installation (`locked: true`, `active: true`, Version aus der `.meta` des
-  Archivs), beim Umschalten (`_fw_toggle_lock`, `_fw_toggle_active`, Haken in der Liste über
+- Geschrieben bei der Installation ins Spiel (`install_framework()`: `locked: true`, `active: true`,
+  Version aus der `.meta` des Archivs; Frameworks, die als Mod in `.mods/` kommen, haben erst nach
+  dem ersten Umschalten einen Eintrag), beim Umschalten (`_fw_toggle_lock`, `_fw_toggle_active`, Haken in der Liste über
   `_sync_framework_active`) und von der Nexus-Update-Prüfung (`version`, wenn leer). Deinstallieren
   bzw. Löschen der Mod entfernt den Eintrag (`remove`).
 - Ohne Eintrag liefert `get()` `locked: false`, die Oberfläche (`_build_fw_dict`,
-  `_unlocked_framework_mods`) behandelt so ein Framework aber als **gesperrt**.
+  `_unlocked_framework_mods`) behandelt so ein Framework aber als **gesperrt**. Ausnahme: die
+  BG3-Liste (`_mainwindow/bg3.py`) nimmt `get()` und zeigt es damit offen.
 - `locked` ist ein Zeit-Zustand: Jedes Entsperren setzt `_unlock_box_expires_at` auf jetzt + 5 Minuten,
   `_fw_relock_tick` sperrt nach Ablauf. `lock_all()` läuft außerdem vor jedem Spielstart
   (`_auto_relock_instance`), beim Verlassen einer Instanz, beim Laden einer Instanz mit offenen
@@ -383,10 +385,12 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `mods/<Mod>/meta.ini` | meta.ini jeder Mod und jedes Trenners (verlinkte Mod-Ordner bekommen beim Wiederherstellen keine) |
 | `mods/<Mod>/fomod_choices.json` | gewählte FOMOD-Optionen der Mod (wie meta.ini) |
 
-Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), Fenster-/Filter-Zustand
-(`ui_state.json`), Caches, die echten Spiel-INIs im Dokumente-Ordner des Spiels
+Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), Fenster- und Filter-Zustand
+(QSettings), Trenner-Zustand pro Profil (`ui_state.json`), Caches (`.modindex.json`,
+`nexus_categories.json`, `nexus_requirements.json`, `framework_cache.json`), die echten Spiel-INIs im Dokumente-Ordner des Spiels
 (`gameDocumentsDirectory()`, z. B. „My Games" im Prefix — nur die Kopien in den Profilen), die
-BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`) und `profiles_order.json`.
+BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_overrides`) und
+`profiles_order.json`.
 
 ### Wiederherstellen
 1. Erst wird die ganze ZIP gelesen — jede JSON-Datei, die geschrieben würde, muss gültig sein und den
@@ -414,18 +418,25 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`) und `profiles_o
    als Teil werden übergangen.
 5. `groups.json`, `properties.json`, `fomod_choices.json` kommen 1:1 zurück. Die Gruppen des
    **aktuellen** Profils verlieren danach Mitglieder, deren Mod es nicht mehr gibt (`cleanup_orphans()`
-   schreibt die Datei neu); andere Profile räumt erst der nächste Wechsel dorthin auf.
+   schreibt die Datei über `save()` neu und löst leer gewordene Gruppen auf — auch durch eine
+   verlinkte `groups.json`, wie bei jedem Wechsel); andere Profile räumt erst der nächste Wechsel
+   dorthin auf.
    `plugins.txt` wird wie die Reihenfolge zusammengeführt (`_merge_plugins`): gesicherte Zeilen in
    gesicherter Reihenfolge mit gesichertem `*`; Plugins, die nur jetzt drinstehen, kommen hinter ihren
    bisherigen Vorgänger (ohne Vorgänger vor den ersten Eintrag) und behalten ihr `*`. Vergleich ohne
-   Groß-/Kleinschreibung, Zeilen, BOM und Zeilenende bleiben unverändert. Plugins aus der Sicherung,
+   Groß-/Kleinschreibung. Ohne neue Plugins kommt die gesicherte Datei byte-gleich zurück; beim
+   Zusammenführen bleiben Zeilen und BOM erhalten, das Zeilenende wird einheitlich (das der Sicherung;
+   hat sie keinen Umbruch, das der jetzigen Datei)
+   und am Schluss steht ein Umbruch. Plugins aus der Sicherung,
    deren Mod es nicht mehr gibt, bleiben in der Datei — `backup_io` kennt weder Spiel noch
    Plugin-Ordner; `PluginsTxtWriter.read_entries()` wirft sie beim nächsten Einlesen hinaus.
    `game_settings/` wird nur **überschrieben**, nie gelöscht: Dateien, die in der Sicherung fehlen,
    bleiben in der Kopie (atomar über tmp + `os.replace`).
    Symlinks werden nicht beschrieben: verlinkter `game_settings`-Ordner, verlinkte INI darin,
    verlinkte `plugins.txt`, `groups.json`, `framework_state.json`, `properties.json`,
-   `fomod_choices.json` bleiben, wie sie sind (meta.ini und categories.json wie bisher).
+   `fomod_choices.json` werden in `backup_io` nicht beschrieben. Bei `meta.ini` werden nur
+   verlinkte Mod-Ordner übersprungen; eine verlinkte `meta.ini` in einem echten Ordner und eine
+   verlinkte `categories.json` werden wie bisher durchgeschrieben (`write_bytes` folgt dem Link).
 6. `framework_state.json`: nur für Frameworks, die jetzt installiert sind
    (`get_installed_frameworks()`, vom MainWindow als `frameworks=` übergeben), und nur `active`.
    `locked` und `version` beschreiben die jetzigen Dateien und bleiben; ein Framework ohne jetzigen
@@ -444,17 +455,23 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`) und `profiles_o
    `restore_from_profile()` (rollt bei Fehler zurück).
    - „Lokale INIs" aus → Spiel unberührt, keine Meldung.
    - Spiel läuft (oder ist nicht auszuschließen) → Spiel unberührt, Erfolgsmeldung + Hinweis
-     `dialog.backup_settings_game_running`. Wurde das Spiel über Anvil gestartet, übernimmt
-     `save_to_owner()` beim Beenden den Stand aus dem Spiel über die Kopie.
+     `dialog.backup_settings_game_running`.
    - Aufräumen nicht sauber oder Schreibfehler → **keine** Erfolgsmeldung, Hinweis
-     `dialog.backup_settings_not_written` (der nächste Start gleicht nicht ab — Besitzer = aktuelles
-     Profil — und `save_to_owner()` holt den alten Stand nach dem Spiel ins Profil).
+     `dialog.backup_settings_not_written`.
+   - In beiden Fällen landet der alte Stand aus dem Spiel später wieder in der Kopie des Besitzers
+     (Abschnitt 7c): nach einem über Anvil gestarteten Spiel (`save_to_owner()`, nur mit Marker und
+     ohne „Mods dauerhaft im Spiel"), schon beim nächsten Spielstart, wenn der Marker ein anderes als
+     das aktuelle Profil nennt (`_switch` speichert beim Besitzer), sonst beim nächsten Profilwechsel.
+     Deshalb raten beide Hinweise, die Sicherung noch einmal zurückzuspielen.
    - Auch bei `teilweise` gehen die schon geschriebenen Kopien ins Spiel.
-   Bei BG3 läuft derselbe Weg; der BG3-Profilwechsel selbst purgt nicht.
+   Bei BG3 läuft derselbe Weg, obwohl der BG3-Profilwechsel (`profiles.py`, BG3-Weiche) weder purgt
+   noch ausrollt — er tauscht die INIs ohne Purge (`purge=None`).
 9. Danach: Plugin-Tab neu einlesen (`set_instance_path`), Trenner-Zielpfade und
    Nummerierungs-Ausnahmen aus den meta.ini übernehmen, `_do_redeploy()`. Weil `_do_redeploy()` bei BG3
    nie ausrollt, rollt `_restore_backup` dort nach dem Aufräumen für die INIs selbst wieder aus
-   (`silent_deploy()`, nur mit „Mods dauerhaft im Spiel") — wie der Profilwechsel.
+   (`silent_deploy()`, nur mit „Mods dauerhaft im Spiel"). Vorbild ist der normale Profilwechsel
+   (`keeps_mods_deployed()` → `silent_deploy()` nach dem Purge); der BG3-Profilwechsel hat diesen
+   Schritt nicht, weil er nicht purgt.
 10. Sicherungen bis v1.9.0 enthalten nur die alte Profil-`modlist.txt`. Die wird NICHT zurückgeschrieben
    (Regel 9.5); die Reihenfolge bleibt wie sie ist, Meldung `toast.backup_restored_no_order`.
 
@@ -462,28 +479,38 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`) und `profiles_o
 
 ## 7c. Spiel-Einstellungen pro Profil (`anvil/core/profile_settings.py`, #114)
 
-Seit v1.9.0. Schalter „Lokale INIs" pro Instanz (`local_inis` in `.anvil.ini`, Vorgabe an,
-`local_inis_enabled()`). Welche Dateien, sagt das Spiel-Plugin: `profileSettingsFiles()` — Skyrim SE,
+Seit v1.9.0. Schalter „Lokale INIs" pro Instanz (`local_inis` in `.anvil.ini`,
+`local_inis_enabled()`). Fehlt der Schlüssel (ältere Instanzen), gilt er als an; der
+Instanz-Assistent schreibt ihn immer, sein Häkchen ist standardmäßig aus — neue Instanzen haben die
+Option also aus. Welche Dateien, sagt das Spiel-Plugin: `profileSettingsFiles()` — Skyrim SE,
 Fallout 4, Starfield die `iniFiles()` im Dokumente-Ordner, BG3 `graphicSettings.lsx`, `config.lsf`,
 `inputconfig_p1.json` (nie `modsettings.lsx` oder Spielstände). Alle anderen Spiele: keine.
 - Kopie je Profil in `<Profil>/game_settings/<Dateiname>`.
 - Neben den echten Dateien liegt der Marker `.anvil_settings_owner` mit dem (aufgelösten) Pfad des
   Profils, dem die echten Dateien gerade gehören. `-` = niemand (Option aus, `clear_owner()`); kein
-  Marker = noch nie getauscht → gehört dem aktuellen Profil.
+  Marker = noch nie getauscht (oder der Marker konnte nach dem Tausch nicht geschrieben werden und
+  wurde gelöscht) → gehört dem aktuellen Profil. Wer nie das Profil wechselt, hat nie einen Marker.
 - Profilwechsel (`_swap_profile_settings` → `switch_profile_settings` → `_switch`): nur wenn das Spiel
   nicht läuft und das Aufräumen sauber war (`_purge_left_clean_settings`: Purge erfolgreich und die
-  Custom-INI ohne Anvil-Archive). Erst die echten Dateien beim Besitzer speichern (`save_to_profile`,
-  `prune`: im Spiel gelöschte Dateien fliegen aus dessen Kopie), dann die Kopie des neuen Profils
+  Custom-INI ohne Anvil-Archive). Erst die echten Dateien beim Besitzer speichern (`save_to_profile`;
+  nur wenn der Besitzer aus dem Marker kommt, mit `prune`: im Spiel gelöschte Dateien fliegen aus
+  dessen Kopie), dann die Kopie des neuen Profils
   einspielen (`restore_from_profile`: Dateien, die dem neuen Profil fehlen, werden im Spiel gelöscht;
   bei Fehler Rückbau), dann Marker schreiben. Ein neues Profil ohne Kopie startet mit dem jetzigen Stand.
   Ist ein Besitzer-Ordner weg, wird nichts gespeichert. Option aus → `clear_owner()`.
-- Vor dem Spielstart: `_swap_profile_settings(aktuell, aktuell)` holt einen ausgelassenen Tausch nach.
-  Nach dem Spiel (`_purge_after_game` → `_store_profile_settings` → `save_to_owner()`) landen die
-  Änderungen sofort beim Besitzer.
+- Vor dem Spielstart: `_swap_profile_settings(aktuell, aktuell)` holt einen ausgelassenen Tausch nach
+  (nur wenn der Marker ein anderes Profil nennt; sonst tut `_switch` nichts und schreibt auch keinen
+  Marker).
+- Nach dem Spiel (`_purge_after_game` → `_store_profile_settings` → `save_to_owner()`) landen die
+  Änderungen sofort beim Besitzer — nur mit Marker (`save_to_owner()` nutzt `read_owner()`), mit
+  sauberem Aufräumen und ohne „Mods dauerhaft im Spiel" (dann kehrt `_purge_after_game` sofort zurück).
+  Sonst holt erst der nächste Wechsel den Stand ins Profil.
 - Profil umbenennen → `rename_owner()`. Sicherung: Abschnitt 7b.8.
-- Die Referenz blendet profil-eigene INIs über das VFS aus dem Profilordner ein und schreibt die
-  echten Dateien nie (`profile.cpp`, `absoluteIniFilePath`). Ohne VFS muss Anvil die echten Dateien
-  tauschen — daher Marker, Spiel-läuft-Prüfung und die Sonderbehandlung beim Zurückspielen.
+- Die Referenz legt profil-eigene INIs direkt in den Profilordner und lenkt das Spiel per VFS dorthin;
+  `profile.cpp` (`absoluteIniFilePath`) rechnet nur den Zielpfad aus, das Einblenden selbst steht
+  nicht in `mo2-referenz/src` (Spiel-Plugins). Die echten Dateien schreibt sie nicht. Ohne VFS muss
+  Anvil die echten Dateien tauschen — daher Marker, Spiel-läuft-Prüfung und die Sonderbehandlung
+  beim Zurückspielen.
 
 ---
 
@@ -768,9 +795,10 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
    allen meta.ini/FOMOD-Auswahlen an (Abschnitt 7b). Weil die Reihenfolge für alle Profile gilt
    (Punkt 2), gehört der Aktiv-Status aller Profile dazu. Mods und Plugins, die nach der Sicherung
    dazukamen, behalten Platz und Zustand, statt deaktiviert (Mods) bzw. aktiv am Ende (Plugins,
-   `refreshESPList`) angehängt zu werden.
-11. **Spiel-Einstellungen pro Profil werden getauscht** — Die Referenz leitet sie per VFS aus dem
-   Profilordner um (`profile.cpp`, `absoluteIniFilePath`). Anvil kopiert die echten Dateien beim
+   `read_entries()`; die Referenz hängt neue Plugins in `refreshESPList` inaktiv ans Ende,
+   `pluginlist.cpp`) angehängt zu werden.
+11. **Spiel-Einstellungen pro Profil werden getauscht** — Die Referenz lenkt das Spiel per VFS auf
+   die INIs im Profilordner (Zielpfad: `profile.cpp`, `absoluteIniFilePath`). Anvil kopiert die echten Dateien beim
    Profilwechsel hin und her (Abschnitt 7c).
 
 ---

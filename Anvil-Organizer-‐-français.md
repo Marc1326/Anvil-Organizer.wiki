@@ -70,7 +70,7 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 - Séparateurs repliables avec couleurs personnalisées
 - Glisser-déposer multi-sélection : déplacer plusieurs mods à la fois
 - Panneau de filtres avec chips de propriétés et de catégories
-- Sauvegarde et restauration (un ZIP par instance : ordre de chargement, mods activés, liste des plugins, groupes et paramètres de jeu de tous les profils, frameworks activés/désactivés, catégories, propriétés, meta.ini et choix FOMOD — sans fichiers de mods). La restauration écrase dans le jeu les INI du profil actif (pas pendant que le jeu tourne ni avec « INIs locaux » désactivé)
+- Sauvegarde et restauration (un ZIP par instance : ordre de chargement, mods activés, liste des plugins, groupes et paramètres de jeu de tous les profils, frameworks activés/désactivés, catégories, propriétés, meta.ini et choix FOMOD — sans fichiers de mods). La restauration écrase dans le jeu les INI du profil auquel ils appartiennent à ce moment (généralement le profil actif) — sauf si le jeu tourne, si « INIs locaux » est désactivé ou si le nettoyage du dossier du jeu échoue
 - Vérification des mises à jour uniquement pour une installation depuis les sources (git) : Aide → Rechercher des mises à jour. Les versions Flatpak, AUR et AppImage ne vérifient pas elles-mêmes les mises à jour
 - Navigateur de sauvegardes (affichage des saves, ouverture dans le gestionnaire de fichiers)
 - Mise en évidence des conflits de mods (clic sur mod → gagnants en vert, perdants en rouge)

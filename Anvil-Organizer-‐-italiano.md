@@ -70,7 +70,7 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 - Separatori pieghevoli con colori personalizzati
 - Drag & drop con selezione multipla: sposta più mod contemporaneamente
 - Pannello filtri con chip di proprietà e categorie
-- Backup e ripristino (uno ZIP per istanza: ordine di caricamento, mod attivi, elenco dei plugin, gruppi e impostazioni di gioco di tutti i profili, framework attivi/disattivi, categorie, proprietà, meta.ini e scelte FOMOD — nessun file dei mod). Il ripristino sovrascrive nel gioco gli INI del profilo attivo (non mentre il gioco è in esecuzione né con «INI locali» disattivato)
+- Backup e ripristino (uno ZIP per istanza: ordine di caricamento, mod attivi, elenco dei plugin, gruppi e impostazioni di gioco di tutti i profili, framework attivi/disattivi, categorie, proprietà, meta.ini e scelte FOMOD — nessun file dei mod). Il ripristino sovrascrive nel gioco gli INI del profilo a cui appartengono in quel momento (di solito quello attivo), tranne se il gioco è in esecuzione, «INI locali» è disattivato o la pulizia della cartella di gioco non riesce
 - Controllo aggiornamenti solo per installazioni dal codice sorgente (git): Aiuto → Cerca aggiornamenti. Le versioni Flatpak, AUR e AppImage non cercano aggiornamenti da sole
 - Browser salvataggi (visualizzazione saves, apertura nel file manager)
 - Evidenziazione conflitti mod (clic su mod → vincitori verde, perdenti rosso)
