@@ -727,6 +727,51 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
 
 ---
 
+## 8c. Design-System (`anvil/styles/dark_theme.py`, seit 28.11.2026 drei Designs)
+
+Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
+`anvil/styles/modern/anvil-modern.qss`; Platzhalter wie `{{accent}}` ersetzt
+`_load_modern_theme()`. Das QSS wird immer auf die **QApplication** gesetzt
+(`apply_theme(app, …)`), nie aufs Fenster – sonst überdeckt es die Live-Vorschau.
+
+| Design | Gespeichert (`style/theme`) | Farbwahl | Icons |
+|---|---|---|---|
+| Dunkel | `Anvil Dunkel` | Akzent `style/accent`: teal, violet, blue, magenta | `modern/dark/` |
+| Hell | `Anvil Hell` | Akzent wie Dunkel | `modern/light/` |
+| Cyberpunk | `Anvil Cyberpunk` (Anzeige „Cyberpunk“) | Farbpaar `style/cyber_pair` | `modern/cyberpunk/` |
+
+- **Name „Anvil Cyberpunk“:** „Cyberpunk“ allein war ein altes klassisches Theme.
+  `migrate_theme_settings()` stellt jeden nicht-modernen Namen (also auch das alte
+  „Cyberpunk“) beim Start auf „Anvil Dunkel“ um – das neue Design ist davon nicht betroffen.
+- **Farbpaare** (`MODERN_CYBER_PAIRS`, Hauptfarbe + Zweitfarbe): neon = Türkis + Magenta
+  (Standard), classic = Gelb + Türkis, matrix = Grün + Türkis, blood = Rot + Türkis,
+  violet = Violett + Türkis. Lesen mit `pair_pref(settings)`, unbekannte Werte → neon.
+  Die Palette hat dann zusätzlich `accent2`/`accent2_soft` (Zweitfarbe), `line` und
+  `hov` werden aus der Hauptfarbe abgeleitet (leicht leuchtende Rahmen).
+- **Cyberpunk-Aufbau:** Template wie immer, danach werden alle `border-radius` auf 0
+  gesetzt (`_square()`) und `modern/anvil-cyberpunk.qss` **hinten** angehängt – gleiche
+  Selektoren dort gewinnen. Darin: umrandete Knöpfe (Hauptfarbe; Zweitknöpfe wie
+  Abbrechen/Zurück/Hell in der Zweitfarbe), Monospace für Spaltenköpfe, Leistentitel,
+  Zahlen und Statuszeile, Bereichsleisten mit 3-px-Akzentkante. Dunkel und Hell bleiben
+  dadurch byte-gleich.
+- **Laufzeit-Palette für Paint-Code:** `theme_color(rolle)` liefert den aktiven Token.
+  Cyberpunk setzt zwei Schalter: `square` (eckig) und `mono` (Monospace).
+  Paint-Code fragt `theme_radius(px)` (gibt im eckigen Design 0), Widget-eigenes QSS
+  läuft durch `theme_corners(qss)`. Benutzt in: Mod-Liste (Schalter, Trennerbalken,
+  Konflikt-Badge, Kategorie-Pill), Profilleiste, Cover-Knopf, Kategorie-Chips im
+  Mod-Detail. Version und Priorität der Mod-Liste kommen bei `mono` über die
+  FontRole des Modells in Monospace.
+- **Einstellungen → Style** (`anvil/widgets/_settings_dialog/style.py`): drei
+  Design-Karten; bei Cyberpunk wird statt der Akzentzeile die Farbpaar-Zeile gezeigt.
+  Gespeichert wird in `accept()`, `reject()` stellt Design, Akzent, Dichte und Paar zurück.
+- **Hell/Dunkel-Knopf in der Titelzeile** (`anvil/_mainwindow/notifications.py`):
+  aus Dunkel **und** Cyberpunk geht es nach Hell, aus Hell nach Dunkel. Das Paar bleibt
+  gespeichert und ist beim nächsten Wechsel zu Cyberpunk wieder da.
+- **Neue Widgets:** kein `setStyleSheet()` – das Theme-QSS wird vererbt. Wer doch
+  eigene Farben/Ecken malen muss, nimmt `theme_color()` + `theme_radius()`.
+
+---
+
 ## 9. Was NIEMALS passieren darf
 
 1. **NIEMALS** Mod-Dateien direkt ins Game-Verzeichnis kopieren (nur Symlinks, außer Frameworks und GameCopyDeployPaths)
