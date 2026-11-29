@@ -323,8 +323,14 @@ schriebe man sie in dessen Ordner hinein.
 
 Im Profil **Default** gibt es per Rechtsklick „In Profilen aktivieren …“
 (`_ctx_share_to_profiles` in `anvil/_mainwindow/shared.py`, Dialog
-`anvil/dialogs/share_profiles_dialog.py`): je Profil ein Haken, für eine Mod oder
-einen Trenner. In anderen Profilen gibt es den Menüpunkt nicht, in BG3 nirgends.
+`anvil/dialogs/share_profiles_dialog.py`): je Profil ein Schiebe-Schalter wie in der
+Mod-Liste (`CheckboxDelegate` in Spalte 0; eigene Daten stehen in Spalte 1, weil der
+Schalter `ROLE_IS_SEPARATOR` = UserRole+1 in Spalte 0 als Trenner deutet), für eine
+Mod oder einen Trenner. Die Leertaste schaltet die aktuelle Zeile, egal welche Spalte
+den Fokus hat (`_Liste.keyPressEvent`); die Zeile ist sichtbar markiert
+(`setAllColumnsShowFocus`). Der Schalter kennt nur an/aus: ein Profil, in dem nur ein Teil
+der gewählten Mods geteilt ist, steht als „aus“ mit „(bei manchen der gewählten an)“ und
+bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen gibt es den Menüpunkt nicht, in BG3 nirgends.
 
 - **Datei** `.profiles/Default/shared_mods.json`: `mods` und `separators`
   (Name → Zielprofile), `applied` (Profil → was Anvil zuletzt dort eingeschaltet hat).
@@ -377,9 +383,9 @@ einen Trenner. In anderen Profilen gibt es den Menüpunkt nicht, in BG3 nirgends
   `_on_profile_created()` und `_on_profile_renamed()` entfernen den neuen Namen
   vorher aus der Datei, damit ein Profil nichts von einem früheren gleichen Namens erbt.
 - **Dialog bei Mehrfachauswahl:** ein Profil, in das alle gewählten Mods schon über
-  ihren Trenner kommen, ist gesperrt. Für Mods, die über den Trenner kommen, legt ein
-  Haken keinen eigenen Eintrag an, ein halber ändert nichts, „aus“ entfernt ihn — an
-  bleiben sie trotzdem, das sagt ein Toast.
+  ihren Trenner kommen, ist gesperrt. Für Mods, die über den Trenner kommen, legt „an“
+  keinen eigenen Eintrag an, ein nicht angefasster Teilzustand ändert nichts, „aus“
+  entfernt ihn — an bleiben sie trotzdem, das sagt ein Toast.
 - **Trenner geteilt oder aufgehoben:** eigene Einträge der Mods direkt darunter
   (`separator_children()`) für die betroffenen Profile fallen weg — der Trenner regelt
   sie ab da allein, Aufheben schaltet sie also auch aus.
