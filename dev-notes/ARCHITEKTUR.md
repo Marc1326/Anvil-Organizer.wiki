@@ -54,6 +54,7 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 │   │   ├── plugins.txt           # Plugin-Reihenfolge + an/aus (Bethesda-Spiele)
 │   │   ├── groups.json           # Mod-Gruppen in Trennern
 │   │   ├── shared_mods.json      # NUR in Default: Mods für andere Profile (siehe 6c)
+│   │   ├── mod_owners.json       # NUR in Default: welche Mod welchem Profil gehört (siehe 6d)
 │   │   └── game_settings/        # Kopie der Spiel-INIs des Profils (siehe 7c)
 │   ├── Vanilla/
 │   │   └── active_mods.json
@@ -333,7 +334,8 @@ der gewählten Mods geteilt ist, steht als „aus“ mit „(bei manchen der gew
 bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen gibt es den Menüpunkt nicht, in BG3 nirgends.
 
 - **Datei** `.profiles/Default/shared_mods.json`: `mods` und `separators`
-  (Name → Zielprofile), `applied` (Profil → was Anvil zuletzt dort eingeschaltet hat).
+  (Name → Zielprofile), `applied` (Profil → was Anvil zuletzt dort eingeschaltet hat),
+  `exceptions` (Mod → Profile, für die ihr geteilter Trenner nicht gilt, siehe 6d).
 - **Trenner geteilt** = alles, was in der Reihenfolge unter ihm steht, auch Mods,
   die später dazukommen (`shared_names()`). **Frameworks** (`is_direct_install`) werden
   nie geteilt — sie fehlen in `_shared_order()` und im Menü (`_share_entries()`).
@@ -391,6 +393,96 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   sie ab da allein, Aufheben schaltet sie also auch aus.
 - `mod_list_io` importiert `shared_mods` erst beim Aufruf — andersherum wäre es
   ein Kreisimport.
+
+---
+
+## 6d. Profile trennen (`anvil/core/mod_owners.py`, seit 29.11.2026)
+
+Schalter pro Instanz: `separate_profiles` in `.anvil.ini` (Einstellungen → Allgemein,
+Profil-Standardeinstellungen), anfangs **aus**. Aus: alles wie vorher, jedes Profil zeigt alle Mods.
+An: jedes Profil zeigt nur seine eigenen Mods; was aus Default geteilt ist, steht in „Aus Default“ (6c).
+
+- **Datei** `.profiles/Default/mod_owners.json`: `owners` (Mod/Trenner → Profil; fehlt = Default),
+  `known` (alle Mods beim letzten Abgleich) und `auto_shared` (was das Einschalten geteilt hat).
+  Ein Besitzer-Profil, das es nicht gibt, zählt als Default (`load_owners()`; beim Umbenennen
+  ungefiltert, `raw=True`, weil der alte Ordner dann schon weg ist). Frameworks (`is_direct_install`) gehören nie
+  einem Profil (`_owner_keep()`), fremde Mods stehen nicht in der modlist.txt.
+- **Einschalten** (`_apply_separation_change` → `auto_sort()`): nur in einem Profil an → gehört
+  diesem; in mehreren an oder auch in Default an → Default, mit den anderen geteilt; nirgends an →
+  Default; schon aus Default geteilt → Default. Eine passende alte Zuordnung bleibt. Ein Trenner
+  gehört dem Profil, dem alle seine Mods gehören. Im Spiel ändert sich dadurch nichts.
+- **Sicherheitsgurt:** Ohne `known` (noch nie sortiert) schaltet `enforce_owners()` nichts aus,
+  und `adopt_new()` sortiert erst. Sonst wären beim ersten Laden alle Profile leer.
+  **Ausschalten** (`forget_known()`) löscht `known` — beim nächsten Einschalten wird neu sortiert —
+  und nimmt das Teilen aus `auto_shared` zurück (auch aus `applied`, damit die Mods an bleiben).
+  Danach ist alles wie vor dem Einschalten; von Hand Geteiltes bleibt. Mods anderer Profile unter
+  einem geteilten Default-Trenner bekommen dabei eine Ausnahme (`exceptions`) — sonst gälte der
+  Trenner ohne Trennung für sie, und sie gingen in dessen Profilen an.
+- **Reihenfolge der Schritte beim Laden:** erst `_adopt_new_mods()` (sortiert, falls nötig, und gibt
+  Neues dem aktuellen Profil), dann Teilen abgleichen, dann ausblenden.
+- **Fremdes ist aus:** `enforce_owners()` nimmt aus jeder `active_mods.json`, was einem anderen
+  Profil gehört und nicht aus Default hierher geteilt ist — es stünde nicht in der Liste, ginge aber
+  ins Spiel. `_write_current_modlist()` hält es zusätzlich im Speicher aus (`_owner_forbidden`),
+  auch bei „Alle aktivieren“. Abgleich zusammen mit dem Teilen in `_sync_all_profiles()`.
+- **Anzeige:** `_split_owned()` (am Ende von `_split_shared()`) nimmt die Mods anderer Profile aus
+  der Liste (`visible_names()`): eigene Mods, Trenner des Profils und jeder Trenner mit eigener
+  oder offener Framework-Mod darunter. Der Zähler „Aktiv x / y“ zählt nur Sichtbares. Ein Profil-
+  wechsel baut die Liste immer neu auf (`_shared_view_stale()` ist bei Trennung immer wahr).
+- **Umsortieren:** `apply_visible_move()` — bewegt wird nur, was gezogen wurde (das Modell merkt
+  es sich in `_last_moved`; nur bei Erfolg, `dropMimeData` setzt es zurück), und zwar hinter seinen
+  sichtbaren Vorgänger: eine Mod direkt dahinter, ein Trenner erst hinter die unsichtbaren Mods, die
+  dem Vorgänger folgen (die gehören zu dessen Trenner). Ein gezogener Trenner nimmt alles mit, was
+  in der Datei unter ihm steht, auch Unsichtbares. Landet ein Trenner mitten in einer Gruppe
+  (gezogen oder neu angelegt, `_keep_group_after_new_separator`), holt `keep_hidden_in_group()`
+  das Unsichtbare dahinter vor ihn — es bleibt in seiner alten Gruppe —, aber nur, wenn es mit keiner
+  übersprungenen Mod in einem Profil zusammen an ist (`_together_fn(mit_aktuellem=True)`, das
+  aktuelle Profil mit dem Stand im Speicher); sonst bliebe die
+  Ladereihenfolge nicht gleich, und es bleibt stehen. **Sicherheitsnetz** `_keep_load_order()` am
+  Ende von `apply_visible_move()` (zählt nur die anderen Profile, `together_net`: im aktuellen ordnet
+  der Nutzer selbst, ein ausgeblendetes Preset wandert mit seinem Trenner): Hat eine nicht sichtbare Mod mit einer Mod, mit der sie in einem
+  Profil zusammen an ist, die Reihenfolge getauscht (etwa weil ein gezogener Trenner sie
+  mitgenommen hat), kommt sie an ihren alten Platz zurück: hinter ihren alten Vorgänger unter allem,
+  was nicht bewegt wurde (auch nicht sichtbare Mods und Trenner) — auch wenn sie dann unter einem
+  anderen Trenner steht. Nur das selbst Gezogene darf die Ladereihenfolge anderer Profile ändern.
+  **Grenze:** Wird ein Trenner mitten in eine Gruppe gelegt, bleibt dort, was mit dem Gezogenen
+  zusammen an ist, hinter ihm stehen (gehört dann zu ihm) — sonst änderte sich die Ladereihenfolge.
+- **Teilen bleibt beim Umsortieren gleich:** Außerhalb von Default nimmt `_on_mods_reordered()` einen
+  Zug zurück (Toast), der ändern würde, was aus Default geteilt ist (`_sharing_would_change()`:
+  `shared_names()` aller Profile vorher/nachher, ohne Frameworks wie der Abgleich). Ebenso beim
+  Anlegen eines Trenners. In Default ist das gewollt. Alles andere bleibt,
+  wo es war — auch die Mods anderer Profile. **Installieren:** `before_block()` zieht die
+  Einfügestelle vor ausgeblendete Trenner-Blöcke (`hidden_separator_blocks()`, `_owner_block`).
+- **Neu installiert:** Was nicht in `known` steht, gehört dem aktuellen Profil (`adopt_new()`);
+  in Default installiert bleibt es Default.
+- **Verschieben** (`_ctx_move_to_profile` → `move(..., from_profile=…)`): im Profil „Nach Default
+  verschieben“, in Default „In Profil verschieben ▸“. Ein Trenner ist der Griff für seine Mods —
+  es wandern nur die, die dem aktuellen Profil gehören (Mods anderer Profile darunter bleiben), der
+  Trenner selbst nur, wenn er ihm gehört. Das An/Aus wandert mit (alt aus, neu an). Wer Default
+  verlässt, wird nicht mehr geteilt — auch nicht über einen geteilten Trenner: dafür trägt `move()`
+  eine Ausnahme in `shared_mods.json` ein (`exceptions`: Mod → Profile), die auch nach dem
+  Ausschalten gilt; zurück in Default fällt sie weg. Was Default im Zielprofil eingeschaltet hatte,
+  wird aus `applied` genommen, damit es dort an bleibt.
+- **Teilen bei Trennung:** In Default lässt sich nur teilen, was Default gehört (`_share_entries()`).
+  `shared_names(..., exclude)` lässt aus, was nicht mehr Default gehört;
+  `exceptions` gelten immer (6c-Datei).
+- **Profil gelöscht:** seine Mods gehen nach Default (`remove_profile()`); in Default wird die Liste
+  gleich neu aufgebaut. **Umbenannt:** zieht mit;
+  ein früheres Profil gleichen Namens vererbt nichts. Mod umbenannt/gelöscht: `mod_list_io` zieht
+  mit. Sicherung: `mod_owners.json` wie `shared_mods.json` (7b); beim Wiederherstellen fällt
+  `known` weg — die alte Liste kennt spätere Mods nicht, ohne sie wird beim Laden neu sortiert
+  (auch bei einer Sicherung ohne `mod_owners.json`: dann verliert die jetzige ihr `known`, sofern
+  sie lesbar ist). Stammt die Sicherung aus getrennter Zeit (ihre `mod_owners.json` hatte `known`,
+  `RestoreResult.getrennt`) und ist die Trennung jetzt aus, bringt `leave_separation()` das
+  Mitgebrachte auf den Stand ohne Trennung (Ausnahmen für Mods anderer Profile unter geteilten
+  Trennern, automatisches Teilen zurück) — auch nach einem teilweise gescheiterten Wiederherstellen.
+  `auto_sort()` teilt nichts, was einem Profil gehört, über einen geteilten Trenner.
+  `auto_sort()` behält dabei vorhandenes `auto_shared`, Umbenennen/Löschen von Mod und Profil
+  ziehen es mit.
+- **Neues Profil** bei Trennung: beginnt leer (die von Default kopierten Mods gehören Default und
+  gehen aus); Gemeinsames teilt man aus Default.
+- „Trenner aufräumen“ (`_tidy_kandidaten`) lässt die Mods anderer Profile in Ruhe.
+- Der Schalter fehlt in den Einstellungen einer BG3-Instanz.
+- BG3: aus (`_separation_on()` prüft `_bg3_installer`).
 
 ---
 
@@ -456,6 +548,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `profiles/<Profil>/plugins.txt` | Plugin-Reihenfolge und An/Aus des Profils |
 | `profiles/<Profil>/groups.json` | Mod-Gruppen des Profils |
 | `profiles/Default/shared_mods.json` | Mods aus Default für andere Profile (6c) |
+| `profiles/Default/mod_owners.json` | Profile trennen: welche Mod welchem Profil gehört (6d) |
 | `profiles/<Profil>/game_settings/<Datei>` | Kopie der Spiel-Einstellungen des Profils („Lokale INIs", Abschnitt 7c) |
 | `categories.json` | Kategorien der Instanz |
 | `properties.json` | eigene Eigenschaften der Instanz |
@@ -473,7 +566,7 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
 1. Erst wird die ganze ZIP gelesen — jede JSON-Datei, die geschrieben würde, muss gültig sein und den
    Typ haben, den ihre Lese-Funktion erwartet (`_JSON_TYPEN`: `active_mods.json`, `categories.json`,
    `properties.json` Liste; `groups.json`, `fomod_choices.json`, `framework_state.json`,
-   `shared_mods.json` Objekt;
+   `shared_mods.json`, `mod_owners.json` Objekt;
    INIs in `game_settings/` werden nicht geprüft) — und der neue
    Stand samt jetziger Reihenfolge und Aktiv-Listen ausgerechnet, dann geschrieben. Reihenfolge und
    Aktiv-Listen werden nach dem Schreiben nachgelesen (`mod_list_io` fängt Schreibfehler selbst ab). Scheitert das Lesen (`BadZipFile`, `zlib.error`, `OSError`, `ValueError`,
@@ -482,7 +575,8 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    Beides kommt als `RestoreError` (mit `teilweise` und `einstellungen`). Erfolg liefert
    `RestoreResult` (`mit_reihenfolge`, `einstellungen` = Profil → Namen der Spiel-Einstellungen,
    die aus der Sicherung in die Kopie geschrieben wurden; auch bei einem Fehler mittendrin). Geschrieben werden nur Einträge, die in der ZIP stehen — ältere Sicherungen ohne die
-   neuen Dateien lassen diese unberührt.
+   neuen Dateien lassen diese unberührt. Ausnahme: Die jetzige `mod_owners.json` verliert ihr
+   `known`, auch wenn die Sicherung keine enthält (6d).
 2. Reihenfolge und Aktiv-Status werden über `mod_list_io` geschrieben (`write_global_modlist`,
    `write_active_mods`), nie als Rohkopie.
 3. Mods, die erst nach der Sicherung dazukamen, bleiben hinter ihrem bisherigen Vorgänger (meist also
@@ -494,7 +588,8 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    weder in die modlist.txt noch in eine active_mods.json zurück (sonst meldet der Deployer sie als
    „folder missing"), und es werden keine Ordner für sie angelegt. ZIP-Namen mit `""`, `.` oder `..`
    als Teil werden übergangen.
-5. `groups.json`, `properties.json`, `fomod_choices.json`, `shared_mods.json` kommen 1:1 zurück
+5. `groups.json`, `properties.json`, `fomod_choices.json`, `shared_mods.json` kommen 1:1 zurück,
+   `mod_owners.json` ohne `known` (6d) — fehlt sie in der Sicherung, verliert die jetzige ihr `known`
    (Ziele in `shared_mods.json` für Profile, die es nicht mehr gibt, wirken nie: ein Profil
    dieses Namens, neu angelegt oder umbenannt, räumt sie vorher weg, 6c). Die Gruppen des
    **aktuellen** Profils verlieren danach Mitglieder, deren Mod es nicht mehr gibt (`cleanup_orphans()`
@@ -514,7 +609,7 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    bleiben in der Kopie (atomar über tmp + `os.replace`).
    Symlinks werden nicht beschrieben: verlinkter `game_settings`-Ordner, verlinkte INI darin,
    verlinkte `plugins.txt`, `groups.json`, `framework_state.json`, `properties.json`,
-   `fomod_choices.json`, `shared_mods.json` werden in `backup_io` nicht beschrieben. Bei `meta.ini` werden nur
+   `fomod_choices.json`, `shared_mods.json`, `mod_owners.json` werden in `backup_io` nicht beschrieben. Bei `meta.ini` werden nur
    verlinkte Mod-Ordner übersprungen; eine verlinkte `meta.ini` in einem echten Ordner und eine
    verlinkte `categories.json` werden wie bisher durchgeschrieben (`write_bytes` folgt dem Link).
 6. `framework_state.json`: nur für Frameworks, die jetzt installiert sind
@@ -970,7 +1065,7 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 5. **NIEMALS** eine Reihenfolge pro Profil lesen oder schreiben — es gibt nur `.profiles/modlist.txt` (`read_global_modlist` / `write_global_modlist`, für Rename/Delete `rename_mod_globally` / `remove_mod_globally`). Die alte `.profiles/<Profil>/modlist.txt` wird nicht mehr gelesen; die Funktionen dafür und die Migrationen sind seit 28.11.2026 entfernt
 6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: `mod_deployer.py` samt Unterpaket `anvil/core/_mod_deployer/` (`deploy.py`, `purge.py`, `load_order.py`, `paths.py`), `GamePanel.silent_deploy`/`silent_purge` (`anvil/widgets/_game_panel/deploy.py`), GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen.
 7. **NIEMALS** die Mod-Ordnerstruktur durch Flatten zerstören
-8. **NIEMALS** einen Eintrag, der nur aus der ANZEIGE genommen wird (gesperrte Frameworks, Presets, aus Default geteilte Mods und Trenner), beim Umsortieren seine Position in der modlist.txt verlieren lassen — siehe `merge_hidden_order()`. Ein geteilter Trenner samt Mods hängt dabei am nächsten sichtbaren Nachbarn (`anchor_next`), alles andere am vorherigen — außer es folgt direkt auf so einen Block, dann bleibt es mit ihm zusammen (6c)
+8. **NIEMALS** einen Eintrag, der nur aus der ANZEIGE genommen wird (gesperrte Frameworks, Presets, aus Default geteilte Mods und Trenner, bei getrennten Profilen die Mods und Trenner der anderen Profile), beim Umsortieren seine Position in der modlist.txt verlieren lassen. Ohne Trennung: `merge_hidden_order()` — ein geteilter Trenner samt Mods hängt am nächsten sichtbaren Nachbarn (`anchor_next`), alles andere am vorherigen, außer es folgt direkt auf so einen Block (6c). Mit Trennung: `apply_visible_move()` — nur das Gezogene bewegt sich, alles Unsichtbare bleibt stehen (6d)
 9. **NIEMALS** Code ändern ohne vorher MO2-Referenz zu lesen (`/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/src/`)
 10. **NIEMALS** eine Reihenfolge (modlist.txt, plugins.txt) aus einer sortierten Ansicht schreiben. Mod-Liste: Ansichtszeilen immer über `mapToSource` in Quellzeilen umrechnen, Verschieben nur solange `is_priority_order()` gilt. Plugins-Tab: `_persist_plugin_tree_order()` bricht in der ersten Zeile ab, solange nicht nach Index aufsteigend sortiert ist — diese Sperre darf nicht entfernt werden (siehe 8b)
 
@@ -1037,7 +1132,13 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 12. **Mods aus Default in anderen Profilen** — In der Referenz sind Profile völlig unabhängig
    (`profile.cpp`, eigene Liste je Profil; das Kontextmenü in `modlistcontextmenu.cpp` kennt nur
    „Enable/Disable selected“). Anvil schreibt im Profil Default Geteiltes in die
-   `active_mods.json` anderer Profile (Abschnitt 6c).
+   `active_mods.json` anderer Profile (Abschnitt 6c) und kann Profile trennen (6d): Die Referenz
+   zeigt in jedem Profil alle Mods.
+13. **Fenster „Was ist neu“** — einmal nach einem Update (`anvil/core/whats_new.py`, Einstellungen
+   `General/last_seen_version` und `General/last_seen_notes`; frische Installation ohne Instanzen
+   zeigt es nicht). Texte in `whats_new.*`. **Bei jedem Release den Text neu schreiben UND
+   `NOTES_ID` ändern** — mit alter Kennung geht das Fenster nicht auf (lieber keins als ein altes).
+   Knopf „Changelog öffnen“ führt zum CHANGELOG auf GitHub.
 
 ---
 
@@ -1085,7 +1186,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets/Aus Default), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
