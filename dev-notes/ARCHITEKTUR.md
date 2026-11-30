@@ -1051,7 +1051,18 @@ Log (CollapsibleSectionBar) · Statusleiste
   (über `anvil.dialogs.mod_detail_dialog`), baut einen Reiter erst, wenn er sichtbar
   wird, und folgt der Auswahl (120 ms entprellt). Daten liefert
   `_mod_detail_args(ordner)` — dieselbe Funktion wie für den Dialog. Trenner und BG3
-  zeigen nichts. Die Pfeile der Reiterleiste wechseln zusätzlich den Reiter (`_step_tab`) —
+  zeigen nichts. Seit 30.11.2026 nur **vier Reiter** (`_TABS`): Übersicht,
+  Dateien, Voraussetzungen, Konflikte. Kategorien, Textdateien, INI, Bilder, ESPs und der
+  Preset-Reiter gibt es nur noch im Detail-Dialog (Doppelklick).
+  - **Übersicht** (`_build_overview`): bei Cyberpunk oben die **CET-Codes** aus den `.txt`
+    der Mod (`core/cet_codes.py`: `Game.…(…)`, bloße `Items.x` werden zu
+    `Game.AddToInventory("Items.x", 1)`; höchstens 300, Dateien bis 1 MB) mit „Kopieren“ je
+    Zeile und „Ganze Textdatei zeigen“ (`widgets/mod_details_cet.py`), darunter die Nexus-Infos.
+  - **Voraussetzungen**: `_build_presets_tab` für jede Mod mit Nexus-ID (GraphQL, ohne
+    API-Kontingent). Der Lade-Faden hängt nicht an der Seite, sondern bis zu seinem Ende in
+    `_LAUFEND` — der Kasten räumt die Seite bei jedem Mod-Wechsel weg. Läuft für dieselbe Mod
+    schon ein Abruf (`_ABRUFE`), hängt sich die neue Seite an; eine abgehängte Seite fragt nicht.
+  Die Pfeile der Reiterleiste wechseln zusätzlich den Reiter (`_step_tab`) —
   Qt schob beim ersten Klick oft nur wenige Pixel, das wirkte tot.
 - **Vorschaubild von Nexus (seit 30.11.2026):** über den Reitern (`_PictureLabel`, Kastenbreite,
   höchstens 16:9; Klick öffnet die Nexus-Seite). Die Adresse (`picture_url`) steht als
