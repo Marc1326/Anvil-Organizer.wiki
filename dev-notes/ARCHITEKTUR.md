@@ -339,8 +339,21 @@ der gewählten Mods geteilt ist, steht als „aus“ mit „(bei manchen der gew
 bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen gibt es den Menüpunkt nicht, in BG3 nirgends.
 
 - **Datei** `.profiles/Default/shared_mods.json`: `mods` und `separators`
-  (Name → Zielprofile), `applied` (Profil → was Anvil zuletzt dort eingeschaltet hat),
-  `exceptions` (Mod → Profile, für die ihr geteilter Trenner nicht gilt, siehe 6d).
+  (Name → Zielprofile), `applied` (Profil → was es aus Default bekommt, auch solange
+  es in Default aus ist), `exceptions` (Mod → Profile, für die ihr geteilter Trenner
+  nicht gilt, siehe 6d).
+- **Default ist der Hauptschalter (seit 30.11.2026):** Geteiltes kommt nur in ein Profil,
+  solange es in Default an ist. `load_shared()` liest dafür `Default/active_mods.json` in
+  `SharedMods.default_on` (nicht gespeichert; fehlt die Datei oder ist sie unlesbar: `None`,
+  dann gilt der Schalter nicht). `shared_names()` filtert danach (`switched=True`); ein
+  geteilter Trenner zählt nur, wenn für das Profil darunter etwas an ist. `switched=False`
+  liefert alles, was geteilt *eingestellt* ist — so für `auto_sort` und die Sperre in
+  `_move_to_bottom()`. Ausgeschaltetes bleibt in `applied` gemerkt (`alt & eingestellt`)
+  und kommt beim Wiederanschalten an seinen alten Platz statt neu nach unten.
+  Nach jedem Schalten in Default (Liste, „Auswahl/Alle an/aus“, Presets) gleicht
+  `_after_own_toggle()` sofort ab. Schaltet man im Zielprofil eine geteilte, in Default
+  gerade ausgeschaltete Mod selbst an (nur ohne Trennung sichtbar), nimmt
+  `_after_own_toggle()` sie aus `applied` — sonst schaltete der nächste Abgleich sie aus.
 - **Trenner geteilt** = alles, was in der Reihenfolge **von Default** unter ihm steht,
   auch Mods, die später dazukommen (`shared_names()`). Jedes Profil hat seine eigene
   Reihenfolge (7d); was geteilt ist, entscheidet nur die von Default — `_default_order()`
@@ -355,7 +368,8 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   Anvil-Versionen brauchen dadurch nichts davon zu wissen. Aufgerufen beim
   Laden der Liste (auch beim Profilwechsel, der die Liste neu liest), nach dem
   Umsortieren und nach dem Dialog.
-- **Ganz unten im Zielprofil:** Neu Geteiltes (neu in `applied` und dort noch aus)
+- **Ganz unten im Zielprofil:** Neu Geteiltes (neu in `applied` und dort noch aus; ein in
+  Default nur aus- und wieder angeschaltetes zählt nicht als neu)
   kommt in der Reihenfolge des Zielprofils ans Ende (`_move_to_bottom()`), also auf
   die niedrigste Priorität — die eigenen Mods des Profils gewinnen. Ein Trenner, dessen
   geteilte Mods alle neu sind und unter dem im Zielprofil nichts anderes steht, wandert mit
@@ -378,11 +392,13 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   Der Abgleich ändert nie, *was* geteilt ist — eine leere Reihenfolge oder ein
   fehlender Mod-Ordner löscht keine Einstellung.
 - **Anzeige im Zielprofil:** geteilte Mods und Trenner stehen **an ihrem Platz** in der
-  Reihenfolge des Profils in der normalen Liste, gedämpft (txt3 wie ausgeschaltete Mods,
-  `ModRow.is_shared`, gesetzt von `_mark_shared_rows()`; der Trenner-Delegat übernimmt die
-  `ForegroundRole`) und mit Tooltip `tooltip.shared_from_default` bzw.
+  Reihenfolge des Profils in der normalen Liste, eingefärbt (seit 30.11.2026: Hintergrund
+  in der Zweitfarbe des Themes `accent2`, sonst `accent`, Alpha 55 — `_shared_color()` in
+  `mod_list_model.py`; ein geteilter Trenner bekommt die Farbe als `ForegroundRole`, die der
+  Trenner-Delegat übernimmt; `ModRow.is_shared`, gesetzt von `_mark_shared_rows()`) und mit Tooltip `tooltip.shared_from_default` bzw.
   `tooltip.shared_separator_from_default`. `_split_shared()` gleicht ab und merkt sich
-  `_shared_namen` / `_shared_forced`; ausgeblendet wird nichts. Sie sind immer an; ein Klick
+  `_shared_namen` / `_shared_forced`; in Default Ausgeschaltetes fehlt dort (Hauptschalter),
+  sonst wird nichts ausgeblendet. Sie sind an, solange Default sie anhat; ein Klick
   auf den Schalter wird zurückgenommen (`_refuse_shared_toggle()` in `_on_mod_toggled` →
   Toast), „Auswahl/Alle an/aus“ übergeht sie (`_ctx_enable_selected`), und
   `_write_current_modlist()` hält sie an. Ziehen ist erlaubt — es ist die Reihenfolge
@@ -414,7 +430,7 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
 
 Schalter pro Instanz: `separate_profiles` in `.anvil.ini` (Einstellungen → Allgemein,
 Profil-Standardeinstellungen), anfangs **aus**. Aus: alles wie vorher, jedes Profil zeigt alle Mods.
-An: jedes Profil zeigt nur seine eigenen Mods; was aus Default geteilt ist, steht ausgegraut an seinem Platz (6c).
+An: jedes Profil zeigt nur seine eigenen Mods; was aus Default geteilt (und dort an) ist, steht eingefärbt an seinem Platz (6c).
 Funktionen in `mod_owners`, die eine Reihenfolge bekommen, bekommen die **von Default**
 (`_default_order()`: Teilen, Sortieren, Abgleich) — außer `visible_names()`, `hidden_separator_blocks()` und `move()`
 (Trenner als Griff), die die des aktuellen Profils nehmen (`_owner_order()`); `move()` bekommt
@@ -428,11 +444,15 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 - **Einschalten** (`_apply_separation_change` → `auto_sort()`): nur in einem Profil an → gehört
   diesem; in mehreren an oder auch in Default an → Default, mit den anderen geteilt; nirgends an →
   Default; schon aus Default geteilt → Default. Eine passende alte Zuordnung bleibt. Ein Trenner
-  gehört dem Profil, dem alle seine Mods gehören. Im Spiel ändert sich dadurch nichts.
+  gehört dem Profil, dem alle seine Mods gehören. Was so geteilt wird, schaltet `auto_sort()` auch
+  in Default an (Hauptschalter, 6c; vermerkt in `auto_default_on`). Im Spiel ändert sich dadurch
+  nichts.
 - **Sicherheitsgurt:** Ohne `known` (noch nie sortiert) schaltet `enforce_owners()` nichts aus,
   und `adopt_new()` sortiert erst. Sonst wären beim ersten Laden alle Profile leer.
   **Ausschalten** (`forget_known()`) löscht `known` — beim nächsten Einschalten wird neu sortiert —
   und nimmt das Teilen aus `auto_shared` zurück (auch aus `applied`, damit die Mods an bleiben).
+  Was `auto_sort` nur fürs Teilen in Default angeschaltet hat (Hauptschalter, 6c), steht in
+  `auto_default_on` und geht dabei in Default wieder aus.
   Danach ist alles wie vor dem Einschalten; von Hand Geteiltes bleibt. Mods anderer Profile unter
   einem geteilten Default-Trenner bekommen dabei eine Ausnahme (`exceptions`) — sonst gälte der
   Trenner ohne Trennung für sie, und sie gingen in dessen Profilen an.
