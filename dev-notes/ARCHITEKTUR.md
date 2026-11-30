@@ -488,7 +488,9 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 - **Neu installiert:** Was nicht in `known` steht, gehört dem aktuellen Profil (`adopt_new()`);
   in Default installiert bleibt es Default.
 - **Verschieben** (`_ctx_move_to_profile` → `move(..., from_profile=…)`): im Profil „Nach Default
-  verschieben“, in Default „In Profil verschieben ▸“. Ein Trenner ist der Griff für seine Mods —
+  verschieben“ und (seit 30.11.2026) „In Profil verschieben ▸“ für jedes andere Profil — falsch
+  Abgelegtes geht so direkt weiter, ohne Umweg über Default (`_move_targets()`); in Default nur
+  „In Profil verschieben ▸“. Ein Trenner ist der Griff für seine Mods —
   es wandern nur die, die dem aktuellen Profil gehören (Mods anderer Profile darunter bleiben), der
   Trenner selbst nur, wenn er ihm gehört. Das An/Aus wandert mit (alt aus, neu an). In der
   Reihenfolge des Zielprofils stehen die verschobenen Einträge danach wie im Ausgangsprofil
