@@ -1051,7 +1051,21 @@ Log (CollapsibleSectionBar) · Statusleiste
   (über `anvil.dialogs.mod_detail_dialog`), baut einen Reiter erst, wenn er sichtbar
   wird, und folgt der Auswahl (120 ms entprellt). Daten liefert
   `_mod_detail_args(ordner)` — dieselbe Funktion wie für den Dialog. Trenner und BG3
-  zeigen nichts.
+  zeigen nichts. Die Pfeile der Reiterleiste wechseln zusätzlich den Reiter (`_step_tab`) —
+  Qt schob beim ersten Klick oft nur wenige Pixel, das wirkte tot.
+- **Vorschaubild von Nexus (seit 30.11.2026):** über den Reitern (`_PictureLabel`, Kastenbreite,
+  höchstens 16:9; Klick öffnet die Nexus-Seite). Die Adresse (`picture_url`) steht als
+  `nexusPicture` in der `meta.ini` — geschrieben von der Einzel- und Sammelabfrage
+  (`nexus.py`), über den nxm-Download (`DownloadTask.mod_picture` → `.meta`) und beim Installieren
+  aus der `.meta` in die `meta.ini` (`install.py`). Fehlt sie bei einer Mod mit
+  Nexus-ID, fragt `_update_details_picture()` (`_mainwindow/mod_picture.py`) je Sitzung einmal
+  über `NexusAPI.picture_info()` (Tag `mod_picture:`, Fehler ohne Meldung) nach.
+  `PictureLoader` (`core/nexus_picture.py`, QThread + urllib, nur https `*.nexusmods.com`,
+  auch nach Weiterleitungen, höchstens 8 MB, nur was `QImage` als Bild liest; bei unter 20
+  Rest-Abfragen pro Stunde wird nicht gefragt; Bildhöhe höchstens 280 px) legt das Bild einmal in
+  `AnvilBasePaths.nexus_pictures`
+  (`<Basis>/cache/nexus-bilder/<spiel>_<modid>_<kurzwert der adresse>.<endung>`); eine neue
+  Adresse gibt eine neue Datei. Nur im Aufbau mit Kästen (`_connect_mod_picture`).
 - **Keine Menüleiste:** Alle Aktionen sind `QAction`s am Fenster (`_window_action`,
   `self.addAction`) — so wirken die Kürzel ohne Menü. ☰ (`_main_menu`) enthält alles
   außer Hilfe, ? (`_help_menu`) die Hilfe. Beim laufenden Spiel sperrt `_lock_ui()` den
@@ -1313,7 +1327,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
