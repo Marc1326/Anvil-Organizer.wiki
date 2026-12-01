@@ -281,8 +281,8 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
 ## 6b. Charakter-Presets
 
 Ein Preset (z.B. ACU bei Cyberpunk) ist eine Einstellungsdatei, die ein
-Framework einliest — keine Mod im ueblichen Sinn. Anvil baut daraus trotzdem
-eine **gewoehnliche Mod** in `.mods/`, mit dem Zielpfad schon im Ordner:
+Framework einliest — keine Mod im üblichen Sinn. Anvil baut daraus trotzdem
+eine **gewöhnliche Mod** in `.mods/`, mit dem Zielpfad schon im Ordner:
 
 ```
 .mods/ACU-Preset - Grace (female)/
@@ -290,7 +290,7 @@ eine **gewoehnliche Mod** in `.mods/`, mit dem Zielpfad schon im Ordner:
     AppearanceChangeUnlocker/character-presets/female/Grace.preset
 ```
 
-Gruende: Der gewoehnliche Deploy bringt sie ohne Sonderweg an die richtige
+Gründe: Der gewöhnliche Deploy bringt sie ohne Sonderweg an die richtige
 Stelle, und ein Update des Frameworks wirft sie nicht weg — was passierte,
 schriebe man sie in dessen Ordner hinein.
 
@@ -298,30 +298,30 @@ schriebe man sie in dessen Ordner hinein.
   andere Mod. Ohne Eintrag in der modlist.txt werden sie nie ausgerollt
   (`ModDeployer.deploy()` liest die Liste).
 - **Nur die Anzeige** ist anders: sie werden aus der Mod-Liste herausgefiltert
-  und in einem eigenen Bereich darunter gezeigt (Gegenstueck zum
-  Frameworks-Bereich). Zustaendig ist `MainWindow._split_presets()`
+  und in einem eigenen Bereich darunter gezeigt (Gegenstück zum
+  Frameworks-Bereich). Zuständig ist `MainWindow._split_presets()`
   (`anvil/_mainwindow/presets.py`).
 - Die **Erkennung entscheidet der Inhalt**, nicht der Name und nicht der
   Trenner: `character_presets.is_preset_mod()` verlangt, dass alle Dateien der
   Mod die Preset-Endung tragen UND unter dem Zielpfad der Preset-Art liegen.
-  Eine Mod mit zusaetzlichem `.archive` greift ins Spiel ein und bleibt eine
-  gewoehnliche Mod.
+  Eine Mod mit zusätzlichem `.archive` greift ins Spiel ein und bleibt eine
+  gewöhnliche Mod.
 - Welche Preset-Arten ein Spiel kennt, sagt `plugin.get_preset_kinds()`. Leer
   heisst: der Bereich existiert dort gar nicht.
 - Die Erkennung liest die **zwischengespeicherte Dateiliste** aus
   `.modindex.json` (siehe 10.6). Ist der Index leer oder veraltet, erscheint
-  das Preset wieder in der Mod-Liste — ein bewusster, unschaedlicher Rueckfall.
+  das Preset wieder in der Mod-Liste — ein bewusster, unschädlicher Rückfall.
 - Von Anvil selbst angelegte Dateien (`meta.ini`, `codes.txt`,
-  `fomod_choices.json`) und Punktdateien zaehlen bei der Erkennung nicht mit.
-  Die Liste muss zu `deploy_rules.SKIP_FILES` passen; ein Test haelt beide
+  `fomod_choices.json`) und Punktdateien zählen bei der Erkennung nicht mit.
+  Die Liste muss zu `deploy_rules.SKIP_FILES` passen; ein Test hält beide
   Mengen gleich.
-- Beim Umsortieren haengt ein Preset an seinem vorherigen **sichtbaren
-  Vorgaenger** (`merge_hidden_order()`), nicht am Trenner. Zieht man
-  ausgerechnet die Mod ueber ihm woanders hin, wandert es mit. Fuers
+- Beim Umsortieren hängt ein Preset an seinem vorherigen **sichtbaren
+  Vorgänger** (`merge_hidden_order()`), nicht am Trenner. Zieht man
+  ausgerechnet die Mod über ihm woanders hin, wandert es mit. Fürs
   Ausrollen folgenlos — Presets kollidieren mit nichts.
-- Im Bereich gibt es nur **Ein/Aus, Ordner oeffnen und Loeschen**. Umbenennen,
-  Eigenschaften, Kategorien und das Verschieben in der Reihenfolge sind fuer
-  Presets nicht erreichbar. Bewusste Einschraenkung, kein Versehen.
+- Im Bereich gibt es nur **Ein/Aus, Ordner öffnen und Löschen**. Umbenennen,
+  Eigenschaften, Kategorien und das Verschieben in der Reihenfolge sind für
+  Presets nicht erreichbar. Bewusste Einschränkung, kein Versehen.
 
 ---
 
@@ -1230,21 +1230,21 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 2. **Getrennte Dateien** — modlist.txt (Reihenfolge, je Profil wie in der Referenz, `profile.cpp` `getModlistFileName()`) + active_mods.json (Aktiv-Status). Anders als die Referenz schreibt Anvil zusätzlich `.profiles/modlist.txt` als Reihenfolge von Default mit (ältere Versionen), und ein neues Profil beginnt nicht mit einer leeren `modlist.txt` (Referenz „Neu“: `touchFile`, `profile.cpp` Z. 98; dort hängt `refreshModStatus` nicht gelistete Mods an), sondern mit der Reihenfolge von Default und ohne eingeschaltete Mod (7d). „Kopieren“ (`createPtrFrom` → `copyFilesTo`) gibt es in Anvil nicht.
 3. **modlist.txt nicht invertiert** — Einfacher zu lesen. Deployer reversed intern.
 4. **Framework Direct-Install** — MO2 verwaltet keine Frameworks. Anvil kopiert sie ins Game-Dir.
-4b. **Eigene Bereiche statt einer Liste** — MO2 zeigt jede Mod in einer einzigen Liste und filtert hoechstens. Anvil zieht ganze Mod-Klassen (Frameworks, Charakter-Presets) in eigene Bereiche unter der Liste. Aus Default geteilte Mods stehen gedämpft in der Liste (6c).
+4b. **Eigene Bereiche statt einer Liste** — MO2 zeigt jede Mod in einer einzigen Liste und filtert höchstens. Anvil zieht ganze Mod-Klassen (Frameworks, Charakter-Presets) in eigene Bereiche unter der Liste. Aus Default geteilte Mods stehen gedämpft in der Liste (6c).
 5. **Persistent Deploy** — Symlinks bleiben nach Game-Ende bestehen (kein VFS das beendet wird).
 6. **Zwischengespeicherte Dateilisten** — MO2 liest den Mod-Baum bei jedem Refresh neu
    (`DirectoryRefresher::refresh()`). Anvil merkt sich die Dateiliste je Mod in
    `.modindex.json`, sonst dauert der Start bei mehreren hundert Mods zu lange.
-   Ob eine Mod neu eingelesen werden muss, entscheidet ein Abdruck ueber alle
-   Ordner der Mod (Pfad + Aenderungszeit, blake2b). Die Zeit des Wurzelordners
-   allein genuegt nicht — eine Datei, die in einem Unterordner umbenannt wird,
-   aendert sie nicht. Nicht erkannt wird ein an Ort und Stelle ueberschriebener
-   Dateiinhalt; die Dateiliste stimmt dann trotzdem, nur die Groessenangabe nicht.
-   Der Deployer prueft zusaetzlich vor jeder Mod (`ModIndex.refresh()`) und meldet
-   ueber `DeployResult.missing_sources`, wenn eine Mod nicht vollstaendig ins Spiel
+   Ob eine Mod neu eingelesen werden muss, entscheidet ein Abdruck über alle
+   Ordner der Mod (Pfad + Änderungszeit, blake2b). Die Zeit des Wurzelordners
+   allein genügt nicht — eine Datei, die in einem Unterordner umbenannt wird,
+   ändert sie nicht. Nicht erkannt wird ein an Ort und Stelle überschriebener
+   Dateiinhalt; die Dateiliste stimmt dann trotzdem, nur die Größenangabe nicht.
+   Der Deployer prüft zusätzlich vor jeder Mod (`ModIndex.refresh()`) und meldet
+   über `DeployResult.missing_sources`, wenn eine Mod nicht vollständig ins Spiel
    gelangt ist. Das blockiert den Spielstart bewusst **nicht**.
 7. **Zielpfade nach Schreibweise angeglichen** — kein Unterschied im Ansatz,
-   sondern derselbe Mechanismus an anderer Stelle. Die Referenz loest die
+   sondern derselbe Mechanismus an anderer Stelle. Die Referenz löst die
    Schreibweise in ihrem virtuellen Baum auf (`directoryentry.cpp`,
    `getSubDirectory`) und liest den Spielordner zuerst ein
    (`directoryrefresher.cpp`) — `CaseIndex` macht beides genauso, nur auf dem
