@@ -532,6 +532,37 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 
 ---
 
+## 6e. ReShade (`anvil/core/reshade_manager.py`, `reshade_shaders.py`, seit 01.12.2026)
+
+- **Setup statt DLL:** Der Assistent (`dialogs/reshade_wizard.py`) nimmt die `ReShade_Setup_….exe` von
+  reshade.me. Sie trägt ein ZIP mit `ReShade64.dll`/`ReShade32.dll`; `extract_setup_dll()` holt die
+  passende heraus (Bits aus dem PE-Kopf der Spiel-Exe, `exe_bits()`), die `.exe` wird nie ausgeführt.
+  Ziel wie bisher `API_DLL_MAP` neben der Spiel-Exe (Cyberpunk: `bin/x64/dxgi.dll`).
+- **`ReShade.ini`:** alle Zugriffe mit `optionxform = str` und ohne Interpolation (ReShades Schlüssel-
+  Schreibweise, Backslash-Pfade). `EffectSearchPaths`/`TextureSearchPaths` zeigen auf
+  `.\reshade-shaders\Shaders\**` bzw. `Textures\**`.
+- **Shader** (`reshade_shaders.py`, Reiter „Shader“ in `dialogs/_reshade_shader_page.py`): dieselbe
+  `EffectPackages.ini` wie der offizielle Installer (GitHub `crosire/reshade-shaders`, Zweig `list`;
+  Zwischenspeicher `<Basis>/cache/reshade-EffectPackages.ini` für ohne Netz). Ein Paket = GitHub-ZIP;
+  `Shaders/`/`Textures/` (irgendwo im Archiv) kommen an `InstallPath`/`TextureInstallPath`, nur unterhalb
+  von `reshade-shaders/`; `DenyEffectFiles` bleiben draußen. Zustand je Spiel in
+  `reshade-shaders/.anvil-shader-packages.json` (Commit aus dem ZIP-Kommentar, je Datei ein SHA-1, atomar
+  geschrieben). Entpackt wird erst in `reshade-shaders/.anvil-tmp-*`, bei Fehlern bleibt nichts liegen; Ziel nur
+  innerhalb des eigenen Paketordners (kein `..`, nicht die Zustandsdatei), Grenzen 100 MB Download / 1 GB entpackt.
+  Fremde Dateien (keinem Paket zugeordnet) werden vor dem Überschreiben als `*.anvil-user` gesichert und beim
+  Entfernen zurückgelegt; gelöscht wird nur, was kein anderes Paket mitbringt und noch den gemerkten SHA-1 hat.
+  Deinstallieren von ReShade räumt alles davon weg (`wipe`). Eine Arbeit je Spielordner (`busy()` über alle
+  offenen/geschlossenen Assistenten, Sperre je Ordner im Kern).
+- **Updates:** `check_updates()` holt den neuesten Commit des Zweigs über Gits `info/refs` (nicht unter dem
+  API-Limit) und liefert `(neuer, ohne_antwort)` — ohne Antwort heißt nie „aktuell“. Im Assistenten per Knopf; beim Start höchstens einmal am Tag
+  (`_check_shader_updates_daily` in `_mainwindow/tools.py`, QSettings `reshade/<Instanz>/last_shader_check`,
+  erst nach einer Antwort gesetzt), Neues meldet die Glocke.
+- **`ReShade.ini` früherer Fassungen** (Schlüssel klein) gleicht `_ini_angleichen()` beim Lesen an; eigene
+  Suchpfade bleiben, unserer wird nur angehängt. `PresetPath` wird als Windows-Pfad gelesen (`PureWindowsPath`).
+  Ist `dxgi.dll` ein Link einer Mod, wird er erst entfernt, nicht durchschrieben.
+- **Proton:** Spiele über `steam -applaunch` bekommen keine Umgebung von Anvil → der Assistent zeigt
+  `WINEDLLOVERRIDES="<dll>=n,b" %command%` zum Kopieren in Steams Startoptionen.
+
 ## 7. modlist.txt
 
 ### Format (v2)
