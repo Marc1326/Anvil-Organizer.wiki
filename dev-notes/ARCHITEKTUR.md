@@ -1064,6 +1064,13 @@ Log (CollapsibleSectionBar) · Statusleiste
     schon ein Abruf (`_ABRUFE`), hängt sich die neue Seite an; eine abgehängte Seite fragt nicht.
   Die Pfeile der Reiterleiste wechseln zusätzlich den Reiter (`_step_tab`) —
   Qt schob beim ersten Klick oft nur wenige Pixel, das wirkte tot.
+- **Framework-Update (seit 01.12.2026):** `install_framework` schreibt nur in den Spielordner.
+  Liegt dasselbe Framework auch in `.mods/` (`managed_framework_mods()`), zieht
+  `_after_framework_install()` → `_sync_framework_mod_folders()` (`_mainwindow/frameworks.py`) den
+  Mod-Ordner nach: neue Dateien hinein (alte erst lösen — Hardlinks in die Overlay-Stufe), in den
+  Musterordnern des Frameworks (`pattern` mit `/`) fliegt raus, was die neue Version nicht mehr hat,
+  `meta.ini` bekommt die Version. Sonst legt OverlayFS die alte Version aus `.mods/` über den
+  Spielordner (der Symlink-Weg hatte dafür nur den Reverse-Sync je Datei). Danach Toast + Protokoll.
 - **Vorschaubild von Nexus (seit 30.11.2026):** über den Reitern (`_PictureLabel`, Kastenbreite,
   höchstens 16:9; Klick öffnet die Nexus-Seite). Die Adresse (`picture_url`) steht als
   `nexusPicture` in der `meta.ini` — geschrieben von der Einzel- und Sammelabfrage
