@@ -560,6 +560,12 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 - **`ReShade.ini` früherer Fassungen** (Schlüssel klein) gleicht `_ini_angleichen()` beim Lesen an; eigene
   Suchpfade bleiben, unserer wird nur angehängt. `PresetPath` wird als Windows-Pfad gelesen (`PureWindowsPath`).
   Ist `dxgi.dll` ein Link einer Mod, wird er erst entfernt, nicht durchschrieben.
+- **Shader-Reiter:** Knöpfe „Alle“/„Keine“ (Pflichtpakete bleiben). Werden beim Installieren Pakete abgewählt,
+  fragt Anvil vorher nach. Beschreibung je Paket als zweite Zeile (Delegate `_ZweiZeilen`), übersetzt in der
+  Locale-Sektion `reshade_packages`, Schlüssel = `package_key(PackageName)` (klein, alles außer a–z/0–9 → `_`).
+  Pakete, die neu in der Liste auftauchen, zeigen den englischen Text aus der Liste.
+- **Viele Shader, schneller Start:** `[GENERAL] SkipLoadingDisabledEffects=1` (ReShade lädt nur eingeschaltete
+  Effekte); nur gesetzt, wenn der Schlüssel fehlt.
 - **Proton:** Spiele über `steam -applaunch` bekommen keine Umgebung von Anvil → der Assistent zeigt
   `WINEDLLOVERRIDES="<dll>=n,b" %command%` zum Kopieren in Steams Startoptionen.
 
