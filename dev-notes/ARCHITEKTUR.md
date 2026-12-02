@@ -1,6 +1,6 @@
 # Anvil Organizer — Architektur-Dokumentation
 
-**Letzte Aktualisierung:** 2026-11-29
+**Letzte Aktualisierung:** 2026-12-02
 **Zweck:** Diese Datei beschreibt wie Anvil aufgebaut ist. Sie ist die verbindliche Referenz für alle Entwickler (CC, Claude, Agents). Bevor Code geändert wird, muss diese Datei gelesen werden.
 
 ---
@@ -1335,6 +1335,32 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
    zeigt es nicht). Texte in `whats_new.*`. **Bei jedem Release den Text neu schreiben UND
    `NOTES_ID` ändern** — mit alter Kennung geht das Fenster nicht auf (lieber keins als ein altes).
    Knopf „Changelog öffnen“ führt zum CHANGELOG auf GitHub.
+14. **Neue Mod landet bei der Auswahl** (seit 02.12.2026) — Die Referenz nimmt nur die Zeile unter dem
+   Rechtsklick (`modlistviewactions.cpp`, `findInstallPriority`): die neue Mod kommt über die Mod, bei
+   einem Trenner ans Ende seines Blocks; Menü, Knopf und Download-Reiter installieren ans Ende.
+   Anvil nimmt bei „Mod installieren …“ (Menü, Knopf, Rechtsklick) und im Download-Reiter die
+   **Auswahl** in der Mod-Liste (`ModListView.install_row_for_selection`): ausgewählte Mod → direkt
+   darunter; Trenner → erste Mod darin, zugeklappt ans Ende (wie beim Hineinziehen, `tree.py`).
+   Ohne Auswahl oder bei Sortierung nach einer anderen Spalte als Priorität: Auffang-Trenner wie bisher.
+   Die Stelle wird vor dem Framework-Vorfilter als **Ordnername** gemerkt (`_install_anchor` /
+   `_row_for_anchor` in `anvil/_mainwindow/install.py`), weil ein mitinstalliertes Framework die
+   Liste neu lädt und Zeilennummern und Auswahl dabei verloren gehen. Das gilt auch fürs Ablegen
+   an einer Stelle und innerhalb von `_install_archives` (dort lädt z. B. das Ablegen von Presets
+   neu). „Ganz unten“ heißt „hinter der letzten eigenen Zeile“: ein unterwegs angehängter
+   Preset-Trenner bleibt hinter der neuen Mod. Fremde Zeilen (von Hand ins Spiel kopiert, stehen
+   unten und nicht in der modlist) zählen dafür nicht. Eine ersetzte Mod behält ihren Platz.
+15. **Nexus-Dateinamen mit Leerzeichen** (`anvil/core/nexus_filename_parser.py`) — Neben
+   `Name-ID-1-2-3-Zeitstempel.zip` kommen Downloads als
+   `Name ID Version JJJJ-MM-TTThh-mmZ Kennung.zip`. `parse_spaced_nexus_name` liest Name, ID und
+   Version in drei Regeln, in dieser Reihenfolge: (1) Version aus einem Teil, beginnt mit Ziffer
+   oder `v`; (2) ein Wort (`beta`, `r3`), nur wenn der Name nicht auf eine Zahl mit mindestens
+   2 Stellen endet; (3) mehrteilig (`1.0 beta`) oder ganz ohne. `spaced_nexus_mod_name` liefert für
+   `suggest_name` den Namen ohne Datum. Grenze: Steckt in einer mehrteiligen Version noch eine Zahl
+   mit mindestens 2 Stellen (`AK 203 204 1978 2.0 beta …`, `AudioXL 33442 12 beta …`,
+   `Mod for 2077 2.12 12345 1.0 beta …`), ist nicht eindeutig, wo Name, ID und Version liegen –
+   dann keine ID. Grundsätzlich mehrdeutig bleiben Fälle wie `Mod 2077 1234 <Zeit>`. Trägt ein Name die ISO-Zeit, passt aber nicht, gibt
+   `extract_nexus_mod_id` **None** zurück: vorher las der Rückfall die ID aus dem Datum („11“), der
+   Name passte nicht zur vorhandenen Mod und es entstand eine zweite Mod statt der Frage „Ersetzen?“.
 
 ---
 
