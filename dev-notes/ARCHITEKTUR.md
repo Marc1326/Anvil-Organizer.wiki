@@ -529,6 +529,15 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 - „Trenner aufräumen“ (`_tidy_kandidaten`) lässt die Mods anderer Profile in Ruhe.
 - Der Schalter fehlt in den Einstellungen einer BG3-Instanz.
 - BG3: aus (`_separation_on()` prüft `_bg3_installer`).
+- **Default ist die Sammlung, kein Spielprofil** (seit 02.12.2026, `_default_is_collection` /
+  `_default_launch_blocked` in `anvil/_mainwindow/game_start.py`): Bei getrennten Profilen startet
+  Anvil mit Default weder Spiel noch Werkzeug, sondern meldet es (nur OK). Geprüft wird zweimal:
+  ganz vorn im Start-Knopf (`set_launch_guard`, `_game_panel/launch.py` — vor GRB-Forge und
+  **REDmod**, die den Vorab-Deploy sonst umgehen) und in `_predeploy_for_launch` (Werkzeuge,
+  Proton-Werkzeuge; Rückgabe `None` = Grund gemeldet). Mit „Mods dauerhaft im Spielordner lassen“
+  wird Default beim Profilwechsel, nach Mod-Änderungen, beim Einschalten des Modus und beim
+  Schließen nur aufgeräumt, nie ausgerollt — sonst lüde ein Start über Steam die ganze Sammlung.
+  Ohne Trennung ist Default ein normales Profil. Lädt Anvil dieselbe Instanz neu (z. B. nach OK in den Einstellungen), bleibt „Mods dauerhaft im Spielordner lassen“ an (`_teardown_current_instance(next_instance=…)`), und `switch_instance` rollt danach wieder aus.
 
 ---
 
@@ -1361,7 +1370,30 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
    dann keine ID. Grundsätzlich mehrdeutig bleiben Fälle wie `Mod 2077 1234 <Zeit>`. Trägt ein Name die ISO-Zeit, passt aber nicht, gibt
    `extract_nexus_mod_id` **None** zurück: vorher las der Rückfall die ID aus dem Datum („11“), der
    Name passte nicht zur vorhandenen Mod und es entstand eine zweite Mod statt der Frage „Ersetzen?“.
-
+16. **Update-Anzeige auch ohne eigene Version** (seit 02.12.2026) — Die Referenz markiert eine Mod
+   über den Versionsvergleich und über den Nexus-Dateistatus 4/6 (`modinforegular.cpp`,
+   `updateAvailable()`); die Änderungszeit von Nexus legt sie als `nexusLastModified` (ISO-Datum) ab
+   und nutzt sie nur zum Drosseln der Abfragen. Anvil speichert `updated_timestamp` bei jeder
+   Nexus-Abfrage als eigenen Schlüssel `nexusUpdated` (Unix-Sekunden, `_nexus_updated` in
+   `_mainwindow/nexus.py`) und zeigt in der Spalte Version Symbol, Warnfarbe und Tooltip
+   (`update_info` in `models/_mod_list_model/rows.py`):
+   - mit eigener Version, wenn `newestVersion` neuer ist (`_version_newer`: Abschnitte an `-`, `_`, `+`,
+     Leerzeichen und Zahl→Buchstabe; Nullen am Ende eines Abschnitts zählen nicht, `1` = `1.0`,
+     `2.1.1-0.16` = `2.1.1.0-0.16`; Vorabversionen wie `1.2-beta` liegen vor `1.2`), nicht bei `ignoredVersion`;
+   - ohne eigene Version, wenn Nexus nach `installDate` (+60 s) geändert wurde. Der Platzhalter
+     `d<Jahr>.<Monat>.<Tag>.0` älterer meta.ini zählt als „keine Version“; fehlt `installDate`,
+     gilt als Installationszeit das Spätere aus Ende dieses Tages und Hochladezeit der Datei
+     (`extract_upload_time` aus `installationFile`), mit einem Tag Luft statt 60 s, weil nur
+     geschätzt.
+   Ohne Installationsdatum oder Nexus-ID keine Anzeige. Ein zugeklappter Trenner zeigt das Symbol
+   (Einstellung „Symbol Version“) nur, wenn eine Mod darunter ein Update hat. Den Dateistatus wertet
+   Anvil nicht aus. „Alle ersetzen“ übernimmt `version`, `newestVersion`, `ignoredVersion`,
+   `nexusUpdated`, `installDate` und `installationFile` nicht von der alten Fassung
+   (`_NUR_ALTE_FASSUNG`). Ohne `.meta` schreibt Anvil **keine** Version aus dem Dateinamen: das wäre
+   die Dateiversion, `newestVersion` ist aber die Version der Mod-Seite – Zusatzdateien hätten
+   sonst einen dauerhaften Fehlalarm. Dann greift der Datums-Hinweis.
+   Abgefragt wird weiter nur nach dem Installieren (danach wird die Liste einmal neu geladen) oder per
+   „Nexus-Infos abrufen“ – es gibt keine Abfrage im Hintergrund.
 ---
 
 ## 11. MO2-Referenz
