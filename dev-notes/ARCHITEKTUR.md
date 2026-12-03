@@ -1,6 +1,6 @@
 # Anvil Organizer — Architektur-Dokumentation
 
-**Letzte Aktualisierung:** 2026-12-02
+**Letzte Aktualisierung:** 2026-12-03
 **Zweck:** Diese Datei beschreibt wie Anvil aufgebaut ist. Sie ist die verbindliche Referenz für alle Entwickler (CC, Claude, Agents). Bevor Code geändert wird, muss diese Datei gelesen werden.
 
 ---
@@ -634,6 +634,8 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 - Dateiname `backup_JJJJ_MM_TT_hh_mm_ss.zip`; nach jedem Anlegen werden die ältesten gelöscht, bis höchstens 10 übrig sind
 - Dateizeiten vor 1980 (kann ZIP nicht) brechen das Anlegen nicht ab (`strict_timestamps=False`)
 - Die Sicherung vor der Umstellung auf eine Reihenfolge pro Profil (7d) löscht keine älteren
+- Alte Fassungen ersetzter Mods (Abschnitt 10.16) liegen als ganze Ordner in `Mod-Updates/` darunter;
+  sie zählen nicht zu den 10 Sicherungen und werden nie von selbst gelöscht
 
 ### Inhalt der ZIP
 | Eintrag in der ZIP | Quelle |
@@ -1370,30 +1372,115 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
    dann keine ID. Grundsätzlich mehrdeutig bleiben Fälle wie `Mod 2077 1234 <Zeit>`. Trägt ein Name die ISO-Zeit, passt aber nicht, gibt
    `extract_nexus_mod_id` **None** zurück: vorher las der Rückfall die ID aus dem Datum („11“), der
    Name passte nicht zur vorhandenen Mod und es entstand eine zweite Mod statt der Frage „Ersetzen?“.
-16. **Update-Anzeige auch ohne eigene Version** (seit 02.12.2026) — Die Referenz markiert eine Mod
-   über den Versionsvergleich und über den Nexus-Dateistatus 4/6 (`modinforegular.cpp`,
-   `updateAvailable()`); die Änderungszeit von Nexus legt sie als `nexusLastModified` (ISO-Datum) ab
-   und nutzt sie nur zum Drosseln der Abfragen. Anvil speichert `updated_timestamp` bei jeder
-   Nexus-Abfrage als eigenen Schlüssel `nexusUpdated` (Unix-Sekunden, `_nexus_updated` in
-   `_mainwindow/nexus.py`) und zeigt in der Spalte Version Symbol, Warnfarbe und Tooltip
-   (`update_info` in `models/_mod_list_model/rows.py`):
-   - mit eigener Version, wenn `newestVersion` neuer ist (`_version_newer`: Abschnitte an `-`, `_`, `+`,
-     Leerzeichen und Zahl→Buchstabe; Nullen am Ende eines Abschnitts zählen nicht, `1` = `1.0`,
-     `2.1.1-0.16` = `2.1.1.0-0.16`; Vorabversionen wie `1.2-beta` liegen vor `1.2`), nicht bei `ignoredVersion`;
-   - ohne eigene Version, wenn Nexus nach `installDate` (+60 s) geändert wurde. Der Platzhalter
-     `d<Jahr>.<Monat>.<Tag>.0` älterer meta.ini zählt als „keine Version“; fehlt `installDate`,
-     gilt als Installationszeit das Spätere aus Ende dieses Tages und Hochladezeit der Datei
-     (`extract_upload_time` aus `installationFile`), mit einem Tag Luft statt 60 s, weil nur
-     geschätzt.
-   Ohne Installationsdatum oder Nexus-ID keine Anzeige. Ein zugeklappter Trenner zeigt das Symbol
-   (Einstellung „Symbol Version“) nur, wenn eine Mod darunter ein Update hat. Den Dateistatus wertet
-   Anvil nicht aus. „Alle ersetzen“ übernimmt `version`, `newestVersion`, `ignoredVersion`,
-   `nexusUpdated`, `installDate` und `installationFile` nicht von der alten Fassung
-   (`_NUR_ALTE_FASSUNG`). Ohne `.meta` schreibt Anvil **keine** Version aus dem Dateinamen: das wäre
-   die Dateiversion, `newestVersion` ist aber die Version der Mod-Seite – Zusatzdateien hätten
-   sonst einen dauerhaften Fehlalarm. Dann greift der Datums-Hinweis.
-   Abgefragt wird weiter nur nach dem Installieren (danach wird die Liste einmal neu geladen) oder per
-   „Nexus-Infos abrufen“ – es gibt keine Abfrage im Hintergrund.
+16. **Mod-Updates** (`anvil/core/nexus_updates.py`, `anvil/_mainwindow/updates.py`, seit 03.12.2026;
+   Referenz: `mainwindow.cpp` `nxmUpdatesAvailable`/`nxmModInfoAvailable`, `modinforegular.cpp`
+   `updateAvailable`, `installationmanager.cpp` `testOverwrite`) —
+   Gezählt wird die **installierte Datei**: Nexus führt eine Kette alte Datei → neue Datei
+   (`file_updates`); deren letztes **noch angebotenes** Glied (nicht OLD_VERSION/ARCHIVED/REMOVED,
+   nicht versteckt) ist das Update genau dieser Datei. Ohne Nachfolger in der Kette gilt eine
+   **später hochgeladene Datei mit demselben Titel und derselben Art** als Update
+   (`newer_same_title`; nicht bei OPTIONAL/MISCELLANEOUS; ein Patch der Art UPDATE ersetzt keine Hauptdatei; eine als alt markierte eigene Datei bekommt so keinen Nachfolger, es bleibt beim Hinweis „als alt markiert“) – Autoren verknüpfen neue Hauptdateien oft nicht.
+   **Abweichung:** Die Referenz nimmt ohne Nachfolger (Haupt-/Update-Datei) und bei unbekannter Datei
+   die **Version der Mod-Seite**. Anvil nicht: bei Varianten (Lite/Full, Kopf/Körper) und Optionen
+   gäbe das Fehlalarme. Eine neue Datei mit **anderem** Titel und ohne Kettenverweis bleibt deshalb
+   unbemerkt, solange der Autor die alte nicht als alt markiert.
+   - **Prüfung** im Hintergrund (`_UpdateWorker`, QThread, blockierende urllib-Abfragen; geschrieben
+     wird nur im Haupt-Thread): einmal `updated.json?period=1m` für das Spiel, `md5_search` für nie
+     geprüfte Mods ohne Nexus-Nummer, deren Archiv noch im Download-Ordner liegt, dann `files.json`
+     nur für Mods, die nie geprüft wurden, sich seit der letzten Prüfung geändert haben oder älter als
+     28 Tage geprüft sind. Unter 20 Restabfragen (Stunde oder Tag) hält sie an.
+   - **Wann** (Abweichung: die Referenz prüft nur von Hand und nach einer Installation, nie von
+     selbst): einmal am Tag beim Laden der Instanz (`Updates/last_check/<Instanz>` in den
+     Einstellungen; nur gesetzt, wenn die Prüfung nicht abbrach), nach jeder Installation für die neuen
+     Ordner (Einstellung „nach Installation prüfen“) und über „Nach Mod-Updates suchen“
+     (☰, Menüleiste, Rechtsklick → Nexus-Infos). Jeder installierte Ordner wird sofort beim
+     Installieren als „berührt“ gemerkt (`_updates_mark_touched`, unabhängig von der Einstellung):
+     das Ergebnis einer laufenden Prüfung für ihn wird verworfen und – bei eingeschalteter
+     Einstellung – danach eigens geprüft. Instanzwechsel hält eine laufende Prüfung an, Beenden
+     wartet höchstens 25 s. Läuft gerade eine Installation (`_install_depth`), wartet jede
+     Prüfung, bis sie fertig ist (`_updates_deferred` → `_updates_resume`) – sonst läse sie die
+     Einträge von vor dem Ersetzen. **Kein Erzwingen** (Abweichung, Referenz: „Force-check“ für ausgewählte
+     Mods): auch von Hand gilt Sammelabfrage + 28-Tage-Regel, wegen des Abfragelimits.
+   - **Installierte Datei finden:** `fileid` (aus der Download-`.meta`, sonst aus einer früheren
+     Prüfung) → `installationFile` = `file_name` auf Nexus (auch mit `_1`/` (1)`) → versteckt
+     archivierte Datei über `old_file_name`/`old_file_id` der Kette → erst dann Dateititel = Ordnername
+     (`find_by_title`), nur wenn eindeutig. Die Version allein reicht **nicht** (Varianten wie Kopf/Körper tragen oft dieselbe).
+   - **meta.ini** (`UpdateResult.meta()`): `fileid`, `newestFileId`, `newestFileName`, `newestVersion`,
+     `fileCategory`, `nexusUpdated`, `lastUpdateCheck`, bei Bedarf `modid`. `version` wird nur
+     geschrieben, wenn keine echte da ist (leer oder Platzhalter `d<Jahr>.<Monat>.<Tag>.0`) oder die
+     Mod frisch geladen wurde (`fileid` aus der `.meta`, noch nie geprüft) – die `.meta` trägt die
+     Version der Mod-Seite, die Prüfung die der Datei. `nexusFileStatus` (immer 1) wertet Anvil
+     nicht aus, dafür `fileCategory`. „Nexus-Infos abrufen“ schreibt `newestVersion` nicht mehr.
+   - **Anzeige** (`update_info` in `models/_mod_list_model/rows.py`, nur nach einer Prüfung,
+     `lastUpdateCheck`): Datei bekannt → anderes `newestFileId` = Update, außer die eingetragene
+     Version ist schon so neu (der Archivname kann von einer älteren Installation stammen, z. B.
+     Frameworks); gleiche Datei, aber zurückgezogen → Hinweis „als alt markiert“ mit der Version der
+     aktuellen Hauptdatei. **Abweichung:** auch ARCHIVED zählt als zurückgezogen (Referenz: nur 4/6) –
+     der Autor bietet die Datei nicht mehr an. **Abweichung:** ist die eingetragene Version schon so
+     neu wie die gemeldete, schweigen beide Hinweise (Update und „als alt markiert“); die Referenz
+     meldet 4/6 immer (`modinforegular.cpp` `updateAvailable`). Grund: Der Archivname kann von einer
+     älteren Installation stammen (Frameworks, von Hand nachgezogene Dateien) – die Mod ist dann aktuell. Datei unbekannt → wie bisher Versionsvergleich mit der
+     neuesten Hauptdatei (`_version_newer`: Abschnitte an `-`, `_`, `+`, Leerzeichen und
+     Zahl→Buchstabe; Nullen am Ende eines Abschnitts zählen nicht; `1.2-beta` liegt vor `1.2`), ohne
+     eigene Version das Nexus-Datum nach `installDate` (+60 s; beim Platzhalter einen Tag Luft).
+     `ignoredVersion` unterdrückt den Hinweis („Version X überspringen“ / „… wieder melden“).
+     Filter „Update verfügbar“ (`PROP_HAS_UPDATE`), Glocke mit Anzahl (nur im Profil sichtbare Mods).
+     Ein zugeklappter Trenner zeigt das Symbol, wenn eine Mod darunter ein Update hat
+     (`_any_child_has_update`).
+   - **Update holen** (Rechtsklick): neue Datei bekannt → Download wie ein nxm-Link (Premium);
+     verweigert Nexus den Link (403, kein Premium), öffnet sich die Dateiseite. Datei unbekannt oder
+     nur „als alt markiert“ → Dateiseite, und Anvil merkt sich Mod-Nummer **und Ordner**
+     (`_update_mod_requests`: Mod-Nummer → {Ordner: Zeit}, mehrere Varianten je Seite möglich,
+     verfällt nach 24 h).
+   - **Ersetzen** (`_update_target_for`, in `_install_archives` nach Preset-/Framework-Weiche, vor
+     FOMOD): ohne Rückfrage, wenn das Archiv der angeforderte Download ist; mit Rückfrage, wenn es
+     genau die gemeldete neue Datei ist (`fileID` oder `newestFileName`) oder die gemerkte Mod-Nummer
+     trägt (`.meta`, Dateiname, sonst `md5_search` in einem eigenen Thread hinter einem modalen
+     Wartefenster). Nur die Mod-Nummer bekannt → Rückfrage mit Vorbelegung **Nein** (könnte eine
+     Option sein); mehrere passende oder angefragte Ordner → Auswahl, welcher ersetzt wird, oder „als
+     neue Mod“. Ohne Auftrag schlägt Anvil nur im Profil **sichtbare** Mods vor (Abschnitt 6d).
+     „Neu installieren“ läuft nicht durch diese Erkennung. Ein Auftrag wird erst nach gelungener
+     Installation ausgetragen (`_update_request_done`) – Abbruch im FOMOD oder gescheiterte Sicherung
+     lassen ihn stehen. Das Wartefenster der `md5_search` lässt sich nicht wegklicken. Der **Ordnername bleibt**, deshalb bleiben modlist.txt
+     jedes Profils, active_mods.json, geteilte Mods, Profil-Zuordnung und Gruppen gültig. Die alte
+     Fassung wandert vorher nach `.backups/Mod-Updates/<Ordner> (<Version>)` (Abweichung: die
+     Referenz sichert nur auf Wunsch, als `<Mod>_backup` im Mod-Ordner) – im Haupt-Thread, auf
+     demselben Laufwerk ein Umbenennen, sonst erst ganz kopieren, dann löschen (`_verschieben`;
+     bleibt vom Original ein Rest, wird nicht darüber installiert und der Pfad der Sicherung genannt);
+     scheitert die Installation, kommt sie zurück (bleibt dabei nur in der Sicherung ein Rest, ist
+     das kein Fehler). FOMOD-Auswahl der alten Fassung wird vorgeschlagen, Kategorie, Notizen usw.
+     bleiben. **Abweichung:** die Referenz übernimmt die alte meta.ini ganz; Anvil lässt
+     `_NUR_ALTE_FASSUNG` weg: `version`, `newestVersion`, `ignoredVersion` (ein Update setzt
+     „überspringen“ zurück), `nexusUpdated`, `installDate`, `installationFile`, `fileid`,
+     `newestFileId`, `newestFileName`, `fileCategory`, `lastUpdateCheck`, `merged`. Dieselbe Liste gilt für
+     „Alle ersetzen“. Erst nach gelungener Installation
+     (`_update_after_success`) gilt die `.meta` des alten Archivs als nicht installiert, und die neue
+     Fassung bekommt `installationFile` sowie die gefundene `modid`/`fileid` (auch aus `md5_search`).
+     Fertig geladen während das Spiel läuft → keine automatische Installation, der Auftrag bleibt für
+     den Download-Reiter; das verzögerte Einspielen prüft vorher, ob der Auftrag noch besteht.
+   - **Zusammenführen** (Überschreiben-Dialog, `install_from_extracted`): mischt wie die Referenz die
+     Dateien in den vorhandenen Ordner (neue gewinnen). Die meta.ini der Mod bleibt, eine meta.ini im
+     Archiv wird nicht übernommen (Abweichung: die Referenz kopiert sie mit). Geleert wird
+     `_NACH_ZUSAMMENFUEHREN` (`newestFileId`, `newestFileName`, `fileCategory`, `lastUpdateCheck`,
+     `nexusUpdated`) – die Mod wird neu geprüft – und `merged=true` gesetzt.
+     **Abweichung:** Kommt das Archiv von **derselben** Mod-Seite und kannte die Mod ihre Datei (`fileid`
+     und/oder `installationFile`), bleiben diese samt `version`/`newestVersion`; `fileid` und Version des
+     Archivs werden nicht übernommen (sonst hielte die Anzeige die Mod für aktuell). Die
+     Referenz übernimmt die Angaben des eingemischten Archivs. Grund: eingemischt wird oft nur eine
+     Option – mit deren Datei kämen Updates der Hauptdatei nie mehr. Mischt jemand eine neuere Fassung
+     derselben Datei ein, statt zu ersetzen, meldet Anvil das Update weiter (sichtbar, „Version
+     überspringen“ stellt es ab). Ausnahme: ist die `fileid` des Archivs genau die gemeldete neue Datei
+     (`newestFileId`) oder ein offener Datei-Auftrag **für diese Mod** (`_update_requests`; Seiten-Aufträge
+     zählen nicht, sie verfallen nach 24 h), gilt die Mod danach als aktuell – Datei und Version
+     kommen aus der `.meta`, der Auftrag wird ausgetragen. Von einer **anderen** Seite (z. B. Übersetzung) gilt wie in der
+     Referenz das neue Archiv ganz (`modid`, `fileid` aus dessen `.meta`, sonst leer), auch dessen `version`
+     (in `doInstall` ist `merge` immer `false`, die Bedingung „nicht kleiner“ greift dort nie).
+     Eine Mod mit `merged=true` ersetzt Anvil auf keinem Weg ohne Rückfrage („Update holen“, gemeldete
+     neue Datei, Auswahl): Vorbelegung **Nein**, mit dem
+     Hinweis, dass die eingemischten Dateien mit in die Sicherung kommen (`_update_ask_merged`). Nach
+     einem Ersetzen fällt `merged` weg (steht in `_NUR_ALTE_FASSUNG`).
+   Ohne `.meta` (oder mit einer `.meta` ohne `modID`, wie Anvil sie beim Ausblenden selbst anlegt)
+   schreibt Anvil beim Installieren weiter **keine** Version aus dem Dateinamen, aber immer `installationFile` (Archivname) – damit findet die nächste Prüfung die Mod per `md5_search`.
 ---
 
 ## 11. MO2-Referenz
@@ -1440,7 +1527,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
