@@ -1021,7 +1021,8 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
   (`_build_classic_layout`/`_build_layout`, `_build_classic_menu_bar`/`_build_menu_bar`,
   `create_toolbar(classic=…)`, `GamePanel(classic=…)`), Größen (`_layout_splitters()`,
   `_apply_splitter_locks()`, Speichern/Wiederherstellen), Spielsperre (`_lock_ui`:
-  `_splitter` + Menüleiste bzw. `_v_splitter` + Fenster-Aktionen), Alt-Taste
+  `_splitter` + Menüleiste bzw. `_v_splitter` + Fenster-Aktionen; die Glasschicht
+  über der Mod-Liste ist in beiden Aufbauten dieselbe, siehe unten), Alt-Taste
   (`eventFilter`), Glocken-Symbol (`_update_title_theme_btn`), Mod-Details
   (`_connect_details_panel` nur bei Kästen). `ProfileBar` und `ProfileCards` haben
   dieselben Signale und Namen — `self._profile_bar` ist je nach Aufbau das eine oder das andere.
@@ -1136,6 +1137,19 @@ Log (CollapsibleSectionBar) · Statusleiste
   `self.addAction`) — so wirken die Kürzel ohne Menü. ☰ (`_main_menu`) enthält alles
   außer Hilfe, ? (`_help_menu`) die Hilfe. Beim laufenden Spiel sperrt `_lock_ui()` den
   `_v_splitter`, die Werkzeugleiste **und** die Fenster-Aktionen (`_locked_actions`).
+- **Glasschicht der Spielsperre** (`anvil/widgets/glass_lock.py`, `_build_lock_overlay` in
+  `layout.py`, beide Aufbauten): `GlassLock` liegt über `_mod_list_view`, Eltern ist aber
+  `central` – eine ausgeschaltete Liste reicht keinen Klick an ihre Kinder weiter, der
+  Rechtsklick zum Entsperren käme sonst nie an. Die Lage folgt der Liste über einen
+  eventFilter (Move/Resize) und `resizeEvent`; `sync()` setzt die Lage sofort und nimmt das
+  Bild gebündelt (150-ms-Timer) und nur bei neuer Größe neu auf – verglichen in logischen
+  Pixeln (`_captured_size`), `grab()` liefert bei Skalierung Geräte-Pixel
+  (`_center_lock_overlay` heißt nur noch so). Das Bild der Liste wird per `grab()` aufgenommen
+  und mit `soften()` (klein- und wieder großrechnen) weichgezeichnet, nicht bei jedem Zeichnen.
+  `_lock_ui` zeigt das Glas erst nach dem Ausschalten der Splitter – jede Aufnahme zeigt
+  dieselbe ausgeschaltete Liste. Schleier aus `veil_color()`: auf dunklem Design `panel`, auf
+  hellem `bg` mit 10 % `txt` (dunkler), im Cyberpunk-Design (`square`) 12 % `accent` dazu.
+  Rechtsklick → `unlock_requested` → `_on_unlock_clicked` (wie vorher der Knopf).
 - **Größen:** `layout/main_splitter`, `layout/v_splitter`, `layout/top_splitter`
   (`_layout_splitters()` in `view_state.py`). `_apply_splitter_locks()` läuft **nach**
   `restoreState`: Griffe 6 px (`LAYOUT_GAP`), nichts klappt weg, beim Vergrößern wächst
@@ -1240,7 +1254,8 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   läuft durch `theme_corners(qss)`. Benutzt in: Mod-Liste (Schalter, Trennerbalken,
   Konflikt-Badge, Kategorie-Pill), Profilleiste, Cover-Knopf, Kategorie-Chips im
   Mod-Detail, Log-Bereich, Toast, Programme-Dialog, Instanz-Chip (Werkzeugleiste),
-  Instanz-Manager (Auswahl, Chips, Farbfelder), Spielkacheln im Assistenten.
+  Instanz-Manager (Auswahl, Chips, Farbfelder), Spielkacheln im Assistenten, Glasschicht
+  der Spielsperre.
   Der Log-Bereich setzt sein QSS nur beim Anlegen – nach einem Live-Wechsel
   behalten vorhandene Einträge ihre Form bis zum Neustart.
   Kanten-Farbe `line` im Cyberpunk: aus der Hauptfarbe gemischt, bis der Kontrast
@@ -1481,6 +1496,13 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
      einem Ersetzen fällt `merged` weg (steht in `_NUR_ALTE_FASSUNG`).
    Ohne `.meta` (oder mit einer `.meta` ohne `modID`, wie Anvil sie beim Ausblenden selbst anlegt)
    schreibt Anvil beim Installieren weiter **keine** Version aus dem Dateinamen, aber immer `installationFile` (Archivname) – damit findet die nächste Prüfung die Mod per `md5_search`.
+17. **Spielsperre als Glasschicht** (seit 03.12.2026) — Die Referenz (`uilocker.cpp`,
+    `createOverlay`) legt eine Schicht über die ganze Oberfläche mit einem Kasten und den
+    Knöpfen Unlock / Exit Now / Cancel. Anvil sperrt dieselben Teile wie vorher, zeigt aber
+    nur über der Mod-Liste ein weichgezeichnetes Glas mit Schloss und kleinem Hinweis; es gibt
+    keinen Knopf, entsperrt wird per **Rechtsklick** aufs Glas. Grund: eine ruhige Fläche wie
+    beim Framework-Schloss statt eines Fensters (Entscheidung 03.12., `PLAN-sperre-glas.md`).
+    Folge: Entsperren per Tastatur gibt es nicht mehr.
 ---
 
 ## 11. MO2-Referenz
