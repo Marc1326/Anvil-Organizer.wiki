@@ -551,8 +551,11 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   (`profile_settings`) tauschen über `_deploy_profile_path(…)` mit dem gekoppelten Profil und werden
   nach dem Spiel dort gespeichert. Koppeln/Lösen in Default räumt sofort auf und tauscht die
   Einstellungen (`_apply_deploy_profile`); während das Spiel läuft, wird es abgelehnt. Anzeige: „→ Profil“
-  an Default (`#profileCoupling`, lange Namen mit „…“ gekürzt, voller Name im Tooltip), Start-Knopf
-  „Startet mit …“ (`set_start_target`; Tooltip = Programm + volles Profil, `_update_start_tooltip`).
+  an Default (`#profileCoupling`, grün `{{ok}}`, lange Namen mit „…“ gekürzt, voller Name im Tooltip).
+  Der Start-Knopf heißt immer „Check-in“ (`game_panel.check_in`); das gekoppelte Profil steht nur im
+  Tooltip (`set_start_target`; Tooltip = Programm + volles Profil, `_update_start_tooltip`). Bei
+  getrennten Profilen trägt die Default-Karte kein „AKTIV“ (`ProfileCard.hide_badge`) – Default wird
+  dann nie selbst gespielt.
   Umbenennen nimmt die Kopplung mit, Löschen löst sie (und räumt das Spiel auf, wenn Default gerade
   darauf zeigte; solange das Spiel läuft, wird dieses Löschen abgelehnt). Ein Profil, das neu angelegt
   oder umbenannt wird, erbt eine verwaiste Kopplung gleichen Namens nicht (`_coupling_profile_deleted`).
@@ -1077,7 +1080,7 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
 ┌ Menüleiste: Datei · Ansicht · Werkzeuge · Hilfe   Instanz-Auswahl   Hell · Benachrichtigungen ┐
 ├ Werkzeugleiste: Instanzen · Ordner · Profile · Plugins · Aktualisieren · Sicherung · Einst. … ＋ Mod installieren · Aktiv x/y ┤
 ├ Profil-Reiter (ProfileBar) ──────────────────┐┌ GamePanel ─────────┐   mainSplitter
-│ Filter │ Suche                               ││ Cover, Starten ▾   │
+│ Filter │ Suche                               ││ Cover, Check-in ▾  │
 │ Panel  │ Mod-Liste                           ││ Plugins · Daten ·  │
 │        │ Presets / Frameworks                ││ Spielstände · DLs  │
 └──────────────────────────────────────────────┘└────────────────────┘
@@ -1089,7 +1092,7 @@ Log · Statusleiste
   Seitenleiste ziehbar ab `PANEL_MIN_WIDTH`, Griff 6 px (`_MAIN_HANDLE_MODERN`),
   beim Vergrößern wächst nur die Mod-Liste.
 - `anvil-layout.qss` wird hier **nicht** angehängt (`boxes_active()` in
-  `_load_modern_theme`) — ihre Regeln für Starten und Filter-Panel würden ihn ändern.
+  `_load_modern_theme`) — ihre Regeln für den Start-Knopf (Check-in) und das Filter-Panel würden ihn ändern.
 
 #### Aufbau mit Kästen (`anvil/_mainwindow/layout.py`, Design Cyberpunk)
 
@@ -1099,7 +1102,7 @@ Log · Statusleiste
 ├ Profile ┐┌Filter┐┌ Mods (Kopf + Suche) ──────────────┐┌ Mod-Details ──┐          mainSplitter
 │ Karten  ││ »    ││ Liste                              ││ Reiter         │
 │ Einst.  ││ ✓ ✕  ││ Presets                            ││                │
-│ STARTEN ││ ▲ ⚠  ││                                    ││                │
+│ CHECK-IN││ ▲ ⚠  ││                                    ││                │
 └─────────┘└──────┘└────────────────────────────────────┘└────────────────┘
 Log (CollapsibleSectionBar) · Statusleiste
 ```
@@ -1109,7 +1112,9 @@ Log (CollapsibleSectionBar) · Statusleiste
 - **GamePanel bleibt Steuerobjekt** (Spiel, Downloads, Start, Deploy), steht aber
   unsichtbar im Fenster (`_game_panel.hide()`, Eltern = zentrales Widget, damit Dialoge
   das Hauptfenster finden). Seine Reiter `_tabs` ziehen in den Kasten oben links,
-  `_start_btn`, `_exe_btn`, `_exe_hint` und `_link_btn` (Verknüpfung) in die Profil-Spalte.
+  `_start_btn`, `_exe_btn` und `_link_btn` (Verknüpfung) in die Profil-Spalte. Unter dem Start-Knopf
+  steht kein Programmname mehr (seit 04.12.; das Programm zeigt der Tooltip), der Seiten-Knopf
+  „Einstellungen“ hat kein Zahnrad.
   Cover und Spielname im Panel werden nicht mehr gezeigt (`_game_label.text()` liefert
   weiter den Namen für `game_started`). Reiter-Reihenfolge über `TAB_DOWNLOADS`,
   `TAB_SAVES`, `TAB_DATA`, `TAB_PLUGINS` bzw. `panel.tab_*` — nie feste Zahlen.
@@ -1188,7 +1193,7 @@ Log (CollapsibleSectionBar) · Statusleiste
   **Filter-Splitter fest:** Griff gesperrt, 1-px-Linie.
 - **Optik:** `anvil/styles/modern/anvil-layout.qss` wird angehängt, solange dieser Aufbau
   läuft — auch nach einem Live-Wechsel zu Dunkel/Hell bis zum Neustart (gleiche Selektoren
-  gewinnen dort), Cyberpunk-Zusätze in `anvil-cyberpunk.qss`, die des Aufbaus (STARTEN,
+  gewinnen dort), Cyberpunk-Zusätze in `anvil-cyberpunk.qss`, die des Aufbaus (CHECK-IN,
   Kastenkanten, Mod-Kopf) in `anvil-cyberpunk-layout.qss` — auch die nur bei Kästen.
   Keine `setStyleSheet()`-Aufrufe in den neuen Widgets.
 
