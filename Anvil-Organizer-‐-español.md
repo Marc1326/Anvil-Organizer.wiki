@@ -60,7 +60,7 @@ Un gestor de mods nativo para Linux — la alternativa de código abierto a Mod 
 - Editor de plugins para modificar plugins de juegos existentes
 - Definiciones de frameworks basadas en JSON
 - Sistema de perfiles con mods activos por perfil (¡mejor que MO2!)
-- Despliegue mediante enlaces simbólicos por defecto, con OverlayFS experimental opcional
+- Despliegue mediante enlaces simbólicos por defecto, con OverlayFS opcional
 - Integración de la API de Nexus Mods (SSO-Login, clave API, descargas directas, enlaces nxm://)
 - Pestaña de información Nexus — obtener detalles del mod con un clic, ver en el diálogo de detalles
 - Detección de conflictos con indicadores visuales

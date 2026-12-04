@@ -6,7 +6,7 @@ Anvil può distribuire le mod in due modi. La scelta viene salvata separatamente
 
 ## Confronto
 
-| | Link simbolici (predefinito) | OverlayFS (sperimentale) |
+| | Link simbolici (predefinito) | OverlayFS |
 |---|---|---|
 | Cartella del gioco | Anvil crea collegamenti ai file delle mod | La cartella del gioco invariata viene coperta da un livello di mod |
 | Privilegi di sistema | Non necessari | Necessari per montare e smontare il livello |
@@ -73,6 +73,8 @@ OverlayFS è disponibile solo quando i controlli hanno esito positivo:
 
 - Il kernel in esecuzione supporta OverlayFS o fornisce un modulo overlay caricabile.
 - `pkexec`/polkit è installato.
+- `python3` è installato (serve all'assistente di montaggio).
+- Linux 5.11 o più recente.
 - I percorsi del gioco e dell’istanza sono accessibili.
 - La cartella overwrite si trova su un filesystem Linux supportato, ad esempio ext4, btrfs o xfs.
 
@@ -85,7 +87,11 @@ OverlayFS funziona anche quando Anvil viene eseguito come Flatpak: il mount e la
 - Esegui gli aggiornamenti del gioco e la verifica dei file di Steam solo quando OverlayFS è smontato.
 - Non modificare manualmente il livello temporaneo, la directory di lavoro o la cartella overwrite mentre il mount è attivo.
 - Se il gioco non si è chiuso correttamente, controlla prima se è ancora in esecuzione un processo del gioco o del launcher.
-- Se la password viene ancora richiesta dopo la configurazione, controlla di nuovo polkit nella scheda Esperto.
+- Se dopo la configurazione il montaggio chiede ancora la password, la configurazione proviene di solito da una versione più vecchia di Anvil: **Impostazioni → Esperto → «Riconfigurare il montaggio senza password …»**.
+- Se la richiesta della password viene annullata durante il montaggio, il gioco non parte: non deve girare senza le mod montate.
+- Se dopo un arresto anomalo resta montato uno strato, Anvil lo rimuove al prossimo avvio. Se lo smontaggio dopo la partita non riesce, Anvil mostra un messaggio.
+- Lo script di supporto lavora solo con cartelle che ti appartengono e mai con cartelle di sistema. **«Rimuovere la configurazione senza password»** revoca il permesso.
+- I nomi dei giochi con due punti o virgola (ad es. «The Witcher 3: Wild Hunt») funzionano.
 - Se Anvil segnala un filesystem non supportato, sposta la cartella overwrite su ext4, btrfs o xfs.
 - In caso di problemi, torna ai link simbolici. Anvil smonta un OverlayFS esistente prima di cambiare metodo.
 

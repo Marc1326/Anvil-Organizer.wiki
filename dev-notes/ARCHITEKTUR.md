@@ -232,6 +232,142 @@ Manche Programme (z.B. CET's Lua VM) können Linux-Symlinks nicht durch Wine's S
 - Entfernt leere Verzeichnisse die beim Deploy erstellt wurden
 - Framework-Kopien (type: "copy") werden NICHT entfernt
 
+### OverlayFS-Deploy (`overlay_deployer.py`, `overlay_mount.py`, `_overlay_helper.py`, seit 04.12.2026 nicht mehr „experimentell“)
+Statt Symlinks legt Anvil die Mods als Kernel-Overlay über den Spielordner. Der Spielordner selbst wird
+nie beschrieben; Schreibzugriffe des Spiels landen in `.overwrite`.
+
+**Ablauf** (`silent_deploy` im Game-Panel):
+1. `OverlayDeployer.deploy()` baut die Schicht `.overlay/stage/<…>` aus Hardlinks in `.mods/` und schreibt
+   Manifest (`.overlay_manifest.json`) und `.overlay/mount.conf` – **ohne** einzuhängen.
+2. Danach kommen BA2-Archive, `plugins.txt` und Proton-Shims in die Schicht.
+3. Erst dann `finish_deploy()` → Helfer `mount`. Änderungen an einer schon eingehängten unteren Schicht
+   sieht der Kernel nicht zuverlässig. Scheitert das Einhängen oder wird die Passwort-Abfrage abgebrochen,
+   ist `success=False` und das Spiel startet nicht (die Referenz bricht den Start genauso ab,
+   `usvfsconnector.cpp` Z. 214–217).
+4. Ohne aktive Mods wird nur eingehängt, wenn danach noch etwas in der Schicht liegt (Proton-Shim für
+   von Hand installiertes F4SE/SKSE) – sonst kein Mount, das Spiel startet pur (wie beim Symlink-Weg).
+
+**Abhängen** (`purge()`): nach dem Spielende, vor jedem Start, beim Umschalten auf Symlinks und beim
+nächsten Start von Anvil (`_crash_recovery_purge`, falls Manifest oder `mount.conf` liegen). pkexec wird
+nur gerufen, wenn wirklich etwas hängt (`is_mounted`, exakter Mountpunkt; lässt es sich nicht feststellen,
+gilt es als eingehängt). Scheitert das Abhängen oder wird
+abgebrochen, bleibt **alles** liegen – ohne `mount.conf` käme Anvil nie wieder an den Mount. Fehlt
+`mount.conf`, reichen die Ziele aus dem Manifest. Scheitert es nach dem Spiel, sagt Anvil es per Meldung.
+Nach einem gescheiterten oder abgebrochenen Abhängen fragt Anvil 30 s lang nicht erneut (Umschalten und
+Instanzwechsel rufen `purge()` an mehreren Stellen), sondern meldet dasselbe noch einmal.
+Läuft das Spiel, wird nichts abgehängt (auch nicht beim Umschalten auf Symlinks); im Symlink-Betrieb räumt
+`silent_purge` eine übrig gebliebene Schicht ab (`_purge_stale_overlay`).
+
+**Ordner:** Arbeitsordner je Mount liegen **neben** ihrer Schreibschicht:
+`<upper.parent>/.anvil-work-<upper.name>/m<N>` – der Kernel verlangt beide im selben Dateisystem, auch wenn
+`.overwrite` umgezogen ist. Weitere Ziele (eigene Trenner-Zielpfade) schreiben in `.overlay/upper-N`.
+Fehlt ein Zielordner, scheitert der Deploy mit Meldung; ebenso, wenn zwei Ziele gleich sind oder ineinander
+liegen (`overlay.nested_targets`) – eine Schicht verdeckte sonst die andere. Liegen die Mods auf einem anderen Laufwerk als die
+Instanz, gehen keine Hardlinks – jeder Start kopiert dann; die Einstellungen sagen das vorab.
+
+**mount.conf** (Zeilenformat, kein JSON, Pfade dürfen `:` `,` `|` enthalten):
+```
+MOUNT
+ZIEL=/…/Cyberpunk 2077
+LOWER=/…/.overlay/stage/main
+LOWER=/…/Cyberpunk 2077
+UPPER=/…/.overwrite
+WORK=/…/.anvil-work-.overwrite/m0
+```
+`read_mount_conf` liest auch das alte Format `MOUNT=ziel|lower:lower|upper|work`; vor jedem Helfer-Aufruf
+wird ins neue Format umgeschrieben. Geschrieben wird über eine Zwischendatei (`os.replace`). Ist ein Eintrag
+unvollständig oder relativ, gilt die ganze Datei als kaputt – dann zählen die Angaben aus dem Manifest
+(je Mount Ziel, upper, work), und fehlt auch das, wird wenigstens der Spielordner geprüft. Anvil leert nur
+Ordner, die wie ein Arbeitsordner heißen (`_ist_arbeitsordner`, dieselbe Regel wie im Helfer).
+
+**Helfer** (`_overlay_helper.py`, Version 4): ein kurzer bash-Kopf, der Rest ist Python (`HELPER_PY`, reines
+ASCII, läuft mit `LC_ALL=C`). pkexec startet ihn als root, der Python-Teil legt root **sofort ab**: uid/gid des
+Aufrufers (`PKEXEC_UID`), keine Zusatzgruppen, `no_new_privs`, wirksam nur `CAP_SYS_ADMIN` (`CAP_DAC_OVERRIDE`
+nur kurz, um dem eigenen Kind die Zuordnung zu schreiben; `CAP_SETFCAP` nur, wenn root selbst aufruft – der Kernel
+verlangt es nur für die Zuordnung der äußeren uid 0). `SIGCHLD` wird zurückgesetzt, damit die PID des Kindes bis
+`waitpid` reserviert bleibt.
+
+**Gebaut wird die Schicht nicht vom Helfer**, sondern von einem Kindprozess in einem eigenen Benutzer-Namensraum
+(`unshare(CLONE_NEWUSER|CLONE_NEWNS)`, Zuordnung `0 <uid> 1`, vom Helfer geschrieben – das Kind bleibt nicht
+„dumpable“, niemand kann es per ptrace steuern). Das Kind öffnet die Schichten selbst und baut das Overlay mit
+`fsopen`/`fsconfig`/`fsmount` (`userxattr,index=off,redirect_dir=nofollow,metacopy=off`, `nosuid,nodev`) und
+schickt den Mount-Griff per `SCM_RIGHTS` zurück. Der Helfer prüft ihn selbst (Typ Overlay, nicht nur lesend,
+`nosuid`/`nodev`, noch nirgends eingehängt) und hängt ihn mit `move_mount` an den geprüften Zielgriff.
+Grund (Sicherheitsprüfung 04.12.2026, zwei Runden): Der Kernel merkt sich die Rechte dessen, der eine Schicht
+baut, und arbeitet damit weiter – beim Kopieren geänderter Dateien („copy-up“) und beim Aufräumen des
+Arbeitsordners. Als root wurde so eine setuid-Datei aus einer präparierten Schicht root-eigen kopiert; mit
+`CAP_DAC_OVERRIDE` löschte der Kernel fremde Dateien im Arbeitsordner und machte fremde 0700-Ordner lesbar. Im
+eigenen Namensraum hat er nur die Rechte des Nutzers. Liegt Fremdes im Arbeitsordner, hängt der Kernel nur
+lesend ein – der Helfer bricht dann mit `bad_work` ab. `fsopen` mit EPERM (Kernel vor 5.11 oder gesperrte
+Namensräume, Ubuntu/AppArmor) meldet `userns`, ENOSYS/ENODEV `kernel_old`. **Voraussetzung: Linux 5.11** (`overlay.kernel_too_old`)
+und **python3** (`overlay.no_python`). Overlay-Merker stehen jetzt in `user.overlay.*`; alte
+`trusted.overlay.*` in bestehenden Schreibschichten wirken nicht mehr (Lösch-Marker – Gerätedateien 0/0 –
+gelten weiter, auch root-eigene aus älteren Fassungen).
+
+Was der Helfer prüft, weil der Aufrufer die `mount.conf` vorgibt:
+- jeder Ordner gehört dem Aufrufer, keine Systemordner (`/etc`, `/usr`, `/var` außer `/var/home`, `/run`
+  außer `/run/media` …), geöffnet mit `O_PATH` (keine Nebenwirkung bei FIFOs/Geräten); Schichten auf einer
+  FUSE ohne `allow_other` lehnt das **Kind** an seinen eigenen Griffen ab (`fuse_layer`) – der Helfer prüft
+  nur Namen, und dazwischen könnte ein anderer Ordner an ihrer Stelle liegen;
+- das Ziel muss für den Nutzer beschreibbar sein (`not_writable`: ro eingebunden, kein Schreibrecht), und
+  nirgends darunter darf ein Eintrag mit `chattr +i`/`+a` liegen (per `statx`, ca. 0,2 s für 7500 Einträge) –
+  den dürfte auch der Besitzer nicht ersetzen, die Schicht täte es. Scheitert `statx` (außer ENOENT) oder ist ein
+  **eigener** Ordner darunter unlesbar, gilt das als gesperrt – sonst ließe sich die Prüfung per `chmod` während
+  des Durchlaufs abschalten. Fremde unlesbare Ordner bleiben erlaubt (die Schicht öffnet sie auch nicht). Der
+  Durchlauf hält nur einen offenen Griff je Ebene (Limit 1024 bei `flatpak-spawn`), höchstens 256 Ebenen tief;
+  fehlt `statx` → `kernel_old`;
+- liegt das **Ziel** auf einem `noexec`-Laufwerk, wird auch die Schicht `noexec` (das Kind setzt es, der Helfer
+  prüft es nach; wird das Ziel erst nach der Vorprüfung `noexec` → `moved`) – sonst höbe sie es auf. Schichten auf
+  `noexec` zählen bewusst nicht: ins Ziel darf der Nutzer ohnehin kopieren, und sonst startete das Spiel nicht,
+  wenn nur die Instanz auf einem `noexec`-Laufwerk liegt;
+- kein Ziel mit darunter eingehängten Laufwerken (`submounts`, vor dem Bauen und vor dem Anhängen), keine
+  gleichen oder ineinanderliegenden Ziele (`nested`, an den Namen und an den echten Pfaden – Symlinks; zeigt ein
+  Ziel beim Anhängen woandershin als bei der Prüfung: `moved`), Arbeitsordner nur `…/.anvil-work-*/m<N>`
+  (alt: `…/.overlay/work/m<N>`), upper und work im selben Mount;
+- scheitert eine von mehreren Schichten – egal an welcher Stelle –, nimmt `fehler()` die schon angehängten
+  wieder ab (`ANGEHAENGT`), außer jemand hat inzwischen darin eingehängt;
+- abgehängt werden nur eigene Overlays, tiefere Ziele zuerst: am offenen Griff (`mnt_id` aus `fdinfo` gegen
+  `mountinfo`, Quelle `anvil-overlay`, Wurzel des Mounts, Besitzer), dann `umount2("/proc/self/fd/N",
+  MNT_DETACH)` auf genau diesen Griff (kein Wettlauf über Namen). Weil der offene Griff den Mount selbst
+  festhält, gibt es kein EBUSY mehr – darum vorher: `belegt()` sucht in `/proc/*/` (cwd, root, offene Dateien
+  per `O_PATH` auf `fd/N` – nicht `fdinfo`, das an einer angehaltenen FUSE hängen kann –, `maps`-Pfade) nach
+  Prozessen des Nutzers, die noch darin arbeiten (Launcher, Wine-Hilfsprozesse) – auch in anderen
+  Mount-Namensräumen (Proton/pressure-vessel, Flatpak) und in Kopien im eigenen (Bind-Mount des Ordners): die
+  Kopie der Schicht hat eine andere mnt_id, aber dasselbe Gerät (`maj:min` aus der jeweiligen `mountinfo`). 5 Versuche im Sekundenabstand, dann `busy`, nichts wird
+  abgehängt. **Grenze:** Prozesse anderer Nutzer, von root oder nicht „dumpable“ sieht der Helfer nicht.
+  Erst danach, direkt vor `umount2`: kein Mount innerhalb der Schicht (`submounts`, MNT_DETACH nähme ihn mit);
+- zum Abhängen reicht `ZIEL` in der `mount.conf` (Rückfall über Manifest/Spielordner nach einem Absturz).
+Der Helfer löscht nichts – den Arbeitsordner (`work/work`, Rechte 000) legt der Kernel mit den Rechten des
+Nutzers an, Anvil räumt ihn selbst weg (`_räume_work`, vor jedem Deploy und nach dem Abhängen).
+Reste älterer Fassungen (root-eigen unter `.overlay/work/`) bleiben liegen.
+
+Alles, was als root läuft, startet Anvil über `/usr/bin/env PATH=<nur Systemordner> pkexec …` (`_ALS_ROOT`) –
+pkexec sucht Programme sonst im PATH des Aufrufers, der oft mit `~/.local/bin` beginnt. Ohne Einrichtung ruft
+Anvil `pkexec bash -c <Helfertext>` auf – kein Skript im Home, das sich bis zur
+Passwort-Eingabe austauschen ließe. „Mount ohne Passwort einrichten“ gibt Helfertext und polkit-Regel als
+Argumente an `pkexec sh -c` (ebenfalls keine Datei); das Skript bricht ab (`unsafe_dir`), wenn
+`/usr/local` oder `/usr/local/libexec` nicht root gehören oder für andere beschreibbar sind. Die Regel gilt nur für genau diesen Helfer, genau diesen
+Nutzer (Name aus der uid, nicht aus `$USER`, per `json.dumps` eingesetzt) und nur mit
+`subject.local && subject.active` – auch Aufrufe aus dem Flatpak über `flatpak-spawn` zählen als aktive Sitzung
+(gemessen mit `pkcheck`). Der Helfer trägt `# anvil-helper-version: N` (`HELPER_VERSION`). Ein älterer
+Systemhelfer wird **nicht** benutzt, und Anvil warnt beim Start (`overlay_helper_check.py`) mit „neu
+einrichten“/„entfernen“ – ältere Fassungen laufen ohne Passwort als root und prüfen nichts.
+**Wer am Helfer etwas ändert, erhöht `HELPER_VERSION`.**
+
+**Kernel:** `mount_requirements` prüft `/proc/filesystems`, dann `modprobe -n overlay`, dann
+`/lib/modules`. Fehlen die Module des laufenden Kernels, aber andere liegen da, heißt die Meldung
+„Kernel aktualisiert – bitte neu starten“.
+
+**Tests:** `tests/test_overlay_helfer_echt.py` führt den Helfer wirklich aus – in `unshare -rm`
+(eigener Benutzer- und Mount-Namensraum), dazu ein Lauf von Deploy bis Abräumen (`_overlay_ns_lauf.py`) und
+die Angriffe aus der Sicherheitsprüfung mit zwei Nutzern (`unshare --map-auto`): setuid-Datei, Fremdes im
+Arbeitsordner, fremder 0700-Ordner; dazu Rückbau bei zwei Schichten und die Prüfung des Mount-Griffs.
+
+**Nicht gemessen:** Flatpak ohne Einrichtung (erscheint der Passwortdialog über `flatpak-spawn`?),
+Flatpak-Steam, Ubuntu (AppArmor-Sperre für Benutzer-Namensräume – das Kind trennt sich darum noch mit
+`CAP_SYS_ADMIN` ab) und SteamOS, Bethesda-Spiele mit Overlay. Bekannte Grenze: Spielstände in eigenen
+Trenner-Zielen landen während des Spiels in der versteckten `.overlay/upper-N`.
+
 ---
 
 ## 6. Frameworks (Direct-Install)
@@ -1571,6 +1707,12 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
     liegt immer ein Glas über der ganzen Liste, Rechtsklick gibt alle für 5 Minuten frei
     (`framework_glass.py`). Grund: Marc wollte flache Zeilen wie in der Mod-Liste und einen Block,
     den er bewusst aufmacht (`PLAN-framework-glas.md`).
+20. **Overlay als globaler Kernel-Mount** (seit 14.08.2026, gehärtet 04.12.2026) — Die Referenz legt ihr
+    VFS nur über den gestarteten Prozessbaum (`usvfsconnector.cpp`). Anvil hängt das Overlay direkt am
+    Spielordner ein, damit auch ein Start über Steam die Mods sieht. Folge: Der Mount überlebt Anvil und
+    muss aktiv abgeräumt werden (nach dem Spiel, beim nächsten Start). Root nur über den geprüften Helfer
+    (5, „OverlayFS-Deploy“). Die Schicht baut ein Kind im eigenen Benutzer-Namensraum mit den Rechten des Nutzers;
+    der Helfer hängt sie nur noch an (`move_mount`).
 ---
 
 ## 11. MO2-Referenz

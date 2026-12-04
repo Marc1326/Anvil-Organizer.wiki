@@ -6,7 +6,7 @@ Anvil puede desplegar los mods de dos maneras. La selección se guarda por separ
 
 ## Comparación
 
-| | Enlaces simbólicos (predeterminado) | OverlayFS (experimental) |
+| | Enlaces simbólicos (predeterminado) | OverlayFS |
 |---|---|---|
 | Carpeta del juego | Anvil crea enlaces a los archivos de los mods | La carpeta del juego sin modificar queda cubierta por una capa de mods |
 | Permisos del sistema | No son necesarios | Son necesarios para montar y desmontar la capa |
@@ -73,6 +73,8 @@ OverlayFS solo está disponible cuando se superan las comprobaciones:
 
 - El kernel en ejecución admite OverlayFS o proporciona un módulo overlay cargable.
 - `pkexec`/polkit está instalado.
+- `python3` está instalado (el asistente de montaje lo necesita).
+- Linux 5.11 o posterior.
 - Las rutas del juego y de la instancia son accesibles.
 - La carpeta overwrite está en un sistema de archivos Linux compatible, por ejemplo ext4, btrfs o xfs.
 
@@ -85,7 +87,11 @@ OverlayFS también funciona cuando Anvil se ejecuta como Flatpak: el montaje y l
 - Ejecuta las actualizaciones del juego y la verificación de archivos de Steam únicamente cuando OverlayFS esté desmontado.
 - No modifiques manualmente la capa temporal, el directorio de trabajo ni la carpeta overwrite mientras el montaje esté activo.
 - Si el juego no se cerró correctamente, comprueba primero si todavía se ejecuta algún proceso del juego o del lanzador.
-- Si la contraseña sigue solicitándose después de la configuración, revisa de nuevo polkit en la pestaña Experto.
+- Si el montaje sigue pidiendo la contraseña tras la configuración, normalmente procede de una versión anterior de Anvil: **Ajustes → Experto → «Volver a configurar el montaje sin contraseña …»**.
+- Si se cancela la solicitud de contraseña al montar, el juego no se inicia: no debe ejecutarse sin los mods montados.
+- Si tras un cierre inesperado queda una capa montada, Anvil la quita en el siguiente inicio. Si falla el desmontaje después del juego, Anvil muestra un aviso.
+- El script auxiliar solo trabaja con carpetas que te pertenecen y nunca con carpetas del sistema. **«Quitar la configuración sin contraseña»** retira el permiso.
+- Los nombres de juego con dos puntos o coma (p. ej. «The Witcher 3: Wild Hunt») funcionan.
 - Si Anvil informa de un sistema de archivos no compatible, mueve la carpeta overwrite a ext4, btrfs o xfs.
 - Si hay problemas, vuelve a los enlaces simbólicos. Anvil desmonta cualquier OverlayFS existente antes de cambiar de método.
 

@@ -58,7 +58,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Speicherverwaltung für einzelne Komponenten, Spielinstanzen und das vollständige Anvil-Datenverzeichnis
 - Offenes Plugin-System — neue Spiele per UI hinzufügen
 - Profile mit separaten aktiven Mods
-- Symlink-Deployment als Standard und optionales experimentelles OverlayFS
+- Symlink-Deployment als Standard und optionales OverlayFS
 - Nexus Mods API, Direkt-Downloads und nxm://-Links
 - Konflikterkennung und Kategorien
 - Framework-Erkennung und Direktinstallation

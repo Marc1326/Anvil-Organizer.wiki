@@ -6,7 +6,7 @@ Anvil peut déployer les mods de deux manières. Le choix est enregistré sépar
 
 ## Comparaison
 
-| | Liens symboliques (par défaut) | OverlayFS (expérimental) |
+| | Liens symboliques (par défaut) | OverlayFS |
 |---|---|---|
 | Dossier du jeu | Anvil crée des liens vers les fichiers des mods | Le dossier du jeu inchangé est recouvert par une couche de mods |
 | Droits système | Non requis | Requis pour monter et démonter la couche |
@@ -73,6 +73,8 @@ OverlayFS est disponible uniquement si les vérifications réussissent :
 
 - Le noyau actif prend en charge OverlayFS ou fournit un module overlay chargeable.
 - `pkexec`/polkit est installé.
+- `python3` est installé (l’assistant de montage en a besoin).
+- Linux 5.11 ou plus récent.
 - Les chemins du jeu et de l’instance sont accessibles.
 - Le dossier overwrite se trouve sur un système de fichiers Linux pris en charge, par exemple ext4, btrfs ou xfs.
 
@@ -85,7 +87,11 @@ OverlayFS fonctionne aussi lorsque Anvil tourne en Flatpak : le montage et la co
 - Effectuez les mises à jour du jeu et la vérification des fichiers Steam uniquement lorsque OverlayFS est démonté.
 - Ne modifiez jamais manuellement la couche temporaire, le dossier de travail ou le dossier overwrite pendant que le montage est actif.
 - Si le jeu ne s’est pas fermé correctement, vérifiez d’abord si un processus du jeu ou du lanceur fonctionne encore.
-- Si le mot de passe est toujours demandé après la configuration, vérifiez à nouveau polkit dans l’onglet Expert.
+- Si le montage demande encore le mot de passe après la configuration, celle-ci provient généralement d’une ancienne version d’Anvil : **Paramètres → Expert → « Reconfigurer le montage sans mot de passe … »**.
+- Si la demande de mot de passe est annulée lors du montage, le jeu ne démarre pas : il ne doit pas tourner sans les mods montés.
+- Si une couche reste montée après un plantage, Anvil la retire au prochain démarrage. Si le démontage échoue après la partie, Anvil affiche un message.
+- Le script d’aide ne travaille qu’avec des dossiers qui t’appartiennent et jamais avec des dossiers système. **« Supprimer la configuration sans mot de passe »** retire l’autorisation.
+- Les noms de jeu avec deux-points ou virgule (p. ex. « The Witcher 3: Wild Hunt ») fonctionnent.
 - Si Anvil signale un système de fichiers non pris en charge, déplacez le dossier overwrite vers ext4, btrfs ou xfs.
 - En cas de problème, revenez aux liens symboliques. Anvil démonte une couche OverlayFS existante avant de changer de méthode.
 

@@ -60,7 +60,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 - Plugin Editor for modifying existing game plugins
 - JSON-based framework definitions
 - Profile system with per-profile active mods (better than MO2!)
-- Symlink deployment by default, with optional experimental OverlayFS
+- Symlink deployment by default, with optional OverlayFS
 - Nexus Mods API integration (SSO-Login, API Key, direct downloads, nxm:// link handling)
 - Nexus Info Tab — fetch mod details with one click, view in mod detail dialog
 - Conflict detection with visual indicators
@@ -158,7 +158,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Plugin-Editor zum Bearbeiten bestehender Spiel-Plugins
 - JSON-basierte Framework-Definitionen
 - Profil-System mit separaten aktiven Mods pro Profil (besser als MO2!)
-- Symlink-Deployment als Standard und optionales experimentelles OverlayFS
+- Symlink-Deployment als Standard und optionales OverlayFS
 - Nexus Mods API Integration (SSO-Login, API Key, Direkt-Downloads, nxm://-Links)
 - Nexus-Info-Tab — Mod-Details per Rechtsklick abrufen, im Detail-Dialog anzeigen
 - Konflikterkennung mit visuellen Indikatoren

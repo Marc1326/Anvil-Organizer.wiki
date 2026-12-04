@@ -6,7 +6,7 @@ Anvil can deploy mods in two ways. The selection is stored per game instance und
 
 ## Comparison
 
-| | Symlinks (default) | OverlayFS (experimental) |
+| | Symlinks (default) | OverlayFS |
 |---|---|---|
 | Game directory | Anvil creates links to mod files | The unchanged game directory is covered by a mod layer |
 | System privileges | Not required | Required to mount and unmount |
@@ -73,6 +73,8 @@ OverlayFS is available only when the runtime checks pass:
 
 - The running kernel supports OverlayFS or provides a loadable overlay module.
 - `pkexec`/polkit is installed.
+- `python3` is installed (the mount helper needs it).
+- Linux 5.11 or newer.
 - The game and instance paths are accessible.
 - The overwrite directory is on a supported Linux filesystem such as ext4, btrfs or xfs.
 
@@ -85,7 +87,11 @@ OverlayFS also works when Anvil runs as a Flatpak: mounting and the polkit setup
 - Run game updates and Steam file verification only while OverlayFS is unmounted.
 - Never modify the stage, work directory or overwrite directory while the mount is active.
 - If the game did not close cleanly, first check for remaining game or launcher processes.
-- If password prompts continue after setup, check the polkit setup again in the Expert tab.
+- If mounting still asks for a password after setup, the setup usually comes from an older Anvil version: **Settings → Expert → “Set up password-free mounting again …”**.
+- If the password prompt is cancelled while mounting, the game does not start – it should not run without the mods mounted.
+- If a layer is still mounted after a crash, Anvil removes it on the next start. If unmounting fails after the game, Anvil shows a message.
+- The helper script only works with folders you own and never with system folders. **“Remove password-free setup”** takes the permission back.
+- Game names with a colon or comma (e.g. “The Witcher 3: Wild Hunt”) work.
 - If Anvil reports an unsupported filesystem, move the overwrite location to ext4, btrfs or xfs.
 - Switch back to symlinks if needed. Anvil unmounts an existing overlay before changing methods.
 

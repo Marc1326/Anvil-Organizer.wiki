@@ -6,7 +6,7 @@ O Anvil pode implantar mods de duas formas. A seleção é guardada separadament
 
 ## Comparação
 
-| | Links simbólicos (predefinição) | OverlayFS (experimental) |
+| | Links simbólicos (predefinição) | OverlayFS |
 |---|---|---|
 | Pasta do jogo | O Anvil cria links para os ficheiros dos mods | A pasta do jogo inalterada é coberta por uma camada de mods |
 | Privilégios do sistema | Não são necessários | São necessários para montar e desmontar a camada |
@@ -73,6 +73,8 @@ OverlayFS só está disponível quando as verificações são aprovadas:
 
 - O kernel em execução suporta OverlayFS ou fornece um módulo overlay carregável.
 - `pkexec`/polkit está instalado.
+- O `python3` está instalado (o assistente de montagem precisa dele).
+- Linux 5.11 ou mais recente.
 - Os caminhos do jogo e da instância estão acessíveis.
 - A pasta overwrite encontra-se num sistema de ficheiros Linux suportado, como ext4, btrfs ou xfs.
 
@@ -85,7 +87,11 @@ O OverlayFS também funciona quando o Anvil é executado como Flatpak: a montage
 - Execute atualizações do jogo e a verificação de ficheiros do Steam apenas quando OverlayFS estiver desmontado.
 - Nunca altere manualmente a camada temporária, a pasta de trabalho ou a pasta overwrite enquanto a montagem estiver ativa.
 - Se o jogo não tiver terminado corretamente, verifique primeiro se ainda existe um processo do jogo ou do iniciador em execução.
-- Se a palavra-passe continuar a ser pedida depois da configuração, volte a verificar o polkit no separador Especialista.
+- Se a montagem continuar a pedir a palavra-passe depois da configuração, esta vem normalmente de uma versão anterior do Anvil: **Definições → Especialista → «Configurar de novo a montagem sem palavra-passe …»**.
+- Se o pedido de palavra-passe for cancelado ao montar, o jogo não arranca: não deve correr sem os mods montados.
+- Se depois de uma falha ficar uma camada montada, o Anvil remove-a no próximo arranque. Se a desmontagem falhar depois do jogo, o Anvil mostra uma mensagem.
+- O script auxiliar só trabalha com pastas que te pertencem e nunca com pastas do sistema. **«Remover a configuração sem palavra-passe»** retira a permissão.
+- Nomes de jogos com dois pontos ou vírgula (p. ex. «The Witcher 3: Wild Hunt») funcionam.
 - Se o Anvil indicar um sistema de ficheiros não suportado, mova a pasta overwrite para ext4, btrfs ou xfs.
 - Em caso de problemas, volte aos links simbólicos. O Anvil desmonta qualquer OverlayFS existente antes de mudar de método.
 

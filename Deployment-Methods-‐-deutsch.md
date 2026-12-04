@@ -6,7 +6,7 @@ Anvil kann Mods pro Spielinstanz auf zwei Arten bereitstellen. Die Auswahl befin
 
 ## Vergleich
 
-| | Symlinks (Standard) | OverlayFS (experimentell) |
+| | Symlinks (Standard) | OverlayFS |
 |---|---|---|
 | Spielordner | Anvil legt Verweise auf die Moddateien an | Der unveränderte Spielordner wird mit einer Mod-Schicht überlagert |
 | Systemrechte | Nicht erforderlich | Für das Ein- und Aushängen erforderlich |
@@ -73,6 +73,8 @@ OverlayFS wird nur angeboten, wenn die Laufzeitprüfung erfolgreich ist:
 
 - Der laufende Kernel unterstützt OverlayFS oder stellt ein ladbares Overlay-Modul bereit.
 - `pkexec`/polkit ist installiert.
+- `python3` ist installiert (der Helfer zum Einhängen braucht es).
+- Linux 5.11 oder neuer.
 - Spiel- und Instanzpfad sind erreichbar.
 - Der Overwrite-Ordner liegt auf einem unterstützten Linux-Dateisystem, beispielsweise ext4, btrfs oder xfs.
 
@@ -85,7 +87,11 @@ OverlayFS funktioniert auch, wenn Anvil als Flatpak läuft: Mount und polkit-Ein
 - Spielupdates und Steams Dateiprüfung nur ausführen, wenn OverlayFS ausgehängt ist.
 - Stage, Workdir und Overwrite-Ordner niemals manuell verändern, solange der Mount aktiv ist.
 - Schließt sich das Spiel nicht sauber, zuerst prüfen, ob noch ein Spiel- oder Launcherprozess läuft.
-- Bleibt die Passwortabfrage trotz Einrichtung bestehen, die polkit-Einrichtung im Experten-Tab erneut prüfen.
+- Fragt das Einhängen trotz Einrichtung nach dem Passwort, stammt die Einrichtung meist von einer älteren Anvil-Fassung: **Einstellungen → Experte → „Mount ohne Passwort neu einrichten …“**.
+- Wird die Passwortabfrage beim Einhängen abgebrochen, startet das Spiel nicht – ohne eingehängte Mods soll es nicht laufen.
+- Hängt nach einem Absturz noch eine Schicht, nimmt Anvil sie beim nächsten Start ab. Scheitert das Abhängen nach dem Spiel, zeigt Anvil eine Meldung.
+- Das Helferskript arbeitet nur mit Ordnern, die dir gehören, und nie mit Systemordnern. **„Einrichtung ohne Passwort entfernen“** nimmt die Freigabe zurück.
+- Spielnamen mit Doppelpunkt oder Komma (z. B. „The Witcher 3: Wild Hunt“) funktionieren.
 - Meldet Anvil ein ungeeignetes Dateisystem, den Overwrite-Speicherort auf ext4, btrfs oder xfs verschieben.
 - Bei Problemen auf Symlinks zurückschalten. Anvil hängt einen vorhandenen Overlay-Mount vor dem Wechsel ab.
 
