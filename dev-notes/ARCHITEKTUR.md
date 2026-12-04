@@ -316,6 +316,11 @@ Was der Helfer prüft, weil der Aufrufer die `mount.conf` vorgibt:
   des Durchlaufs abschalten. Fremde unlesbare Ordner bleiben erlaubt (die Schicht öffnet sie auch nicht). Der
   Durchlauf hält nur einen offenen Griff je Ebene (Limit 1024 bei `flatpak-spawn`), höchstens 256 Ebenen tief;
   fehlt `statx` → `kernel_old`;
+- **REDmod-Skripte** (`mods/<Name>/scripts/`) kommen nicht in die Schicht: redMod.exe übersetzt sie unter Wine
+  falsch (kaputte `r6/cache/modded/final.redscripts`, danach fehlen allen Skript-Mods Grundklassen). Der
+  Symlink-Weg benennt sie vor dem REDmod-Lauf kurz um (`_shim_redmod_scripts`); in der Schicht geht das nicht –
+  Ordner aus einer unteren Schicht umbenennen gibt EXDEV (`redirect_dir=nofollow`, mit `userxattr` Pflicht).
+  Andere Programme, die Mod-Ordner im Spiel umbenennen, treffen dieselbe Grenze;
 - liegt das **Ziel** auf einem `noexec`-Laufwerk, wird auch die Schicht `noexec` (das Kind setzt es, der Helfer
   prüft es nach; wird das Ziel erst nach der Vorprüfung `noexec` → `moved`) – sonst höbe sie es auf. Schichten auf
   `noexec` zählen bewusst nicht: ins Ziel darf der Nutzer ohnehin kopieren, und sonst startete das Spiel nicht,
