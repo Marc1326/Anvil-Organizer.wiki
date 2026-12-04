@@ -529,15 +529,42 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 - „Trenner aufräumen“ (`_tidy_kandidaten`) lässt die Mods anderer Profile in Ruhe.
 - Der Schalter fehlt in den Einstellungen einer BG3-Instanz.
 - BG3: aus (`_separation_on()` prüft `_bg3_installer`).
-- **Default ist die Sammlung, kein Spielprofil** (seit 02.12.2026, `_default_is_collection` /
-  `_default_launch_blocked` in `anvil/_mainwindow/game_start.py`): Bei getrennten Profilen startet
-  Anvil mit Default weder Spiel noch Werkzeug, sondern meldet es (nur OK). Geprüft wird zweimal:
+- **Default ist die Sammlung, kein Spielprofil** (seit 02.12.2026, `_default_is_collection` in
+  `anvil/_mainwindow/game_start.py`, `_default_launch_blocked` in `coupling.py`): Bei getrennten
+  Profilen startet Anvil mit Default nie die Sammlung selbst. Ohne Kopplung (siehe unten) fragt es
+  „… mit keinem Profil gekoppelt. Weitermachen?“: **Ja** lässt ein Profil wählen, koppelt und
+  startet; **Nein** bricht ab. Gibt es kein anderes Profil, nur ein Hinweis (OK). Geprüft wird zweimal:
   ganz vorn im Start-Knopf (`set_launch_guard`, `_game_panel/launch.py` — vor GRB-Forge und
   **REDmod**, die den Vorab-Deploy sonst umgehen) und in `_predeploy_for_launch` (Werkzeuge,
   Proton-Werkzeuge; Rückgabe `None` = Grund gemeldet). Mit „Mods dauerhaft im Spielordner lassen“
-  wird Default beim Profilwechsel, nach Mod-Änderungen, beim Einschalten des Modus und beim
-  Schließen nur aufgeräumt, nie ausgerollt — sonst lüde ein Start über Steam die ganze Sammlung.
-  Ohne Trennung ist Default ein normales Profil. Lädt Anvil dieselbe Instanz neu (z. B. nach OK in den Einstellungen), bleibt „Mods dauerhaft im Spielordner lassen“ an (`_teardown_current_instance(next_instance=…)`), und `switch_instance` rollt danach wieder aus.
+  wird ein **ungekoppeltes** Default (`_default_uncoupled()`) beim Profilwechsel, nach
+  Mod-Änderungen, beim Einschalten des Modus und beim Schließen nur aufgeräumt, nie ausgerollt —
+  sonst lüde ein Start über Steam die ganze Sammlung. Gekoppelt bleibt das gekoppelte Profil draußen.
+  Ohne Trennung ist Default ein normales Profil.
+- **Default koppeln** (seit 04.12.2026, `anvil/_mainwindow/coupling.py`, `anvil/widgets/coupling_menu.py`):
+  Rechtsklick auf Default (Leiste und Karten, nur bei getrennten Profilen) → „Koppeln mit …“ /
+  „Kopplung lösen“. Gespeichert pro Instanz als `default_coupling` in `.anvil.ini` (gilt nur, solange
+  die Trennung an ist und das Profil existiert: `_coupled_profile()`). Ist Default ausgewählt, zeigt
+  das Spiel-Panel auf das gekoppelte Profil: `set_instance_path(…, profile_name=_deploy_profile_name(…))`
+  an allen Stellen (Instanz laden, Profilwechsel, Umbenennen, Sicherung zurückspielen), daher rollt
+  jeder Weg (Start, Werkzeuge, REDmod, Dauer-Deploy) dessen Mods und Reihenfolge aus. Spiel-Einstellungen
+  (`profile_settings`) tauschen über `_deploy_profile_path(…)` mit dem gekoppelten Profil und werden
+  nach dem Spiel dort gespeichert. Koppeln/Lösen in Default räumt sofort auf und tauscht die
+  Einstellungen (`_apply_deploy_profile`); während das Spiel läuft, wird es abgelehnt. Anzeige: „→ Profil“
+  an Default (`#profileCoupling`, lange Namen mit „…“ gekürzt, voller Name im Tooltip), Start-Knopf
+  „Startet mit …“ (`set_start_target`; Tooltip = Programm + volles Profil, `_update_start_tooltip`).
+  Umbenennen nimmt die Kopplung mit, Löschen löst sie (und räumt das Spiel auf, wenn Default gerade
+  darauf zeigte; solange das Spiel läuft, wird dieses Löschen abgelehnt). Ein Profil, das neu angelegt
+  oder umbenannt wird, erbt eine verwaiste Kopplung gleichen Namens nicht (`_coupling_profile_deleted`).
+  Der Plugins-Reiter zeigt in gekoppeltem Default die `plugins.txt` des gekoppelten Profils – Änderungen
+  landen dort. Trennung aus/an in Default: `_coupling_after_separation` räumt das Spiel immer auf und
+  zieht nach (auch ohne Kopplung: an → die Sammlung kommt raus, aus → Default geht mit Dauer-Deploy raus).
+  Gelesen wird die Instanz über `_current_instance_path.name` (`_coupling_data`, ebenso
+  `_separation_on`), nicht über `.current` – das schreibt `switch_instance` erst nach dem Laden. Der
+  Abbau einer Instanz setzt die Anzeige zurück (BG3 und „kein Spiel“ setzen sie sonst nie neu).
+  Sicherung: `.anvil.ini` ist nicht in der ZIP (7b) – die Kopplung bleibt beim Zurückspielen, wie sie
+  ist (wie `separate_profiles`).
+- Lädt Anvil dieselbe Instanz neu (z. B. nach OK in den Einstellungen), bleibt „Mods dauerhaft im Spielordner lassen“ an (`_teardown_current_instance(next_instance=…)`), und `switch_instance` rollt danach wieder aus.
 
 ---
 
@@ -726,8 +753,8 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    gilt sie wie in `framework_state.load()` als leer.
 7. Vor dem Spiel: Kategorien, Eigenschaften und Gruppen neu laden, Filter zurücksetzen, Liste neu laden.
 8. Echte Spiel-Einstellungen (nur `_restore_backup` → `_restore_live_settings`, nicht `backup_io`):
-   Besitzer der echten Dateien bestimmt `live_owner()` (Marker-Pfad; ohne Marker das aktuelle Profil
-   wie in `_switch`; Marker `-`/leer → niemand, dann bleibt das Spiel unberührt). Andere Profile
+   Besitzer der echten Dateien bestimmt `live_owner()` (Marker-Pfad; ohne Marker das Profil, das ins
+   Spiel geht – `_deploy_profile_path()`, in gekoppeltem Default das gekoppelte (6d) – wie in `_switch`; Marker `-`/leer → niemand, dann bleibt das Spiel unberührt). Andere Profile
    bekommen nur ihre Kopie. Für den Besitzer gehen **nur die Dateien aus der Sicherung** ins Spiel —
    `restore_from_profile()` bekommt nur diese, sonst löschte es echte Dateien, die in der Kopie fehlen.
    Nichts im Spiel wird gelöscht; ungespeicherte Änderungen in den überschriebenen echten Dateien gehen
@@ -771,7 +798,8 @@ Fallout 4, Starfield die `iniFiles()` im Dokumente-Ordner, BG3 `graphicSettings.
 - Neben den echten Dateien liegt der Marker `.anvil_settings_owner` mit dem (aufgelösten) Pfad des
   Profils, dem die echten Dateien gerade gehören. `-` = niemand (Option aus, `clear_owner()`); kein
   Marker = noch nie getauscht (oder der Marker konnte nach dem Tausch nicht geschrieben werden und
-  wurde gelöscht) → gehört dem aktuellen Profil. Wer nie das Profil wechselt, hat nie einen Marker.
+  wurde gelöscht) → gehört dem aktuellen Profil (in gekoppeltem Default: dem gekoppelten,
+  `_deploy_profile_path()`, 6d). Wer nie das Profil wechselt, hat nie einen Marker.
 - Profilwechsel (`_swap_profile_settings` → `switch_profile_settings` → `_switch`): nur wenn das Spiel
   nicht läuft und das Aufräumen sauber war (`_purge_left_clean_settings`: Purge erfolgreich und die
   Custom-INI ohne Anvil-Archive). Erst die echten Dateien beim Besitzer speichern (`save_to_profile`;
@@ -780,7 +808,9 @@ Fallout 4, Starfield die `iniFiles()` im Dokumente-Ordner, BG3 `graphicSettings.
   einspielen (`restore_from_profile`: Dateien, die dem neuen Profil fehlen, werden im Spiel gelöscht;
   bei Fehler Rückbau), dann Marker schreiben. Ein neues Profil ohne Kopie startet mit dem jetzigen Stand.
   Ist ein Besitzer-Ordner weg, wird nichts gespeichert. Option aus → `clear_owner()`.
-- Vor dem Spielstart: `_swap_profile_settings(aktuell, aktuell)` holt einen ausgelassenen Tausch nach
+- Profilwechsel, Koppeln/Lösen und Trennung an/aus tauschen zwischen den Profilen, die ins Spiel gehen
+  (`_deploy_profile_path()` – Default → gekoppeltes Profil, 6d).
+- Vor dem Spielstart: `_swap_profile_settings(aktuell, aktuell)` (aktuell = `_deploy_profile_path()`) holt einen ausgelassenen Tausch nach
   (nur wenn der Marker ein anderes Profil nennt; sonst tut `_switch` nichts und schreibt auch keinen
   Marker).
 - Nach dem Spiel (`_purge_after_game` → `_store_profile_settings` → `save_to_owner()`) landen die
@@ -1503,6 +1533,10 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
     keinen Knopf, entsperrt wird per **Rechtsklick** aufs Glas. Grund: eine ruhige Fläche wie
     beim Framework-Schloss statt eines Fensters (Entscheidung 03.12., `PLAN-sperre-glas.md`).
     Folge: Entsperren per Tastatur gibt es nicht mehr.
+18. **Default mit einem Profil koppeln** (seit 04.12.2026) — Die Referenz kennt keine Sammlung:
+    Jedes Profil startet sich selbst. Anvil lässt bei getrennten Profilen in Default bleiben und
+    startet das gekoppelte Profil (6d, `coupling.py`). Grund: Marc sortiert und installiert in der
+    Sammlung und will nicht für jeden Start das Profil wechseln (`PLAN-default-kopplung.md`).
 ---
 
 ## 11. MO2-Referenz
@@ -1549,7 +1583,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
