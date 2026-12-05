@@ -113,6 +113,30 @@ Das würde einen Symlink direkt im Game-Root erstellen — das zerstört das Gam
 
 **Die `_flatten_single_subfolder()`-Funktion darf NIEMALS die Mod-Ordnerstruktur verändern wenn sie Game-relevante Unterordner enthält (archive/, bin/, r6/, red4ext/, mods/, engine/).**
 
+### Entpacken: Zwischenordner (`anvil/core/temp_space.py`, seit 05.12.2026)
+Archive werden nicht im System-`/tmp` entpackt, sondern in `<Anvil-Ordner>/cache/entpacken` (`make_temp_dir`; im
+Systemordner nur, wenn der Basisordner fehlt – er wird nie neu angelegt, z. B. Wechsellaufwerk weg –, der
+Zwischenordner ein Symlink ist oder sich nicht anlegen lässt, z. B. keine Schreibrechte oder eine Datei gleichen Namens). Jeder Zwischenordner beginnt mit `anvil_`; gelöscht werden nur
+solche Ordner (keine Dateien, keine Symlinks) – der Basisordner ist frei wählbar, auch das Home. Grund: `/tmp` liegt oft im Arbeitsspeicher, im Flatpak ist es
+ein Stück von `/run/user/<uid>` (wenige GB, geteilt mit dem Desktop). Ein 3,8-GB-Archiv mit FOMOD (Entpacken +
+Kopie der Auswahl) füllte es; alle folgenden Installationen scheiterten, Ton/Fenster des Desktops hingen am selben Platz.
+- `extract_to_temp`/`install_from_archive` (`mod_installer.py`) und `assemble_fomod_files` (`fomod_parser.py`) legen dort an.
+  `assemble_fomod_files` löscht seine halbe Kopie, wenn das Kopieren scheitert (z. B. Platte voll), und gibt den Fehler weiter.
+- `_install_archives` merkt sich beim äußersten Aufruf, was im Ordner schon lag, und löscht am Ende alles Neue –
+  so bleibt auch nach einer Ausnahme mitten in `_install_archives_now` nichts liegen.
+- Beim Start (`main.py`, erst nach der Einzelinstanz-Sperre) werden die `anvil_`-Ordner dort gelöscht: Reste eines abgestürzten Laufs.
+- `extract_to_temp` und `install_from_archive` räumen per `@cleans_up_on_error` selbst auf. Die Framework-Prüfung vor
+  `_install_archives` (`_try_install_as_framework`, `_on_fw_archives_dropped` in `frameworks.py`) trägt denselben
+  Dekorator: scheitert danach etwas (z. B. `is_framework_mod`), verschwindet ihr Entpackordner; `framework_menu.py` hat try/finally.
+- Die Basis-Verschiebung (`base_migration.py`) kopiert `cache/entpacken` bewusst mit: eine neue Ausschlussregel passte nicht
+  mehr zum Journal einer abgebrochenen Verschiebung aus v1.9.0 (Fortsetzen bricht dann ab). Die mitkopierten Reste löscht
+  der Start gleich danach im neuen Ordner (`clean_temp_root` läuft nach der Verschiebung).
+- Nicht umgestellt: Sicherung (`backup_io.py`, kleine Profil-Dateien), Skript-Vergleich (`kdiff3.py`), BG3-Installer,
+  `_grb_forge/data.py` (`TemporaryFile`, Deploy-Code).
+- **Abweichung:** die Referenz entpackt direkt in den Ziel-Mod-Ordner; nur einzelne Installer-Dateien landen im
+  System-Temp und werden nach der Installation gelöscht, ein Aufräumen beim Start gibt es dort nicht.
+- Downloads melden ihren Fortschritt als 64-Bit-Zahl (`_DownloadWorker.progress`), ein int-Signal lief über 2 GB über.
+
 ---
 
 ## 5. Deploy-Mechanismus
