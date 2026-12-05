@@ -1751,6 +1751,23 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
      `_update_skip_archive`, das Archiv wird gar nicht installiert (einzeln: wie bisher normal weiter).
      Der Toast öffnet das Fenster erst per `QTimer.singleShot(0)` (sonst löscht er sich mitten im Dialog). Instanzwechsel → `_update_batch_abort`. Nach einer Prüfung ohne
      Abbruch bietet ein anklickbarer Toast „Alle holen“ an (Zahl = was der Stapel selbst holen kann).
+   - **Was offen blieb** (`_update_rest_*` in `updates_batch.py`, Fenster
+     `anvil/dialogs/update_rest_dialog.py`, seit 05.12.2026): `_Stapel.rest` merkt sich je Mod
+     (Ordner, Art, Grund) für „nicht geklappt“ und „übersprungen“ (auch was nach „Anhalten“ offen war).
+     Am Ende baut `_update_rest_items` daraus die Zeilen – nur Mods, die laut `_updates_batch_groups`
+     noch ein Update haben – und hängt die grauen Mods an („nur über die Nexus-Seite“; Frameworks nicht,
+     abgewählte nicht). Gibt es Zeilen, kommt statt der Meldung dieses **nicht modale** Fenster; sonst wie
+     bisher die Meldung. „Auf Nexus“ → `_update_open_page` (dasselbe wie das Update-Symbol einer grauen
+     Mod: `_update_mod_request_add` + Dateiseite). Die geladene Datei installiert **nicht** von selbst
+     (`_on_update_download_finished` kennt nur Datei-Aufträge): erst beim Installieren aus dem
+     Download-Reiter erkennt `_update_target_for` die Mod über den Seiten-Weg und fragt nach. Erfolg →
+     `_update_after_success` → `_update_rest_mark` → ✓, Knopf weg. Enter = „Schließen“ (Link-Knöpfe ohne
+     autoDefault). „Nochmal versuchen“ → `_update_rest_retry`: braucht den API-Schlüssel, nur Ordner, die
+     `_direkt` sind, nicht während Stapel oder Spiel; schließt die Liste und startet einen neuen Stapel.
+     Kommt die Liste, stehen die Namen der aktualisierten Mods im Log (`updates.rest_updated_log`). Glocke: die Meldung trägt
+     `action=_update_rest_reopen(gen)` (`Notification.action`, Klick im `NotificationPanel` schließt das
+     Panel und ruft sie per `QTimer.singleShot(0)`); eine ältere Meldung (andere `gen`) öffnet nichts,
+     Statuszeile „gibt es nicht mehr“. Instanzwechsel (`_update_batch_abort`) schließt die Liste.
    - **Ersetzen** (`_update_target_for`, in `_install_archives` nach Preset-/Framework-Weiche, vor
      FOMOD): ohne Rückfrage, wenn das Archiv der angeforderte Download ist; mit Rückfrage, wenn es
      genau die gemeldete neue Datei ist (`fileID` oder `newestFileName`) oder die gemerkte Mod-Nummer
