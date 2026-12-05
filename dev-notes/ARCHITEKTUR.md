@@ -123,7 +123,10 @@ Kopie der Auswahl) füllte es; alle folgenden Installationen scheiterten, Ton/Fe
 - `extract_to_temp`/`install_from_archive` (`mod_installer.py`) und `assemble_fomod_files` (`fomod_parser.py`) legen dort an.
   `assemble_fomod_files` löscht seine halbe Kopie, wenn das Kopieren scheitert (z. B. Platte voll), und gibt den Fehler weiter.
 - `_install_archives` merkt sich beim äußersten Aufruf, was im Ordner schon lag, und löscht am Ende alles Neue –
-  so bleibt auch nach einer Ausnahme mitten in `_install_archives_now` nichts liegen.
+  so bleibt auch nach einer Ausnahme mitten in `_install_archives_now` nichts liegen. Die Collection-Installation
+  (`_collection_install_archive`) räumt genauso auf. Ordner, die gerade jemand benutzt, meldet er mit `hold`
+  an (`release` gibt sie frei); `temp_entries()` lässt sie aus – so löscht dieses Aufräumen nicht den Ordner,
+  in den die Collection-Abfrage (`_Abruf`, `anvil_collection_`) im Hintergrund gerade das Paket lädt.
 - Beim Start (`main.py`, erst nach der Einzelinstanz-Sperre) werden die `anvil_`-Ordner dort gelöscht: Reste eines abgestürzten Laufs.
 - `extract_to_temp` und `install_from_archive` räumen per `@cleans_up_on_error` selbst auf. Die Framework-Prüfung vor
   `_install_archives` (`_try_install_as_framework`, `_on_fw_archives_dropped` in `frameworks.py`) trägt denselben
@@ -1840,6 +1843,80 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
     (5, „OverlayFS-Deploy“). Die Schicht baut ein Kind im eigenen Benutzer-Namensraum mit den Rechten des Nutzers;
     der Helfer hängt sie nur noch an (`move_mount`).
 ---
+21. **Nexus-Collections** (seit 05.12.2026) — Die Referenz kennt keine Collections (nur der Nexus-eigene
+    Manager). **Link:** `anvil/core/nexus_collections.py` nimmt `nxm://<spiel>/collections/<slug>[/revisions/<n>]`
+    oder die Nexus-Seite (nur Hosts nexusmods.com/www./next.), fragt die Revision per GraphQL v2
+    (`collectionRevision`, API-Key) und lädt das Paket über `/v2/collections/…/download_link` (CDN braucht einen
+    User-Agent, höchstens 64 MB) – ein .7z mit `collection.json`. Namen vom Autor laufen durch `clean_name`
+    (nur druckbare Zeichen, Leerraum zusammengefasst, Mod 120 / Collection 60 Zeichen; ein Name auf
+    `_separator` wird zu „… separator“, sonst wäre die Mod ein Trenner). Kein HTML aus Nexus: Kopf und Zusammenfassung im
+    Fenster, der Kopf der Rest-Liste, das Etikett des Fortschrittsfensters und die Abschlussmeldung sind
+    `PlainText` (ebenso jede Zeile der Log-Leiste, `LogEntry`), Tooltips laufen durch `plain_tooltip`; die Zusammenfassung höchstens 600 Zeichen. Ein Ordnername,
+    der nach `_sanitize_name` auf `_separator` endet, wird zu „… separator“. Abgewiesen: BG3, ein
+    anderes Spiel als die Instanz und **Spiele mit Plugin-Reihenfolge** (`PRIMARY_PLUGINS` gesetzt: Skyrim,
+    Fallout, Starfield) – plugins.txt aus einer Collection zu übernehmen ist ein eigener späterer Schritt.
+    **Plan:** `anvil/core/collection_plan.py`: `build_plan` (vorhanden = gleiche Mod- **und** Datei-Nummer, alle Kopien in `known_all`; dieselbe Mod in
+    anderer Datei → `other`, im Fenster ein Hinweis;
+    andere Quelle, `patches`, `fileOverrides` = nur von Hand), `deploy_order` (Phase, Platz, dann Regeln
+    before/after als topologische Sortierung; Widersprüche fallen auf die Grundreihenfolge zurück),
+    `anvil_order` = umgekehrt (oben gewinnt), `fomod_selection` (Schritte/Gruppen/Optionen per **Name**,
+    sichtbare Schritte über die Flags, Pflicht-Optionen kommen immer mit; passt etwas nicht → None →
+    FOMOD-Assistent, vorbelegt mit `fomod_prefill`; der Assistent wertet in `_gueltige_auswahl` nur Schritte
+    aus, die der Reihe nach sichtbar sind – Vorbelegung verborgener Schritte zählt nicht), `needed_bytes`
+    (Archiv + Mod = × `PLATZ_FAKTOR` 2, schon geladene × 1, plus einmal die größte Mod zum Entpacken; darunter
+    warnt das Fenster nur) und `minimum_bytes` (jede neue Mod einmal in `.mods`, auch wenn ihr Archiv schon da ist – darunter ist
+    „Installieren“ gesperrt). Die Zählzeile und die Hinweiszeile zu anderen Fassungen folgen dem Ziel: nur beim
+    Ziel „aktuelles Profil“ ist die alte Fassung dort an. Tooltip je Zeile (der erste passende): vorhanden →
+    ihr Ordner; Hand-Mod → Hinweis des Autors oder „von Hand“; sonst Hinweis des Autors; sonst bei `other` der
+    andere Ordner. **Wiederverwenden:** Frameworks immer; ohne „Profile trennen“ alles; mit Trennung, was dem
+    Zielprofil selbst gehört (nur beim Ziel „aktuelles Profil“, nach der Auswahl geprüft über `known_all`)
+    oder was Default gehört und dort an ist (`set_targets` + `_sync_all_profiles`); sonst neu laden. Welche
+    Kopie: `_collection_pick` (die des Zielprofils zuerst). Im Fenster rechnet `own_current` beim Ziel
+    „aktuelles Profil“ dessen eigene Kopien nicht als Download. Ins Zielprofil eingeschaltet wird vor dem
+    Abgleich, nicht-Default-Ziel zusätzlich über `_after_own_toggle` (sonst schaltet der Hauptschalter eine
+    in Default ausgeschaltete geteilte Mod gleich wieder aus). Ziel
+    Default: was dort aus war und geteilt ist (Rückgabe von `_sync_all_profiles`; hat sich ein anderes Profil
+    geändert, zählen die Profilkarten neu – `_refresh_profile_counts`), geht durch den Hauptschalter auch in den geteilten Profilen an
+    (Logzeile `collections.log_shared_too`). **Fenster:** `anvil/dialogs/nexus_collection_dialog.py`. Optionale Mods, die schon da sind, stehen bei den
+    optionalen (aus, „schon da“) statt bei „vorhanden“ – sonst gingen sie ungefragt an. Hinweise des Autors
+    je Mod (`instructions`) als Tooltip.
+    Während es offen ist, gilt Anvil als beschäftigt (`_coll_fenster_offen`); danach wird Instanz/Beschäftigt
+    erneut geprüft. Läuft eine normale Installation (`_install_depth`) oder ist ein modaler Dialog offen,
+    lehnt der Link ab (`collections.busy_install`, Statuszeile + Log-Leiste); ein fertiges Abfrage-Ergebnis
+    wartet (alle 3 s neu, `_coll_abruf` bleibt gesetzt = beschäftigt) – sonst liefe der Profilwechsel mitten in
+    der Installation. `_collection_active` (Abfrage, Fenster oder Lauf) und „Alle Updates holen“ schließen sich
+    gegenseitig aus (`_collection_busy`, `_updates_get_all_allowed`). **Ablauf:** `anvil/_mainwindow/collections.py` (`_Abruf` im Thread, sein Temp-Ordner per `temp_space.hold` vor dem Aufräumen geschützt; beim
+    Beenden/Instanzwechsel abgekoppelt und über `_updates_stopped` abgewartet; `_Lauf` mit Zielprofil): `_handle_nxm_link` →
+    Download-Signale → `_collection_install_now_for` (Installieren und Einsortieren in getrennten `try` – eine
+    installierte Mod zählt auch, wenn das Einsortieren scheitert; `_collection_done` im `finally`, voller
+    Datenträger hält an). meta-Dateien mit `ConfigParser(interpolation=None)` („%“ im Namen). Schon geladene Archive (ganz, `.meta` mit IDs) werden genommen, eine
+    zweimal gelistete Datei nur einmal geladen. **Installation ohne Rückfragen** `anvil/_mainwindow/collection_install.py`,
+    eigener Weg neben `_install_archives`: Preset-Weiche (kann bei Varianten fragen), Framework-Weiche
+    (schon vorhanden laut `get_installed_frameworks` → bleibt; sonst `install_framework` +
+    `_after_framework_install` + Begleit-Frameworks), Script-FOMOD → „nicht geklappt“, Name aus der Collection
+    über `_unique_name`, meta.ini mit `collection=`, `.meta`-Vermerk, Ausblenden im Download-Reiter wie
+    eingestellt, `_updates_mark_touched`. Bewusst **nicht**: Framework-Vermutung `detect_possible_framework`
+    (fragt), Update-Prüfung nach der Installation (Collections legen Versionen fest; die tägliche Prüfung
+    übernimmt), `_install_depth`. **Einsortieren** `_collection_place`: Trenner der Collection, darunter ihre
+    Ordner in `anvil_order`, im Zielprofil an (`enable`: nur die gerade neuen – beim Nochmal-Versuchen bleibt eine ausgeschaltete Mod
+    aus); ein neuer Block kommt **vor den ersten Trenner** (Mods ohne Trenner oben bleiben darüber, ohne
+    Trenner ans Ende), ein vorhandener Trenner behält seinen Platz, wenn er im Zielprofil an ist
+    (in anderen Profilen steht er nach 7d aus und ganz unten – dann gilt er als neu) und nicht das Ziel „neues
+    Profil“ ist (`fresh`); eine doppelt gelistete Datei (gleiche Auswahl) wird nur einmal geladen und
+    installiert, der zweite Eintrag nimmt denselben Ordner; der Trenner entsteht erst mit dem ersten Ordner (kein leerer Trenner). Ziel „neues Profil“
+    (`_on_profile_created`): auch die wiederverwendeten Mods kommen unter den Trenner; Ziel „aktuelles Profil“:
+    deine Ordnung bleibt, nur neue Mods stehen unter dem Trenner. Andere Profile bekommen neue Ordner nach 7d
+    (oben, aus). **Nexus:** je Mod Mod-Info + Download-Link (wie bei „Alle Updates holen“). Link-Fehler →
+    `_collection_link_failed` (vor `_update_download_failed` in `_on_nexus_error`): 429 hält an; ein 403 = „abgelehnt“ (`reason_refused`, kann
+    wiederholt werden); zwei 403, ohne dass Nexus schon etwas geliefert hat (`nexus_geladen`) = kein Premium →
+    anhalten. **Rest-Liste** =
+    `UpdateRestDialog` (eigener Titel/Einleitung, `versions_only`, eigene Texte über `texts` – „Von Hand“/„Seite öffnen“ statt
+    Nexus, Grund = Hinweis des Autors), Schlüssel `coll:<index>`; die Zusammenfassung zählt auch
+    Wiederverwendetes; „Nochmal versuchen“
+    nur im Zielprofil des Laufs, die Hand-Mods bleiben in der Liste; was inzwischen von Hand installiert wurde (gleiche Mod- und
+    Datei-Nummer), wird nicht noch einmal geladen, sondern benutzt und einsortiert. Die Verknüpfung (`launch_instance_shortcut`)
+    wird abgelehnt (`collections.busy`), solange eine Collection läuft. Die Vortex-Archiv-Reihenfolge wird
+    nicht übernommen (bei Cyberpunk entscheidet der Dateiname; in echten Listen war sie leer).
 
 ## 11. MO2-Referenz
 
@@ -1885,7 +1962,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
