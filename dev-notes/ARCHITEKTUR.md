@@ -395,6 +395,14 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
   Deployer ihre Mod-Ordner (`_refresh_skipped_mods()` → `set_skipped_mods()`). Von Hand ins Spiel
   kopierte Frameworks fasst der Schalter nicht an.
 - Bei Neuinstallation eines Frameworks kommt ein Update-Dialog zur Bestätigung
+- Unbekannte Archive mit ausführbaren Dateien (`.dll/.exe/.so/.asi`): Vermutung per Punkten
+  (`detect_possible_framework`) → Fenster „Framework erkannt“. Liegen alle diese Dateien im eigenen Unterordner eines `GameModPluginDirs`-Ordners (Cyberpunk:
+  `red4ext/plugins/<Mod>/`), ist es eine normale Mod – keine Frage (seit 05.12.2026: vorher wurde z. B.
+  Identity Character Studio vorgeschlagen; bestätigt mit leerem Zielordner kamen nur die DLLs an die
+  Spielwurzel, `archive/` und `r6/scripts/` fehlten). Bestätigte Frameworks mit leerem Zielordner
+  werden bewusst weiter ab dem Ordner mit den DLLs installiert (Hüllordner wie `bin/` fallen weg).
+  Wer die Frage früher bestätigt hat, hat einen Eintrag in der Nutzer-JSON des Spiels; `is_framework_mod`
+  läuft vor der Vermutung und findet ihn weiter – den Eintrag im Plugin-Editor löschen (steht im CHANGELOG).
 
 **WICHTIG:** Die Framework-Erkennung muss VOR dem Flatten des Archivs stattfinden, weil Flatten die Patterns zerstören kann.
 
@@ -1647,6 +1655,72 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
      nur „als alt markiert“ → Dateiseite, und Anvil merkt sich Mod-Nummer **und Ordner**
      (`_update_mod_requests`: Mod-Nummer → {Ordner: Zeit}, mehrere Varianten je Seite möglich,
      verfällt nach 24 h).
+   - **Ein Klick** (seit 05.12.2026): Klick auf das Update-Symbol in der Spalte Version
+     (`_DropTreeView._update_icon_row`: das Dekorations-Rechteck plus 3 px rundherum, nicht die
+     Versionsnummer; Hand-Zeiger beim Darüberfahren; nur Linksklick ohne Zusatztaste) meldet nach der
+     Doppelklick-Zeit `update_clicked(Ordnername)` → `_update_symbol_clicked`, dasselbe wie der
+     Rechtsklick. Ein Doppelklick verwirft das und öffnet wie bisher die Details. Jeder neue Mausdruck in
+     dieser Zeit (auch rechts) meldet den offenen Symbol-Klick sofort, noch vor dem, was der Druck
+     auslöst – nichts wird verschluckt. Den zweiten Druck eines Doppelklicks liefert Qt als
+     Doppelklick-Ereignis; `QTreeView::mouseDoubleClickEvent` reicht genau dieses Ereignis an
+     `mousePressEvent` weiter, wenn es auf einer anderen Zelle landet als der erste Druck (sonst
+     `doubleClicked` → Details); dort zählt es (Typ ≠ `MouseButtonPress`) nie als Symbol-Klick, auch nicht
+     auf dem Symbol der Nachbarzeile. Bewegt sich die Maus beim Klicken weniger als
+     `startDragDistance()`, zählt es noch als Klick. Trenner und Gruppenköpfe klappen wie bisher bei
+     jedem Linksklick (auch mit Strg/Umschalt); auf einem Trenner klappt der Klick aufs Symbol nur auf/zu.
+     Läuft für dieselbe Datei schon ein Link oder Download
+     (`_update_is_loading`, auch ein von Hand über die Nexus-Seite gestarteter), wird nicht erneut
+     angefordert (beide schrieben in dieselbe `.part`); gibt es für die Datei noch keinen Auftrag, wird er
+     eingetragen, und dieser Download ersetzt die Mod danach (ein vorhandener Auftrag bleibt). Ebenso im
+     Stapel (dort „übersprungen“). Eine gescheiterte oder leere Link-Antwort räumt `_pending_nxm_links`
+     immer ab (`_drop_pending_link`), auch ohne Update-Auftrag – sonst gälte die Datei bis zum Neustart
+     als „wird schon geladen“. Ein zweiter nxm-Link derselben Datei, solange die erste Anfrage oder
+     ihr Download noch läuft (`_update_is_loading`), schickt keine zweite Anfrage (`_handle_nxm_link`,
+     Hinweis `status.nexus_already_requested`) – sonst schrieben zwei Downloads in dieselbe `.part`, oder
+     die zweite Antwort fände nach einem Fehler der ersten keinen Eintrag mehr. „Anhalten“ im Stapel
+     löscht eine offene Anfrage nicht, sondern markiert sie `verworfen`: ihre Antwort startet keinen
+     Download; ein neuer Klick auf dieselbe Datei nimmt sie wieder auf, statt eine zweite zu schicken.
+     **Abweichung:** die Referenz weist doppelte Links ebenso ab, zeigt dafür aber ein Meldungsfenster
+     („Already Queued“ / „Already Started“); Anvil nur 5 s einen Text in der Statusleiste. Das Wiederaufnehmen
+     einer verworfenen Anfrage gibt es dort nicht.
+     **Abweichung:** die Referenz holt Updates nie selbst – ein Doppelklick auf „Version“ öffnet dort
+     die Mod-Info, und nach der Prüfung setzt sie nur den Filter „Update verfügbar“.
+   - **Alle Updates holen** (`anvil/_mainwindow/updates_batch.py`, Fenster
+     `anvil/dialogs/update_all_dialog.py`; **Abweichung:** in der Referenz gibt es das nicht): Liste
+     aller Mods mit Update-Hinweis, wie die Mod-Liste ohne Mods anderer Profile und ohne Presets
+     (eigener Bereich und eigene Installationsweiche), gruppiert nach dem Trenner darüber, Schalter = `CheckboxDelegate` der Mod-Liste.
+     „Direkt“ heißt `newest_file_id` bekannt und ≠ `file_id`; die anderen stehen grau ohne Wahl.
+     Frameworks (`plugin.is_framework_mod` über die Dateien des Mod-Ordners) stehen ebenfalls grau: ihr
+     Archiv liefe in `_install_archives` durch die Framework-Weiche, nicht durchs Ersetzen. FOMOD-Mods
+     zeigen auch im Stapel ihren Dialog (vorbelegt, im Fenster als „Installer fragt nach“ markiert, erkannt an
+     `fomod_choices.json`); Abbruch = „übersprungen“, der Stapel geht weiter.
+     Die Menüeinträge sind gesperrt ohne API-Schlüssel, während ein Stapel läuft, solange das Spiel läuft
+     oder wenn nichts zu holen ist
+     (`_updates_get_all_refresh` an `aboutToShow`).
+     Der Stapel (`_Stapel`) arbeitet streng nacheinander über den normalen Weg
+     (`_update_get_entry` → nxm → Download-Manager → `_update_install_later` → `_install_archives`).
+     Erfolg = der Auftrag in `_update_requests` wurde ausgetragen; steht er nach der Installation noch,
+     zählt die Mod als „nicht ersetzt“ und der Auftrag wird entfernt – außer der Nutzer hat selbst
+     abgelehnt (FOMOD abgebrochen, eingemischt + Nein: `_update_user_skipped`), dann „übersprungen“.
+     Auch eine Ausnahme in der Installation lässt den Stapel weiterlaufen (`finally`). HTTP 429 → Halt.
+     Eine Desktop-Verknüpfung (`anvil-launch:`) während des Stapels holt nur das Fenster nach vorn.
+     Die Framework-Erkennung merkt sich ihr Ergebnis je Ordner und Änderungszeit.
+     Ein angefordertes Update einer installierten Mod läuft nicht durch die Framework-Vermutung
+     (`detect_possible_framework`, `_update_requested`) – auch beim Ein-Klick. HTTP 429 erkennt der
+     Stapel an „429“ oder „Rate Limit“ (so meldet es `NexusAPI`) und hält mit eigenem Text an
+     (`updates.batch_stopped_rate_limit`). Das Fortschrittsfenster ist
+     fenster-modal und wird von der Modal-Prüfung in `_update_install_later` ausgenommen (andere
+     Dialoge lassen weiter warten). Wache: 90 s ohne Download-Start → wartet der Download noch in der
+     Schlange, weiter warten, sonst „keine Antwort von Nexus“. Link mit 403 → im Stapel **keine**
+     Dateiseite im Browser; zwei 403 ohne einen Erfolg → Halt mit Premium-Hinweis. Spiel läuft vor dem
+     nächsten Eintrag → Halt; Spiel startet nach dem Laden →
+     Halt, der Auftrag des schon geladenen Archivs bleibt für den Download-Reiter. „Anhalten“ bricht
+     den laufenden oder noch eingereihten Download ab; `setValue` des Fortschrittsfensters verarbeitet
+     Ereignisse, deshalb prüft `_update_batch_next` danach erneut, ob angehalten wurde. Fertiger
+     Download ohne passende `.meta` → „nicht installiert“, nächste. Eingemischte Mod + Nein im Stapel →
+     `_update_skip_archive`, das Archiv wird gar nicht installiert (einzeln: wie bisher normal weiter).
+     Der Toast öffnet das Fenster erst per `QTimer.singleShot(0)` (sonst löscht er sich mitten im Dialog). Instanzwechsel → `_update_batch_abort`. Nach einer Prüfung ohne
+     Abbruch bietet ein anklickbarer Toast „Alle holen“ an (Zahl = was der Stapel selbst holen kann).
    - **Ersetzen** (`_update_target_for`, in `_install_archives` nach Preset-/Framework-Weiche, vor
      FOMOD): ohne Rückfrage, wenn das Archiv der angeforderte Download ist; mit Rückfrage, wenn es
      genau die gemeldete neue Datei ist (`fileID` oder `newestFileName`) oder die gemerkte Mod-Nummer
@@ -1764,7 +1838,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
