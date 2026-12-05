@@ -1688,7 +1688,13 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
    - **Alle Updates holen** (`anvil/_mainwindow/updates_batch.py`, Fenster
      `anvil/dialogs/update_all_dialog.py`; **Abweichung:** in der Referenz gibt es das nicht): Liste
      aller Mods mit Update-Hinweis, wie die Mod-Liste ohne Mods anderer Profile und ohne Presets
-     (eigener Bereich und eigene Installationsweiche), gruppiert nach dem Trenner darüber, Schalter = `CheckboxDelegate` der Mod-Liste.
+     (eigener Bereich und eigene Installationsweiche), gruppiert nach dem Trenner darüber, Schalter = `CheckboxDelegate` der Mod-Liste. Der Schalter an der
+     Trenner-Überschrift schaltet die ganze Gruppe und bleibt an, solange eine Mod darin an ist (sonst sähe eine
+     einzeln abgewählte Mod aus wie eine abgeschaltete Gruppe); ein Klick auf Name oder Version schaltet die Zeile mit
+     (nur linke Taste, auch am Schalter; ein Doppelklick schaltet überall zweimal, ändert also nichts). Startgröße
+     820 × 660, auf kleinen Bildschirmen auf den freien Platz begrenzt.
+     **Abweichung:** die Referenz zeigt bei gruppierten Listen einen dritten Zustand „teilweise an“, ein Klick darauf
+     schaltet dort alle ein; Anvil zeigt „an“, und ein Klick schaltet alle aus (der Schiebe-Schalter kennt keinen Halbzustand).
      „Direkt“ heißt `newest_file_id` bekannt und ≠ `file_id`; die anderen stehen grau ohne Wahl.
      Frameworks (`plugin.is_framework_mod` über die Dateien des Mod-Ordners) stehen ebenfalls grau: ihr
      Archiv liefe in `_install_archives` durch die Framework-Weiche, nicht durchs Ersetzen. FOMOD-Mods
