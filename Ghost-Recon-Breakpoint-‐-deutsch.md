@@ -49,4 +49,4 @@ Schon das Umschalten einer einzelnen Mod kann einen vollständigen Forge-Rebuild
 - Mod deaktivieren und den erfolgreichen Restore prüfen, bevor eine größere Modliste aufgebaut wird.
 - Mods vor einer Reparatur oder Dateiprüfung durch den Launcher purgen.
 
-Reproduzierbare GRB-Probleme bitte im [GitHub Issue Tracker](https://github.com/Marc1326/Anvil-Organizer/issues) melden.
+Reproduzierbare GRB-Probleme bitte im [GitLab Issue Tracker](https://gitlab.com/Marc13261/anvil-organizer/-/issues) melden.

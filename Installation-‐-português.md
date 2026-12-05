@@ -3,7 +3,7 @@
 Um comando para instalar o Anvil com entrada no desktop e handler NXM:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/Anvil-Organizer-installer.sh | bash
+curl -sSL https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/Anvil-Organizer-installer.sh | bash
 ```
 
 Isso baixa a última AppImage para `~/Applications/`, cria uma entrada no desktop e registra o handler de links NXM. Não requer `sudo`.
@@ -12,7 +12,7 @@ Isso baixa a última AppImage para `~/Applications/`, cria uma entrada no deskto
 
 ## AppImage (manual)
 
-Baixar de [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), tornar executável, iniciar:
+Baixar de [GitLab Releases](https://gitlab.com/Marc13261/anvil-organizer/-/releases), tornar executável, iniciar:
 
 ```bash
 chmod +x Anvil_Organizer-*-x86_64.AppImage
@@ -23,7 +23,7 @@ chmod +x Anvil_Organizer-*-x86_64.AppImage
 
 ## Pacote .deb (Debian / Ubuntu)
 
-Baixar de [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), depois:
+Baixar de [GitLab Releases](https://gitlab.com/Marc13261/anvil-organizer/-/releases), depois:
 
 ```bash
 sudo apt install ./anvil-organizer_*_amd64.deb
@@ -47,7 +47,7 @@ paru -S anvil-organizer
 
 ### Instalação rápida
 ```bash
-git clone https://github.com/Marc1326/Anvil-Organizer.git
+git clone https://gitlab.com/Marc13261/anvil-organizer.git
 cd Anvil-Organizer
 chmod +x install.sh
 ./install.sh
@@ -60,7 +60,7 @@ Isso cria um ambiente virtual, instala as dependências e adiciona uma entrada n
 > ⚠️ A instalação manual não cria uma entrada no desktop. O aplicativo precisará ser iniciado pelo terminal a cada vez. Use o script de instalação ou o AppImage para uma melhor experiência.
 
 ```bash
-git clone https://github.com/Marc1326/Anvil-Organizer.git
+git clone https://gitlab.com/Marc13261/anvil-organizer.git
 cd Anvil-Organizer
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
