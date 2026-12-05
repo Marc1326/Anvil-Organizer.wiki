@@ -48,7 +48,7 @@ paru -S anvil-organizer
 ### Schnellinstallation
 ```bash
 git clone https://gitlab.com/Marc13261/anvil-organizer.git
-cd Anvil-Organizer
+cd anvil-organizer
 chmod +x install.sh
 ./install.sh
 ```
@@ -61,7 +61,7 @@ Das erstellt eine virtuelle Umgebung, installiert Abhängigkeiten und fügt eine
 
 ```bash
 git clone https://gitlab.com/Marc13261/anvil-organizer.git
-cd Anvil-Organizer
+cd anvil-organizer
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py

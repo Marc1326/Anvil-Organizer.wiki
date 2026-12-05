@@ -1595,7 +1595,7 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
    `General/last_seen_version` und `General/last_seen_notes`; frische Installation ohne Instanzen
    zeigt es nicht). Texte in `whats_new.*`. **Bei jedem Release den Text neu schreiben UND
    `NOTES_ID` ändern** — mit alter Kennung geht das Fenster nicht auf (lieber keins als ein altes).
-   Knopf „Changelog öffnen“ führt zum CHANGELOG auf GitHub.
+   Knopf „Changelog öffnen“ führt zum CHANGELOG auf GitLab.
 14. **Neue Mod landet bei der Auswahl** (seit 02.12.2026) — Die Referenz nimmt nur die Zeile unter dem
    Rechtsklick (`modlistviewactions.cpp`, `findInstallPriority`): die neue Mod kommt über die Mod, bei
    einem Trenner ans Ende seines Blocks; Menü, Knopf und Download-Reiter installieren ans Ende.
