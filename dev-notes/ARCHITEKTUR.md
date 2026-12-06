@@ -622,8 +622,10 @@ Funktionen in `mod_owners`, die eine Reihenfolge bekommen, bekommen die **von De
 die von Default zusätzlich als `shared_order` für die Ausnahmen.
 
 - **Datei** `.profiles/Default/mod_owners.json`: `owners` (Mod/Trenner → Profil; fehlt = Default),
-  `known` (alle Mods beim letzten Abgleich) und `auto_shared` (was das Einschalten geteilt hat).
-  Ein Besitzer-Profil, das es nicht gibt, zählt als Default (`load_owners()`; beim Umbenennen
+  `known` (alle Mods beim letzten Abgleich), `auto_shared` (was das Einschalten geteilt hat) und
+  `also` (weitere Profile einer Mod, nur Cyberpunk – siehe „Eine Mod in mehreren Profilen“ unten).
+  Ein Besitzer-Profil, das es nicht gibt, zählt als Default – außer die Mod liegt noch in einem
+  weiteren Profil, dann gehört sie diesem (`load_owners()`; beim Umbenennen
   ungefiltert, `raw=True`, weil der alte Ordner dann schon weg ist). Frameworks (`is_direct_install`) gehören nie
   einem Profil (`_owner_keep()`), fremde Mods stehen nicht in der modlist.txt.
 - **Einschalten** (`_apply_separation_change` → `auto_sort()`): nur in einem Profil an → gehört
@@ -697,7 +699,8 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 - **Teilen bei Trennung:** In Default lässt sich nur teilen, was Default gehört (`_share_entries()`).
   `shared_names(..., exclude)` lässt aus, was nicht mehr Default gehört;
   `exceptions` gelten immer (6c-Datei).
-- **Profil gelöscht:** seine Mods gehen nach Default (`remove_profile()`); in Default wird die Liste
+- **Profil gelöscht:** seine Mods gehen nach Default (`remove_profile()`) – außer sie liegen noch in
+  einem anderen Profil (`also`), dann gehören sie diesem; in Default wird die Liste
   gleich neu aufgebaut. **Umbenannt:** zieht mit;
   ein früheres Profil gleichen Namens vererbt nichts. Mod umbenannt/gelöscht: `mod_list_io` zieht
   mit. Sicherung: `mod_owners.json` wie `shared_mods.json` (7b); beim Wiederherstellen fällt
@@ -753,6 +756,34 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   Sicherung: `.anvil.ini` ist nicht in der ZIP (7b) – die Kopplung bleibt beim Zurückspielen, wie sie
   ist (wie `separate_profiles`).
 - Lädt Anvil dieselbe Instanz neu (z. B. nach OK in den Einstellungen), bleibt „Mods dauerhaft im Spielordner lassen“ an (`_teardown_current_instance(next_instance=…)`), und `switch_instance` rollt danach wieder aus.
+- **Eine Mod in mehreren Profilen** (seit 06.12.2026, nur Spiele mit `GameModsInSeveralProfiles = True`
+  im Plugin – heute nur Cyberpunk; Fenster-Teil `anvil/_mainwindow/multi_profile.py`). Kopf-, Augen- oder
+  Refit-Mods braucht man in mehreren Body-Profilen, jeweils mit eigener Priorität. Default bleibt dabei,
+  wie es ist: dort weder Spalte noch Rechtsklick, Teilen unverändert.
+  - Datei: `owners` behält **einen** Besitzer je Mod; neu `"also": {"Mod": ["EBB"]}` = weitere Profile.
+    `load_also()` filtert auf Mods mit Besitzer, vorhandene Nicht-Default-Profile, ohne den Besitzer selbst.
+    Alte Dateien ohne `also` bleiben gültig. `profiles_of()` / `owns()` sind die Abfragen; `visible_names`,
+    `enforce_owners`, `_split_owned`, `_move_entries` und die Collections-Auswahl nutzen `owns()`.
+  - In jedem dieser Profile ist die Mod eine normale eigene Mod: eigener Platz in dessen `modlist.txt`,
+    eigener Schalter in dessen `active_mods.json`, nicht eingefärbt.
+  - Rechtsklick „Auch in Profil nutzen …“ (`_ctx_also_in_profiles`, Dialog = `ShareProfilesDialog` mit eigenen
+    Texten; nur eigene Mods, keine Trenner/Frameworks/Geteiltes, nur wenn es ein weiteres Profil gibt) →
+    `set_profiles()`. Abgewählt: dort aus; fällt der Besitzer weg, übernimmt ein anderes Profil. Neu dazu:
+    `_place_in_profile` reiht sie per `place_like` an dieselbe Stelle wie hier (Nachbarn und Trenner, die
+    das Zielprofil hat) und schaltet sie an, wenn sie hier an ist.
+  - Spalte „Auch in“ (`COL_ALSO_IN`, `_mark_also_rows`): andere Profile mit dem Platz dort, gezählt wie
+    die Prioritäts-Spalte (nur vorhandene Mods, jede einmal), grau = dort aus, Tooltip je Profil.
+  - Löschen: liegt sie noch in anderen Profilen, nur `remove_from_profile()` (Ordner bleibt, das Fenster
+    sagt es); erst das letzte Profil löscht den Ordner.
+  - „In Profil verschieben“: wandert nur aus **diesem** Profil (`move()`); liegt sie im Ziel schon, bleibt
+    sie dort an ihrem Platz (war sie hier an, ist sie es dort auch) – auch, wenn sie mit ihrem Trenner
+    kommt. Nach Default erst, wenn sie nur noch in einem Profil liegt – sonst Hinweis
+    `toast.multi_not_to_default` (auch für Mods unter einem verschobenen Trenner).
+  - Mod umbenennen/löschen, Profil umbenennen/löschen ziehen `also` mit (beim Löschen des Besitzers wird
+    das erste weitere Profil Besitzer, das es noch gibt). `auto_sort()` (Trennung aus/an, Sicherung
+    zurückgespielt) behält Besitzer und `also`, solange die Mod nur in diesen Profilen an ist; bekommt sie
+    einen neuen Besitzer, ist sie wieder eine Mod in einem Profil. `forget_known()` lässt `also` stehen.
+  - Kein Spiel / Speicher nicht erreichbar: Spalte aus (`set_also_in_available(False)` in `instances.py`).
 
 ---
 
@@ -891,7 +922,8 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    `RestoreResult` (`mit_reihenfolge`, `einstellungen` = Profil → Namen der Spiel-Einstellungen,
    die aus der Sicherung in die Kopie geschrieben wurden; auch bei einem Fehler mittendrin). Geschrieben werden nur Einträge, die in der ZIP stehen — ältere Sicherungen ohne die
    neuen Dateien lassen diese unberührt. Ausnahme: Die jetzige `mod_owners.json` verliert ihr
-   `known`, auch wenn die Sicherung keine enthält (6d).
+   `known`, auch wenn die Sicherung keine enthält (6d). `also` (Mods in mehreren Profilen) kommt mit
+   der Datei zurück und übersteht das folgende `auto_sort()`.
 2. Reihenfolge und Aktiv-Status werden über `mod_list_io` geschrieben (`write_profile_modlist`
    mit `propagate=False`, `write_active_mods`; ohne Profil Default `write_global_modlist`), nie als
    Rohkopie. Jedes Profil bekommt seine gesicherte Reihenfolge, zusammengeführt mit seiner jetzigen;
@@ -1149,7 +1181,7 @@ Seit 14.09.2026 (#111, #112).
   ausgeblendet, springt die Sortierung auf Priorität aufsteigend. Die
   Schalter-Spalte ist nicht sortierbar.
 - Zusatzspalten hängen hinten an (die Nummern 0–6 bleiben stabil), sind
-  standardmäßig aus und kosten keinen neuen Plattenzugriff:
+  standardmäßig aus und kosten keinen neuen Plattenzugriff (Ausnahme „Auch in“, siehe Tabelle):
 
 | Spalte | Konstante | Datenquelle |
 |---|---|---|
@@ -1157,6 +1189,7 @@ Seit 14.09.2026 (#111, #112).
 | Größe | `COL_SIZE` | `ModEntry.total_size` aus der ModIndex-Statistik (`.modindex.json`) |
 | Download-Datum | `COL_DOWNLOAD_DATE` | Archiv laut meta.ini `installationFile`, ohne Treffer über den Archivnamen Rückfall auf den Mod-Ordner aus der Archiv-`.meta`; Werte aus dem ohnehin laufenden Downloads-Scan, nachgereicht per Signal `GamePanel.downloads_scanned` → `ModListModel.set_archive_stats()`; fehlt das Archiv, bleibt das Feld leer |
 | Archivgröße | `COL_ARCHIVE_SIZE` | wie Download-Datum (beide lesen über `ModListModel.archive_info()`) |
+| Auch in | `COL_ALSO_IN` | `modlist.txt` + `active_mods.json` der anderen Profile (`_mark_also_rows`, 6d); nur angeboten bei `GameModsInSeveralProfiles`, getrennten Profilen und nicht in Default (`set_also_in_available`), dort von Anfang an sichtbar; fehlt sie kurz (Default, anderes Spiel), springt die Sortierung still auf Priorität und kommt mit der Spalte zurück; Zeichnen `AlsoInDelegate` |
 
 Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod_list_model` importierbar).
 
@@ -1282,7 +1315,7 @@ Log · Statusleiste
 #### Aufbau mit Kästen (`anvil/_mainwindow/layout.py`, Design Cyberpunk)
 
 ```
-┌ Werkzeugleiste: ☰ · Instanzen · Ordner · Plugins · Aktualisieren · Sicherung … Instanz · Hell/Dunkel · Glocke · ? ┐
+┌ Werkzeugleiste: ☰ · Instanzen · Ordner · Plugins · Aktualisieren · Sicherung …  Instanz  … Hell/Dunkel · Glocke · ? ┐
 ├ Downloads · Spielstände · Daten · Plugins ─────────────┐┌ Frameworks ─────────┐   layoutTopSplitter
 ├ Profile ┐┌Filter┐┌ Mods (Kopf + Suche) ──────────────┐┌ Mod-Details ──┐          mainSplitter
 │ Karten  ││ »    ││ Liste                              ││ Reiter         │
@@ -1292,6 +1325,11 @@ Log · Statusleiste
 Log (CollapsibleSectionBar) · Statusleiste
 ```
 
+- Spielauswahl: `CenteredSlot` (`anvil/widgets/instance_dropdown.py`) ersetzt den `toolbarSpacer`, nimmt
+  den freien Platz und setzt die Auswahl auf die Mitte der **ganzen** Leiste (bei schmalem Fenster so weit
+  versetzt, dass sie nichts überdeckt). Im Cyberpunk-Design ist `InstanceDropdown` fest
+  `CYBER_WIDTH` (200 px) breit, zeigt unten nur „Profil: …“, kürzt mit „…“ und hat Name, Store und Profil
+  im Tooltip; Dunkel/Hell: Mindestbreite, kein Tooltip (`apply_theme_metrics`).
 - `_LayoutMixin._build_layout()` baut alles unterhalb der Werkzeugleiste. Kästen sind
   `PanelBox` (`anvil/widgets/panel_box.py`, objectName `panelBox`, Titel `panelBoxTitle`).
 - **GamePanel bleibt Steuerobjekt** (Spiel, Downloads, Start, Deploy), steht aber
@@ -1480,7 +1518,8 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 - **Cyberpunk-Aufbau:** Template wie immer, danach werden alle `border-radius` auf 0
   gesetzt (`_square()`) und `modern/anvil-cyberpunk.qss` **hinten** angehängt – gleiche
   Selektoren dort gewinnen. Darin: umrandete Knöpfe (Hauptfarbe; Zweitknöpfe wie
-  Abbrechen/Zurück/Hell in der Zweitfarbe), Monospace für Spaltenköpfe, Leistentitel,
+  Abbrechen/Zurück/Hell in `{{button2}}`/`{{button2_soft}}` = Zweitfarbe, bei pinker Zweitfarbe –
+  Paare neon und night, `_is_pink()` – die Hauptfarbe), Monospace für Spaltenköpfe, Leistentitel,
   Zahlen und Statuszeile, Bereichsleisten mit 3-px-Akzentkante. Dunkel und Hell bleiben
   dadurch byte-gleich.
 - **Laufzeit-Palette für Paint-Code:** `theme_color(rolle)` liefert den aktiven Token.
@@ -1537,6 +1576,9 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 4. **Framework Direct-Install** — MO2 verwaltet keine Frameworks. Anvil kopiert sie ins Game-Dir.
 4b. **Eigene Bereiche statt einer Liste** — MO2 zeigt jede Mod in einer einzigen Liste und filtert höchstens. Anvil zieht ganze Mod-Klassen (Frameworks, Charakter-Presets) in eigene Bereiche unter der Liste. Aus Default geteilte Mods stehen gedämpft in der Liste (6c).
 5. **Persistent Deploy** — Symlinks bleiben nach Game-Ende bestehen (kein VFS das beendet wird).
+5b. **Löschen nimmt eine Mod in mehreren Profilen nur aus diesem Profil** — Die Referenz löscht beim
+   Entfernen immer den Mod-Ordner (`ModListViewActions::removeMods`). Bei „Eine Mod in mehreren Profilen“
+   (6d, nur Cyberpunk) bleibt der Ordner, solange noch ein anderes Profil die Mod hat.
 6. **Zwischengespeicherte Dateilisten** — MO2 liest den Mod-Baum bei jedem Refresh neu
    (`DirectoryRefresher::refresh()`). Anvil merkt sich die Dateiliste je Mod in
    `.modindex.json`, sonst dauert der Start bei mehreren hundert Mods zu lange.
@@ -1962,7 +2004,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
