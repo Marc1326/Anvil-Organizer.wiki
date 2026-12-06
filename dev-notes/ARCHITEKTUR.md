@@ -553,25 +553,30 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   Anvil-Versionen brauchen dadurch nichts davon zu wissen. Aufgerufen beim
   Laden der Liste (auch beim Profilwechsel, der die Liste neu liest), nach dem
   Umsortieren und nach dem Dialog.
-- **Ganz unten im Zielprofil:** Neu Geteiltes (neu in `applied` und dort noch aus; ein in
-  Default nur aus- und wieder angeschaltetes zählt nicht als neu)
-  kommt in der Reihenfolge des Zielprofils ans Ende (`_move_to_bottom()`), also auf
-  die niedrigste Priorität — die eigenen Mods des Profils gewinnen. Ein Trenner, dessen
-  geteilte Mods alle neu sind und unter dem im Zielprofil nichts anderes steht, wandert mit
-  (ein geteilter Trenner ganz ohne Mods bleibt, wo er ist);
-  sonst reiht sich eine neue Mod am Ende ihres geteilten Trenners ein (eigene Mods behalten
-  ihren Trenner und dessen Zielpfad). Eine einzeln geteilte Mod unter einem Trenner mit eigenem
-  Zielpfad (`pinned`, aus den Trennern mit `deploy_path`) behandelt `_move_to_bottom()` genauso —
-  sonst landete sie im Zielprofil im Spielordner statt im Zielpfad. Jede andere einzeln geteilte Mod
-  kommt ans Ende, aber vor eine Schlussgruppe, deren Trenner geteilt ist, einen Zielpfad hat oder
-  bei getrennten Profilen einem anderen Profil gehört (im Zielprofil unsichtbar; `owners` an
-  `sync_profiles()`) (`_bottom_position()`). **Grenze:** Das gilt nur beim Teilen. Bekommt der Trenner seinen Zielpfad
-  erst danach, bleibt die Mod im Zielprofil, wo sie steht (dort ggf. im Spielordner) — allgemein gilt
-  ein Zielpfad je Profil für die Mods, die *in dessen Reihenfolge* unter dem Trenner stehen. Was im Zielprofil schon an war, bleibt, wo es ist — im Spiel
-  ändert sich dadurch nichts (wichtig für die Umstellung und das Einschalten der
-  Trennung). Aufheben schaltet aus, verschiebt nichts. Ändert der Abgleich die
-  Reihenfolge des aktuellen Profils, ordnet `_follow_order_on_disk()` die Einträge im
-  Speicher nach.
+- **Neben dem Nachbarn, sonst ganz unten im Zielprofil:** Neu Geteiltes (neu in `applied` und dort
+  noch aus; ein in Default nur aus- und wieder angeschaltetes zählt nicht als neu) kommt seit 05.12.2026
+  bei getrennten Profilen (`owners` gesetzt → `beside`) direkt **über** die nächste geteilte Mod, die in
+  Default unter ihm steht und die das Zielprofil auch hat (`_neighbour_below()`, gleicher Trenner in
+  Default; was dazwischen fehlt, wird übersprungen) – sonst landete eine Übersetzung unter ihrem Original
+  und verlöre im Spiel. Steht der Nachbar im Zielprofil unter einem anderen Trenner, gilt das nur, wenn
+  keiner der beiden gesperrt ist (geteilt, Zielpfad, unsichtbar). Ohne Nachbarn kommt es in der Reihenfolge
+  des Zielprofils ans Ende (`_move_to_bottom()`), also auf die niedrigste Priorität — die eigenen Mods des
+  Profils gewinnen. Ein Trenner, dessen geteilte Mods alle neu sind und unter dem im Zielprofil nichts
+  anderes steht, wandert mit (ein geteilter Trenner ganz ohne Mods bleibt, wo er ist) – bei getrennten
+  Profilen hinter den Block des nächsten geteilten Trenners, der in Default über ihm steht und den das
+  Zielprofil hat (`_separator_above()`), ohne solchen Vorgänger (oder ohne Trennung) ans Ende; sonst reiht
+  sich eine neue Mod am Ende ihres geteilten Trenners ein (eigene Mods behalten ihren Trenner und dessen
+  Zielpfad). Eine einzeln geteilte Mod unter einem Trenner mit eigenem Zielpfad (`pinned`, aus den Trennern
+  mit `deploy_path`) behandelt `_move_to_bottom()` genauso — sonst landete sie im Zielprofil im Spielordner
+  statt im Zielpfad. Jede andere einzeln geteilte Mod kommt ans Ende, aber vor eine Schlussgruppe, deren
+  Trenner geteilt ist, einen Zielpfad hat oder bei getrennten Profilen einem anderen Profil gehört (im
+  Zielprofil unsichtbar; `owners` an `sync_profiles()`) (`_bottom_position()`). **Grenze:** Das gilt nur
+  beim Teilen. Bekommt der Trenner seinen Zielpfad erst danach, bleibt die Mod im Zielprofil, wo sie steht
+  (dort ggf. im Spielordner) — allgemein gilt ein Zielpfad je Profil für die Mods, die *in dessen
+  Reihenfolge* unter dem Trenner stehen. Was im Zielprofil schon an war, bleibt, wo es ist — im Spiel
+  ändert sich dadurch nichts (wichtig für die Umstellung und das Einschalten der Trennung). Aufheben
+  schaltet aus, verschiebt nichts. Ändert der Abgleich die Reihenfolge des aktuellen Profils, ordnet
+  `_follow_order_on_disk()` die Einträge im Speicher nach.
   Hat das andere Profile geändert, lesen die Profilkarten (Aufbau mit Kästen)
   ihre Zahlen neu (`ProfileCards.refresh_counts()`).
   Der Abgleich ändert nie, *was* geteilt ist — eine leere Reihenfolge oder ein
@@ -588,7 +593,8 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   Toast), „Auswahl/Alle an/aus“ übergeht sie (`_ctx_enable_selected`), und
   `_write_current_modlist()` hält sie an. Ziehen ist erlaubt — es ist die Reihenfolge
   dieses Profils. Einen eigenen Bereich „Aus Default“ gibt es seit 29.11.2026 nicht mehr.
-- **Installieren und Umsortieren im Zielprofil** ändern nur dessen Reihenfolge (7d).
+- **Installieren und Umsortieren im Zielprofil** ändern nur dessen Reihenfolge (7d) – außer an geteilten
+  Mods im mit Default gekoppelten Profil (dort zieht Default nach, siehe „Default koppeln“).
 - **„Trenner aufräumen“** (`_tidy_kandidaten`) lässt Geteiltes in Ruhe.
 - **Profilwechsel** liest die Liste neu ein (`_reload_mod_list()`, eigene Reihenfolge je
   Profil); der Abgleich läuft erst darin, wenn die Einträge zum neuen Profil gehören — mit
@@ -663,7 +669,8 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   das Unsichtbare dahinter vor ihn — es bleibt in seiner alten Gruppe —, aber nur, wenn es mit keiner
   übersprungenen Mod im **aktuellen** Profil zusammen an ist (`_together_fn()`, Stand im Speicher);
   sonst bliebe die Ladereihenfolge nicht gleich, und es bleibt stehen. Die anderen Profile haben
-  seit 29.11.2026 ihre eigene Reihenfolge (7d) — ein Zug hier ändert an ihnen nichts. Das frühere
+  seit 29.11.2026 ihre eigene Reihenfolge (7d) — ein Zug hier ändert an ihnen nichts, außer an
+  geteilten Mods (seit 05.12.2026, `_follow_shared_order()`, siehe „Default koppeln“). Das frühere
   Sicherheitsnetz für die Ladereihenfolge anderer Profile (`_keep_load_order()`, `together_net`) ist
   deshalb entfernt: hier ordnet der Nutzer selbst, ein ausgeblendetes Preset wandert mit seinem Trenner.
   **Installieren:** `before_block()` zieht die Einfügestelle vor ausgeblendete Trenner-Blöcke
@@ -755,6 +762,30 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   Abbau einer Instanz setzt die Anzeige zurück (BG3 und „kein Spiel“ setzen sie sonst nie neu).
   Sicherung: `.anvil.ini` ist nicht in der ZIP (7b) – die Kopplung bleibt beim Zurückspielen, wie sie
   ist (wie `separate_profiles`).
+  **Gleiche Reihenfolge** (seit 05.12.2026, `shared_mods.align_order()`/`align_blocks()`): Default und das
+  gekoppelte Profil haben für alles aus Default Geteilte dieselbe Reihenfolge, egal wo geschoben wird.
+  Jeder Abgleich (`_sync_all_profiles` → `_align_coupled`) und das Koppeln (vor dem Ausrollen) richten das
+  gekoppelte Profil nach Default; ein Zug im gekoppelten Profil zieht vorher Default nach
+  (`_follow_shared_order` in `_on_mods_reordered`, vor `_sync_shared_mods` – sonst holte der Abgleich ihn
+  zurück). `align_blocks`: Von den Blöcken der geteilten Trenner bleiben so viele wie möglich stehen
+  (`_kept_blocks`: längste Folge, die schon wie in der Quelle steht; bei Gleichstand die oberen); die
+  übrigen kommen direkt hinter den Block, der in der Quelle über ihnen steht (ohne solchen vor den
+  ersten geteilten Block) – sonst schöbe ein neu geteilter Trenner, der noch ganz unten steht, einen
+  alten Block unter die eigenen Mods. Alle anderen
+  Blöcke (eigene Trenner des Profils, unsichtbare) bleiben stehen. Doppelte Namen in einer der Listen: kein
+  Abgleich. Eine Mod wechselt den Trenner (dort direkt über die nächste geteilte Mod darunter) nur, wenn
+  alter **und** neuer Trenner geteilt sind (gibt es in beiden Profilen) – dann landen ihre Dateien am
+  selben Ort wie in der Quelle; steht sie unter einem eigenen Trenner, bleibt sie dort (sonst holte der
+  Abgleich den Zug zurück). Innerhalb eines Trenners rücken die gemeinsamen Mods auf ihre Plätze
+  (`follow_order`), eigene Mods des Profils rühren sich nicht. Beim ersten Ausrichten und beim Koppeln legt
+  `align_order` vorher `modlist.txt.vor-angleichen-<Datum>` ab (`has_align_backup`), nicht bei jedem Zug.
+  Ändert der Abgleich das gekoppelte Profil von selbst, steht das in der Log-Leiste (`log.order_aligned`,
+  `log.order_aligned_backup`) – sonst wundert man sich, warum plötzlich eine andere Mod gewinnt. Andere
+  Profile, in die geteilt ist, ziehen nur die verschobenen Mods neben denselben Nachbarn wie in Default
+  (`follow_moved`, unter ihrem Trenner) – nach einem Zug in Default und nach einem Zug im gekoppelten
+  Profil (dann hat Default ihn übernommen). Auch zwischen Default und dem gekoppelten Profil geht ein Zug
+  zuerst über `follow_moved` (nur die gezogene Mod rückt, keine andere rutscht an einer eigenen Mod
+  vorbei); `align_order` richtet danach nur noch aus, was davor schon abwich.
 - Lädt Anvil dieselbe Instanz neu (z. B. nach OK in den Einstellungen), bleibt „Mods dauerhaft im Spielordner lassen“ an (`_teardown_current_instance(next_instance=…)`), und `switch_instance` rollt danach wieder aus.
 - **Eine Mod in mehreren Profilen** (seit 06.12.2026, nur Spiele mit `GameModsInSeveralProfiles = True`
   im Plugin – heute nur Cyberpunk; Fenster-Teil `anvil/_mainwindow/multi_profile.py`). Kopf-, Augen- oder
@@ -1051,6 +1082,8 @@ Fallout 4, Starfield die `iniFiles()` im Dokumente-Ordner, BG3 `graphicSettings.
 Jedes Profil hat seine eigene Ladereihenfolge mit eigenen Trennern in `.profiles/<Profil>/modlist.txt`.
 Umsortieren, Trenner anlegen, Installieren, Sammlungen und Presets ändern nur die Liste des aktuellen
 Profils (`_read_order()` / `_write_order()` in `_mainwindow/helpers.py`, Ziel `_order_profile()`).
+Ausnahme seit 05.12.2026: geteilte Mods bei getrennten Profilen – Default und das gekoppelte Profil
+ziehen sich gegenseitig nach, andere Profile ziehen in Default Verschobenes nach (6d, „Gleiche Reihenfolge“).
 
 - **Lesen:** `read_profile_modlist(profil)` — nach der Umstellung die eigene Datei; vorher oder ohne
   eigene Datei `.profiles/modlist.txt`. Damit liest kein Profil je eine leere Liste (sonst gälten beim
@@ -1086,7 +1119,9 @@ Profils (`_read_order()` / `_write_order()` in `_mainwindow/helpers.py`, Ziel `_
   (`_game_panel/deploy.py`) und die REDmod-Prüfung (`_game_panel/redmod.py`) lesen die Reihenfolge
   des Profils, mit dem gestartet wird (`read_profile_modlist(profiles/<Profil>)`). Wie ausgerollt
   wird, ist unverändert. Ebenso Sammlungs-Export, Script Merger (`tools.py`).
-- **Aus Default Geteiltes** steht im Zielprofil an seinem Platz, neu geteilt ganz unten (6c).
+- **Aus Default Geteiltes** steht im Zielprofil an seinem Platz, neu geteilt ganz unten – bei getrennten
+  Profilen direkt über seinem Nachbarn aus Default (6c); im gekoppelten Profil nach Default ausgerichtet
+  („Gleiche Reihenfolge“).
 - **Zurück auf eine alte Version:** Die liest `.profiles/modlist.txt` = Reihenfolge von Default für
   alle Profile. Hat beim nächsten Laden jemand anderes die gemeinsame Liste geschrieben
   (`shared_changed_elsewhere()`: lesbar, nicht leer, Abdruck weicht vom Merker ab), wird sie nach einer
@@ -1632,7 +1667,11 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
    (`profile.cpp`, eigene Liste je Profil; das Kontextmenü in `modlistcontextmenu.cpp` kennt nur
    „Enable/Disable selected“). Anvil schreibt im Profil Default Geteiltes in die
    `active_mods.json` anderer Profile (Abschnitt 6c) und kann Profile trennen (6d): Die Referenz
-   zeigt in jedem Profil alle Mods.
+   zeigt in jedem Profil alle Mods. Seit 05.12.2026 schreibt Anvil bei getrennten Profilen auch die
+   `modlist.txt` anderer Profile: das mit Default gekoppelte Profil bekommt für Geteiltes die Reihenfolge
+   von Default (und umgekehrt), andere Profile ziehen verschobene geteilte Mods nach („Gleiche
+   Reihenfolge“ in 6d). In der Referenz schreibt eine Prioritätsänderung nur die Liste des eigenen
+   Profils (`profile.cpp`, `setModPriority` → `doWriteModlist`).
 13. **Fenster „Was ist neu“** — einmal nach einem Update (`anvil/core/whats_new.py`, Einstellungen
    `General/last_seen_version` und `General/last_seen_notes`; frische Installation ohne Instanzen
    zeigt es nicht). Texte in `whats_new.*`. **Bei jedem Release den Text neu schreiben UND
