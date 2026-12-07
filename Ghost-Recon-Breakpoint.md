@@ -49,4 +49,4 @@ A single mod toggle can trigger a complete Forge rebuild. Large archives may the
 - Deactivate the mod and confirm that restore succeeds before building a larger setup.
 - Purge mods before using a launcher repair or file-verification function.
 
-Please report reproducible GRB problems through the [GitLab issue tracker](https://gitlab.com/Marc13261/anvil-organizer/-/issues).
+Please report reproducible GRB problems through the [GitHub issue tracker](https://github.com/Marc1326/Anvil-Organizer/issues).

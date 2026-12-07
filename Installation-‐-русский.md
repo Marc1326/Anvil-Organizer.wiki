@@ -3,7 +3,7 @@
 Одна команда для установки Anvil с ярлыком и обработчиком NXM-ссылок:
 
 ```bash
-curl -sSL https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/Anvil-Organizer-installer.sh | bash
+curl -sSL https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/Anvil-Organizer-installer.sh | bash
 ```
 
 Скрипт загружает последнюю AppImage в `~/Applications/`, создаёт ярлык на рабочем столе и регистрирует обработчик NXM-ссылок. `sudo` не требуется.
@@ -12,7 +12,7 @@ curl -sSL https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/Anvil-Organize
 
 ## AppImage (вручную)
 
-Скачать с [GitLab Releases](https://gitlab.com/Marc13261/anvil-organizer/-/releases), сделать исполняемым, запустить:
+Скачать с [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), сделать исполняемым, запустить:
 
 ```bash
 chmod +x Anvil_Organizer-*-x86_64.AppImage
@@ -23,7 +23,7 @@ chmod +x Anvil_Organizer-*-x86_64.AppImage
 
 ## Пакет .deb (Debian / Ubuntu)
 
-Скачать с [GitLab Releases](https://gitlab.com/Marc13261/anvil-organizer/-/releases), затем:
+Скачать с [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), затем:
 
 ```bash
 sudo apt install ./anvil-organizer_*_amd64.deb
@@ -47,8 +47,8 @@ paru -S anvil-organizer
 
 ### Быстрая установка
 ```bash
-git clone https://gitlab.com/Marc13261/anvil-organizer.git
-cd anvil-organizer
+git clone https://github.com/Marc1326/Anvil-Organizer.git
+cd Anvil-Organizer
 chmod +x install.sh
 ./install.sh
 ```
@@ -60,8 +60,8 @@ chmod +x install.sh
 > ⚠️ Ручная установка не создаёт ярлык на рабочем столе. Приложение придётся запускать из терминала каждый раз. Используйте скрипт установки или AppImage для лучшего опыта.
 
 ```bash
-git clone https://gitlab.com/Marc13261/anvil-organizer.git
-cd anvil-organizer
+git clone https://github.com/Marc1326/Anvil-Organizer.git
+cd Anvil-Organizer
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py
