@@ -1979,8 +1979,10 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
     eingestellt, `_updates_mark_touched`. Bewusst **nicht**: Framework-Vermutung `detect_possible_framework`
     (fragt), Update-Prüfung nach der Installation (Collections legen Versionen fest; die tägliche Prüfung
     übernimmt), `_install_depth`. **Einsortieren** `_collection_place`: Trenner der Collection, darunter ihre
-    Ordner in `anvil_order`, im Zielprofil an (`enable`: nur die gerade neuen – beim Nochmal-Versuchen bleibt eine ausgeschaltete Mod
-    aus); ein neuer Block kommt **vor den ersten Trenner** (Mods ohne Trenner oben bleiben darüber, ohne
+    Ordner in `anvil_order`; an geht nur der Trenner, **neu geladene Mods bleiben aus** (`enable=[]`, seit 07.12.:
+    einschalten entscheidet der Nutzer, das Auswahlfenster sagt „kommt ausgeschaltet“), wiederverwendete schaltet
+    `_collection_reuse` an; Charakter-Presets ebenso aus (`_install_presets_from(..., enable=False)`), Frameworks laufen sofort. meta `version`/`newestVersion` kommen aus der Collection (der Download kennt nur die
+    neueste Fassung der Seite); ein neuer Block kommt **vor den ersten Trenner** (Mods ohne Trenner oben bleiben darüber, ohne
     Trenner ans Ende), ein vorhandener Trenner behält seinen Platz, wenn er im Zielprofil an ist
     (in anderen Profilen steht er nach 7d aus und ganz unten – dann gilt er als neu) und nicht das Ziel „neues
     Profil“ ist (`fresh`); eine doppelt gelistete Datei (gleiche Auswahl) wird nur einmal geladen und
