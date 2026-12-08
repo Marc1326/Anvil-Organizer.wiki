@@ -1548,7 +1548,7 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 - **Schriftgrößen:** Grundschrift `* { font-size: 12px }` gilt fürs Hauptfenster. Alle Fenster
   (Dialoge) bekommen über `QDialog QWidget { font-size: 14px }` größere Schrift (Marc, 08.12.2026);
   Regeln mit ID (`#…`) gewinnen und sind in Dialogen auf 12–17 px angehoben. Spaltenköpfe in
-  Dialogen 12 px. Schrift nie per `setStyleSheet` im Widget setzen – `objectName` + Regel im QSS.
+  Dialogen 12 px. Menüs (`QMenu`: Rechtsklick, ☰, ?) ebenfalls 14 px. Schrift nie per `setStyleSheet` im Widget setzen – `objectName` + Regel im QSS.
   Widget-eigenes `setStyleSheet` gewinnt in Qt **immer** gegen das Design; wo es (alt) noch
   Schriftgrößen setzt (Mod-Detail, Instanz-Assistent), sind sie auf 13–14 px angehoben.
   Feste Dialoggrößen (Einstellungen, FOMOD, Instanz-Manager) über
