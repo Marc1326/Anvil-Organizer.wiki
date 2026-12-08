@@ -1676,6 +1676,8 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
    `General/last_seen_version` und `General/last_seen_notes`; frische Installation ohne Instanzen
    zeigt es nicht). Texte in `whats_new.*`. **Bei jedem Release den Text neu schreiben UND
    `NOTES_ID` ändern** — mit alter Kennung geht das Fenster nicht auf (lieber keins als ein altes).
+   Ausnahme: Ein reiner Paket-Release ohne Neues in Anvil (z. B. 2.0.1, nur Flatpak-Laufzeit) lässt
+   `NOTES_ID` stehen — wer die Vorversion schon hat, sieht kein Fenster, wer älter ist, bekommt deren Text.
    Knopf „Changelog öffnen“ führt zum CHANGELOG auf GitHub.
    **Release (seit 2.0.0, 07.12.2026):** veröffentlicht wird auf GitHub (`./release.sh X.Y.Z` von `main`).
    Der CHANGELOG-Abschnitt `## [X.Y.Z]` ist Pflicht und wird der Release-Text (englisch) — fehlt er,
