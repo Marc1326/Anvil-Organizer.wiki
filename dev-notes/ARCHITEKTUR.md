@@ -1,6 +1,6 @@
 # Anvil Organizer — Architektur-Dokumentation
 
-**Letzte Aktualisierung:** 2026-12-07
+**Letzte Aktualisierung:** 2026-12-08
 **Zweck:** Diese Datei beschreibt wie Anvil aufgebaut ist. Sie ist die verbindliche Referenz für alle Entwickler (CC, Claude, Agents). Bevor Code geändert wird, muss diese Datei gelesen werden.
 
 ---
@@ -1545,6 +1545,16 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 | Hell | `Anvil Hell` | Akzent wie Dunkel | `modern/light/` |
 | Cyberpunk | `Anvil Cyberpunk` (Anzeige „Cyberpunk“) | Farbpaar `style/cyber_pair` | `modern/cyberpunk/` |
 
+- **Schriftgrößen:** Grundschrift `* { font-size: 12px }` gilt fürs Hauptfenster. Alle Fenster
+  (Dialoge) bekommen über `QDialog QWidget { font-size: 14px }` größere Schrift (Marc, 08.12.2026);
+  Regeln mit ID (`#…`) gewinnen und sind in Dialogen auf 12–17 px angehoben. Spaltenköpfe in
+  Dialogen 12 px. Schrift nie per `setStyleSheet` im Widget setzen – `objectName` + Regel im QSS.
+  Widget-eigenes `setStyleSheet` gewinnt in Qt **immer** gegen das Design; wo es (alt) noch
+  Schriftgrößen setzt (Mod-Detail, Instanz-Assistent), sind sie auf 13–14 px angehoben.
+  Feste Dialoggrößen (Einstellungen, FOMOD, Instanz-Manager) über
+  `ui_helpers.fixed_size_on_screen()` – nie größer als der freie Bildschirm.
+- **Linkfarbe:** QSS kennt keine; `apply_theme()` setzt `QPalette.Link`/`LinkVisited` der
+  QApplication auf `{{accent}}` (`_apply_link_color()`).
 - **Name „Anvil Cyberpunk“:** „Cyberpunk“ allein war ein altes klassisches Theme.
   `migrate_theme_settings()` stellt jeden nicht-modernen Namen (also auch das alte
   „Cyberpunk“) beim Start auf „Anvil Dunkel“ um – das neue Design ist davon nicht betroffen.
@@ -1568,7 +1578,7 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   Paint-Code fragt `theme_radius(px)` (gibt im eckigen Design 0), Widget-eigenes QSS
   läuft durch `theme_corners(qss)`. Benutzt in: Mod-Liste (Schalter, Trennerbalken,
   Konflikt-Badge, Kategorie-Pill), Profilleiste, Cover-Knopf, Kategorie-Chips im
-  Mod-Detail, Log-Bereich, Toast, Programme-Dialog, Instanz-Chip (Werkzeugleiste),
+  Mod-Detail, Log-Bereich, Toast, Instanz-Chip (Werkzeugleiste),
   Instanz-Manager (Auswahl, Chips, Farbfelder), Spielkacheln im Assistenten, Glasschicht
   der Spielsperre.
   Der Log-Bereich setzt sein QSS nur beim Anlegen – nach einem Live-Wechsel
