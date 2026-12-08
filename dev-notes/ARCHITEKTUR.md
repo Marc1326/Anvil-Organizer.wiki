@@ -1679,6 +1679,11 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
    Ausnahme: Ein reiner Paket-Release ohne Neues in Anvil (z. B. 2.0.1, nur Flatpak-Laufzeit) lässt
    `NOTES_ID` stehen — wer die Vorversion schon hat, sieht kein Fenster, wer älter ist, bekommt deren Text.
    Knopf „Changelog öffnen“ führt zum CHANGELOG auf GitHub.
+   **Aufbau von `whats_new.items`** (seit 2.0.2): eine Zeile je Eintrag — `# Gruppe`, `- Name | kurze
+   Beschreibung`, `- Punkt ohne Namen`. `parse_items()`/`items_html()` machen daraus Rich-Text
+   (Gruppe groß + fett, Name fett, Beschreibung darunter) in einer Scroll-Fläche; die Schriftgröße
+   (14 px) kommt aus dem Theme (`#whatsNewDialog QLabel` in `anvil-modern.qss`). Alle 7 Sprachen
+   brauchen dieselbe Gliederung (Test `tests/test_whats_new_gestaltung.py`).
    **Release (seit 2.0.0, 07.12.2026):** veröffentlicht wird auf GitHub (`./release.sh X.Y.Z` von `main`).
    Der CHANGELOG-Abschnitt `## [X.Y.Z]` ist Pflicht und wird der Release-Text (englisch) — fehlt er,
    bricht `release.sh` vor dem Versionssprung ab (Beta: Text „Release vX.Y.Zb1“). GitLab ist nur
