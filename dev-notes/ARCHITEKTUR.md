@@ -1159,6 +1159,12 @@ ziehen sich gegenseitig nach, andere Profile ziehen in Default Verschobenes nach
 - Dienen nur zur visuellen Gruppierung in der GUI
 - Beim Sortieren der Mod-Liste bleiben sie als Überschriften stehen; sortiert wird innerhalb ihres Blocks (siehe 8b)
 - Kompatibel mit MO2-Format
+- **Auffang-Trenner „Nicht einsortiert“** (`anvil/_mainwindow/separators.py`): Neue Mods ohne Zielzeile
+  landen darunter; Anvil legt ihn beim ersten Zugang an (Schlüssel `catchall_separator` in `.anvil.ini`).
+  Er heißt **immer** so: Anerkannt wird nur ein Trenner mit `separator.catch_all_default` aus einer der
+  7 Sprachdateien (`_sammel_namen()`, damit ein Sprachwechsel keinen zweiten erzeugt). Umbenannt wird er
+  ein normaler Trenner — `_follow_separator_rename` leert den Schlüssel, der nächste Zugang legt wieder
+  „Nicht einsortiert“ an (Marc, 08.12.2026). Der Preset-Trenner folgt dagegen dem Umbenennen.
 
 ---
 
