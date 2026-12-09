@@ -695,7 +695,8 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   Ausschalten gilt; zurück in Default fällt sie weg. Was Default im Zielprofil eingeschaltet hatte,
   wird aus `applied` genommen, damit es dort an bleibt.
   **Trennerwahl** (seit 09.12.2026, Wunsch Marc): Jedes Ziel ist ein Untermenü, dessen Titel selbst
-  verschiebt (Klick oder Enter, `ClickableSubmenus` in `_mainwindow/move_menu.py`; das Verhalten oben,
+  verschiebt (Loslassen jeder Maustaste, auch aus der offenen Trennerliste heraus über dem Titel, dazu
+  Enter und — wenn der Stil es meldet — die Leertaste; `ClickableSubmenus` in `_mainwindow/move_menu.py`; das Verhalten oben,
   `place_like()`), ohne „>“ (`IconProxyStyle.drawPrimitive` lässt den Pfeil bei Aktionen mit
   `NO_SUBMENU_ARROW` weg). Hover zeigt die Trenner, die das Zielprofil zeigt, mit Trennlinien dazwischen
   (`_move_separator_targets()` → `profile_move.visible_separators()`). Die Regel muss dieselbe wie in
@@ -1234,6 +1235,13 @@ Seit 14.09.2026 (#111, #112).
   Ordnung, in der man ziehen kann. Wird die gerade sortierte Spalte
   ausgeblendet, springt die Sortierung auf Priorität aufsteigend. Die
   Schalter-Spalte ist nicht sortierbar.
+- Spalte „Markierungen“ (`COL_MARKERS`, seit 09.12.2026): eigene Markierung pro Mod
+  (`anvil/core/mod_markers.py`, Menü `_mainwindow/marker_menu.py`), eine pro Mod, Werte
+  `translation`, `flag`, `star`, `warning`, gespeichert als `[General] marker = …` in der meta.ini
+  (gilt in allen Profilen). Anzeige als Symbol (DecorationRole, SVGs in `styles/icons/markers/`),
+  Tooltip = Name, Sortierung in Menü-Reihenfolge vor „≡“ (Dateinamen bleiben). Trenner und fremde
+  Dateien bekommen keine; ein zugeklappter Trenner zeigt die Fahne auch für markierte Kinder.
+  Unbekannte Werte in der meta.ini werden ignoriert. BG3 bekommt das Menü nicht.
 - Zusatzspalten hängen hinten an (die Nummern 0–6 bleiben stabil), sind
   standardmäßig aus und kosten keinen neuen Plattenzugriff (Ausnahme „Auch in“, siehe Tabelle):
 
