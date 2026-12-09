@@ -694,6 +694,17 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   eine Ausnahme in `shared_mods.json` ein (`exceptions`: Mod → Profile), die auch nach dem
   Ausschalten gilt; zurück in Default fällt sie weg. Was Default im Zielprofil eingeschaltet hatte,
   wird aus `applied` genommen, damit es dort an bleibt.
+  **Trennerwahl** (seit 09.12.2026, Wunsch Marc): Jedes Ziel ist ein Untermenü mit „Direkt (gleiche
+  Stelle)“ (das Verhalten oben, `place_like()`) und den Trennern, die das Zielprofil zeigt
+  (`_move_separator_targets()` → `profile_move.visible_separators()`). Die Regel muss dieselbe wie in
+  `_split_owned()` bleiben: eigene Trenner, Trenner über eigenen Mods, über **offenen** Frameworks
+  (`_open_frameworks()`, gesperrte stehen nicht in der Liste) und aus Default Geteiltes (ein geteilter
+  Eintrag zeigt den Trenner eines anderen Profils nicht). Mit Trenner wandern die Mods ans Ende seiner
+  Gruppe im Zielprofil (`place_in_group()`: vor den nächsten Trenner, auch hinter Unsichtbares), in der
+  Reihenfolge des Ausgangsprofils; was dort schon liegt oder an ist, behält seinen Platz. Ist ein Trenner
+  in der Auswahl, gibt es keine Trennerwahl (er nimmt seinen Platz mit) — die Profile sind dann normale
+  Einträge, ebenso ein Ziel ohne sichtbare Trenner. Untermenüs mit festem Elternteil (`QMenu(text,
+  eltern)`): ein per `addMenu(str)` angelegtes Menü räumt PySide weg, sobald `action.menu()` abgefragt wird.
   Was aus Default geteilt ist (`ModRow.is_shared`), bietet `_move_entries()` außerhalb von Default
   nicht an. „Nach Default verschieben“ fehlt dann, denn es gehört Default schon (Entscheidung Marc
   30.11.2026, vorher tat ein Klick still nichts).
