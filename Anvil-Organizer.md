@@ -67,6 +67,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 - Mod categories with primary/secondary support
 - Framework auto-detection and direct install (CET, RED4ext, F4SE, SFSE, SKSE64, etc.)
 - Framework Reverse-Sync — detects newer framework versions and preserves them
+- Separate framework update check: once a day on Nexus, shown in the frameworks section, and before updating a window with installed and new version, game version and changes
 - Collapsible separators with custom colors
 - Multi-selection drag & drop: select multiple mods and move them all at once
 - Filter panel with property and category chips

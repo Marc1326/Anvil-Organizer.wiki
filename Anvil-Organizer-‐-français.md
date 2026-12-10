@@ -67,6 +67,7 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 - Catégories de mods avec assignation primaire/secondaire
 - Détection automatique des frameworks et installation directe (CET, RED4ext, F4SE, SFSE, SKSE64, etc.)
 - Framework Reverse-Sync — détecte les versions plus récentes des frameworks et les préserve
+- Vérification propre des mises à jour des frameworks : une fois par jour sur Nexus, affichée dans la section des frameworks et, avant la mise à jour, une fenêtre avec la version installée et la nouvelle, la version du jeu et les modifications
 - Séparateurs repliables avec couleurs personnalisées
 - Glisser-déposer multi-sélection : déplacer plusieurs mods à la fois
 - Panneau de filtres avec chips de propriétés et de catégories

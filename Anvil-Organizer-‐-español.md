@@ -67,6 +67,7 @@ Un gestor de mods nativo para Linux — la alternativa de código abierto a Mod 
 - Categorías de mods con asignación primaria/secundaria
 - Detección automática de frameworks e instalación directa (CET, RED4ext, F4SE, SFSE, SKSE64, etc.)
 - Framework Reverse-Sync — detecta versiones más nuevas de frameworks y las preserva
+- Comprobación propia de actualizaciones de frameworks: una vez al día en Nexus, visible en la sección de frameworks y, antes de actualizar, una ventana con la versión instalada y la nueva, la versión del juego y los cambios
 - Separadores desplegables con colores personalizados
 - Arrastrar y soltar con selección múltiple: mover varios mods a la vez
 - Panel de filtros con chips de propiedades y categorías

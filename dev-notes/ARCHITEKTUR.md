@@ -68,6 +68,7 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 ├── .deploy_manifest.json         # Tracking aller erstellten Symlinks
 ├── .modindex.json                # Zwischengespeicherte Dateilisten je Mod
 ├── categories.json               # Kategorien
+├── framework_updates.json        # Ergebnis der Framework-Update-Prüfung (10.22), Cache
 └── properties.json               # Eigene Eigenschaften (Filter-Marker)
 ```
 
@@ -421,7 +422,9 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
   **außer** sie sind in `framework_state.json` abgeschaltet (`active: false`): dann überspringt der
   Deployer ihre Mod-Ordner (`_refresh_skipped_mods()` → `set_skipped_mods()`). Von Hand ins Spiel
   kopierte Frameworks fasst der Schalter nicht an.
-- Bei Neuinstallation eines Frameworks kommt ein Update-Dialog zur Bestätigung
+- Bei Neuinstallation eines Frameworks kommt ein Update-Dialog zur Bestätigung — außer beim
+  „Update holen“ der Framework-Update-Prüfung (`_try_install_as_framework(…, expect=Name)`): dort hat
+  das Update-Fenster schon gefragt (10.22); der Installationsweg selbst ist derselbe
 - Unbekannte Archive mit ausführbaren Dateien (`.dll/.exe/.so/.asi`): Vermutung per Punkten
   (`detect_possible_framework`) → Fenster „Framework erkannt“. Liegen alle diese Dateien im eigenen Unterordner eines `GameModPluginDirs`-Ordners (Cyberpunk:
   `red4ext/plugins/<Mod>/`), ist es eine normale Mod – keine Frage (seit 05.12.2026: vorher wurde z. B.
@@ -437,12 +440,15 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
 
 ### framework_state.json (`anvil/core/framework_state.py`)
 - Liegt im Profile-Ordner der Instanz (`.profiles/framework_state.json`, Ort aus `.anvil.ini`), gilt
-  für alle Profile. Ein Eintrag je Framework-Name: `{"locked": bool, "active": bool, "version": str}`.
+  für alle Profile. Ein Eintrag je Framework-Name: `{"locked": bool, "active": bool, "version": str}`,
+  dazu `installed_at` (Unix-Zeit der letzten Installation über Anvil, `_after_framework_install` und
+  `_fw_mark_installed`;
+  entscheidet in 10.22, ob das Spiel-Log aktueller ist).
 - Geschrieben bei der Installation ins Spiel (`install_framework()`: `locked: true`, `active: true`,
   Version aus der `.meta` des Archivs; Frameworks, die als Mod in `.mods/` kommen, haben erst nach
   dem ersten Umschalten einen Eintrag; das Entsperren legt für jede Zeile der Liste einen an, auch für
   nicht installierte), beim Entsperren/Sperren (`_fw_unlock_all`/`_fw_lock_all`), beim Umschalten (`_fw_toggle_active`, Haken in der Liste über
-  `_sync_framework_active`) und von der Nexus-Update-Prüfung (`version`, wenn leer). Deinstallieren
+  `_sync_framework_active`) und beim Framework-Update (Abschnitt 10.22). Deinstallieren
   bzw. Löschen der Mod entfernt den Eintrag (`remove`).
 - Ohne Eintrag liefert `get()` `locked: false`, die Oberfläche (`_build_fw_dict`,
   `_unlocked_framework_mods`) behandelt so ein Framework aber als **gesperrt**. Ausnahme: die
@@ -829,6 +835,28 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
     zurückgespielt) behält Besitzer und `also`, solange die Mod nur in diesen Profilen an ist; bekommt sie
     einen neuen Besitzer, ist sie wieder eine Mod in einem Profil. `forget_known()` lässt `also` stehen.
   - Kein Spiel / Speicher nicht erreichbar: Spalte aus (`set_also_in_available(False)` in `instances.py`).
+- **Installieren einer Mod, die schon in einem anderen Profil liegt** (seit 09.12.2026, bei getrennten
+  Profilen, alle Spiele): Statt „Mod existiert schon“ (`QueryOverwriteDialog`) kommt
+  `OtherProfileModDialog` (`anvil/dialogs/other_profile_mod_dialog.py`), wenn `_other_profiles_of()` sie in
+  anderen Profilen findet (nicht im aktuellen, nicht in Default) – auch nach „Alle ersetzen“. Zeigt die
+  Profile und zwei Versionen: installiert = aus dem `installationFile` der `meta.ini`, sonst deren `version`;
+  diese Datei = aus dem Archivnamen, sonst `.meta` (die `.meta` trägt die Version der Mod-Seite, 10.22).
+  Bei `_multi_profile_on()` dazu ein Schalter je Profil (ohne Default; dieselben Schalter wie bei „Auch in
+  Profil nutzen …“ – Liste und Sperrregel bewusst im eigenen Fenster nachgebaut statt
+  `ShareProfilesDialog` umzubauen): wo sie liegt an und fest, dieses Profil an, die anderen aus.
+  Knöpfe mit Mehrfach-Profil: „In den gewählten Profilen nutzen“ (Dateien bleiben – die entpackte Kopie
+  wird verworfen, ebenso eine FOMOD-Wahl; Kategorie und Nexus-Angaben bleiben, `nur_eintragen` in
+  `install.py`; grau, solange kein neues Profil gewählt ist), „Ersetzen und …“, „Zusammenführen und …“
+  (Dateien einmischen), „Als eigene Mod mit neuem Namen“ (zurück zum Namensfenster), Abbrechen. Ohne
+  Mehrfach-Profil: „Ersetzen“, „Zusammenführen“, „Als eigene Mod mit neuem Namen“, Abbrechen (Mod bleibt
+  in den anderen Profilen). Ersetzen behält wie „Alle ersetzen“ Kategorie, Notizen, Farbe der alten
+  `meta.ini`. Empfohlen: neuere Datei → Ersetzen, sonst „nutzen“ bzw. neuer Name. Erst nach gelungener
+  Installation fügt `_also_here()` die gewählten Profile per `set_profiles()` dazu; ist dieses Profil
+  dabei, kommt der Name aus seiner Reihenfolge und wird wie eine neue Mod eingereiht (Zielzeile oder
+  Auffang-Trenner). Danach setzt `_also_place_others()` ihn in den anderen neu gewählten Profilen per
+  `_place_in_profile(…, source=…)` ein – Quelle ist die Reihenfolge hier, ohne dieses Profil die des
+  Besitzers; fremde Trenner zählen dort nicht. Überall aus wie jede neue Mod. Ersetzen und Zusammenführen
+  gelten für alle Profile (derselbe Ordner) – das Fenster sagt es.
 
 ---
 
@@ -948,7 +976,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 
 Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), Fenster- und Filter-Zustand
 (QSettings), Trenner-Zustand pro Profil (`ui_state.json`), Caches (`.modindex.json`,
-`nexus_categories.json`, `nexus_requirements.json`, `framework_cache.json`), die echten Spiel-INIs im Dokumente-Ordner des Spiels
+`nexus_categories.json`, `nexus_requirements.json`, `framework_cache.json`, `framework_updates.json`), die echten Spiel-INIs im Dokumente-Ordner des Spiels
 (`gameDocumentsDirectory()`, z. B. „My Games" im Prefix — nur die Kopien in den Profilen), die
 BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_overrides`) und
 `profiles_order.json`.
@@ -2049,6 +2077,56 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
     Datei-Nummer), wird nicht noch einmal geladen, sondern benutzt und einsortiert. Die Verknüpfung (`launch_instance_shortcut`)
     wird abgelehnt (`collections.busy`), solange eine Collection läuft. Die Vortex-Archiv-Reihenfolge wird
     nicht übernommen (bei Cyberpunk entscheidet der Dateiname; in echten Listen war sie leer).
+22. **Framework-Updates, eigene Prüfung** (seit 09.12.2026) — Die Referenz prüft Mods, kennt aber keine
+    Frameworks neben der Mod-Liste. Anvil prüft Frameworks für sich (`anvil/core/framework_updates.py`,
+    `anvil/_mainwindow/fw_updates.py`): **einmal am Tag** 6 s nach dem Laden einer Instanz
+    (`_fw_updates_daily`, QSettings `FwUpdates/last_check/<Instanz>` – gesetzt nur, wenn die Prüfung
+    weder abgebrochen noch angehalten wurde und nicht alles scheiterte; nur mit API-Schlüssel und
+    eingeschaltetem Nexus-Tracking wie `_updates_allowed`) und von Hand per Rechtsklick „Auf Updates
+    prüfen“ im Framework-Bereich (prüft alle). Je installiertem Framework mit `nexus_id` eine
+    `files.json`; Update = neueste **Hauptdatei** (`newest_main`; ohne MAIN-Datei die neueste nicht
+    zurückgezogene) mit höherer Version. **Abweichung** von 10.16 (und der Referenz, die der Kette der
+    installierten Datei folgt): Frameworks kommen oft von Hand oder als gewöhnliche Mod ins Spiel, ihre
+    Datei-Nummer ist meist unbekannt – bekannt ist nur die Version aus dem Log. Ein Framework hat
+    praktisch nur eine Hauptdatei, deshalb genügt sie. Nur dann kommt
+    `changelogs.json` dazu (Zeilen zwischen installierter und neuer Version, neueste zuerst, höchstens 60).
+    Ergebnis in `<Instanz>/framework_updates.json` (nicht geprüfte bleiben stehen). Die frühere
+    Einzelprüfung (`update_check_framework`, Tag `fw_update:`) ist entfallen – sie schrieb bei
+    unbekannter Version die **Nexus**-Version als installierte in `framework_state.json`.
+    **Installierte Version** (`_fw_installed_versions`): Ist das Log jünger als die letzte Installation
+    über Anvil (`read_framework_log_times` > `installed_at`, fehlt er: 0), gilt **nur das Log** – die
+    `.meta` des Downloads und damit `framework_state.json`/`meta.ini` tragen die Version der Mod-Seite,
+    nicht die der Datei (und Altdaten der entfallenen Einzelprüfung die Nexus-Version). Sonst die höchste
+    aus Log, `framework_state.json` und
+    `meta.ini` der verwalteten Mod-Ordner, deren `modid` leer ist oder zum Framework passt (ein Paket,
+    das das Framework nur mitbringt, hat seine eigene Nummer). Platzhalter `d2025.11.12.0` und Texte
+    ohne Zahl am Anfang („Final“) zählen nicht. Das Log liest das
+    Spiel-Plugin (`read_framework_versions`/`read_game_version`, Standard leer); Cyberpunk:
+    `anvil/core/framework_logs.py` – neuestes `red4ext/logs/red4ext-*.log` aus Spielordner und
+    `.overwrite` („RED4ext (vX)“, „<Plugin> (version: X“, „Product version: X“ = Spielversion) und
+    der letzte „CET version“-Eintrag im CET-Log (letzte 2 MB). **Anzeige:** Spalte 5 „Update“ im
+    Framework-Bereich („→ 1.22.0“, Farbe `warn`, Update-Symbol), Spalte „Version“ zeigt die erkannte
+    Version, die Leiste zählt „· n Update(s)“. Statuszeile und Protokoll nach jeder Prüfung; die Glocke
+    bei Fund, beim Abfragelimit und immer, wenn von Hand geprüft wurde; dazu je Fund ein Glocken-Eintrag,
+    dessen Klick das Update-Fenster öffnet (`_fw_update_get_by_name`, nur solange das Framework
+    installiert ist) – unter dem Glas gibt es kein Rechtsklick-Menü. Jedes Paar (Instanz, Name, Version)
+    kommt nur einmal in die Glocke (`_fw_updates_notified`); gescheiterte Abfragen stehen einzeln im
+    Protokoll. **BG3** ist ausgenommen (Menüpunkt grau)
+    (eigene Framework-Liste in `bg3.py`): `_fw_updates_check` und `_fw_refresh_panel` kehren dort sofort um.
+    **Holen:** Rechtsklick „Update holen (x) …“ → `FrameworkUpdateDialog` (installiert, neu,
+    Spielversion, Änderungen, Warnung zum Spiel-Patch; nie automatisch) → nxm-Weg wie bei Mods,
+    Auftrag in `_fw_update_requests[(Mod, Datei)]`. Fertig geladen (`_on_fw_update_download_finished`)
+    → `_try_install_as_framework(archiv, expect=Name)` (keine zweite Frage; ein anderes oder kein
+    Framework im Archiv oder eine gescheiterte Installation gibt False → Warnung), während des Spiels
+    alle 15 s neu versucht. Danach trägt `_fw_mark_installed` die Version der geholten Datei in
+    `framework_state.json` und als `version`/`newestVersion` in die `meta.ini` der verwalteten Ordner ein (nur Ordner mit passender
+    `modid`, nur wenn Mod- und Datei-Nummer zum Prüfergebnis passen) – die `.meta` des Downloads
+    trägt nur die Version der Mod-Seite. Ohne Premium (403 im `_on_nexus_error` nach `_update_download_failed`) öffnet
+    `_fw_update_download_failed` die Dateiseite; die nächste Datei derselben Mod (24 h) gilt als das
+    Update. Instanzwechsel stoppt die Prüfung und leert die Aufträge, Beenden wartet auf sie (gemeinsamer
+    Helfer `_stop_workers` in `_mainwindow/helpers.py`, auch für die Mod-Prüfung). Der Vergleich nutzt
+    `version_key` aus `anvil/core/nexus_updates.py` (dieselbe Regel wie die Mod-Liste). Der Menüpunkt
+    „Auf Updates prüfen“ steht auf jeder Zeile, sobald ein installiertes Framework eine Nexus-Nummer hat.
 
 ## 11. MO2-Referenz
 
@@ -2094,7 +2172,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
