@@ -987,7 +987,7 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 
 Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, wenn das Plugin
 `GameShortName == "cyberpunk2077"` hat und die Speicherorte der Instanz erreichbar sind
-(`_crash_help_update_action(available=False)`; ohne geladene Mod-Liste gibt es weder Fenster noch Auswertung). Liest nur – geschaltet wird nur beim Halbieren.
+(`_crash_help_update_action(available=False)`; ohne geladene Mod-Liste gibt es weder Fenster noch Auswertung). Liest nur – geschaltet wird nur beim Halbieren und über die Knöpfe der Frühwarnung (immer mit Rückfrage und Sicherung).
 
 - **Kern** `anvil/core/crash/` (ohne Qt): `model` (Datenklassen: Sitzung, Berichte, Urteil …), `logs` (Zeitstempel, reine Uhrzeiten werden vom
   Datei-Zeitpunkt rückwärts datiert), `reports` (Absturzbericht des Spiels aus
@@ -997,7 +997,28 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   `locate` (Datei/Log → Mod; bekannte Framework-DLLs als Rückfall), `knowledge` (eigene
   Erklärtexte je Meldungsart), `analysis` (Urteil, Beweise, Gesundheit, Voraussetzungen, Markierungen),
   `bisect` (Halbieren, reiner Zustand), `vram` (AMD über sysfs, NVIDIA über `nvidia-smi`),
-  `inventory` (Liste von Advanced Crash Reporter: Kommt jede Mod im Spiel an?).
+  `inventory` (Liste von Advanced Crash Reporter: Kommt jede Mod im Spiel an?), `cracks` (Frühwarnung).
+- **Frühwarnung** (`cracks`): Ein „Riss“ ist eine Meldungsart aus `knowledge` bei einer Mod in einem Spiel
+  (Stärke je Regel in `cracks.LEVELS`; Grafiktreiber, Speicher u. Ä. sind keine Risse; redscript-Warnungen sind
+  nie `script_error`, `Rule.errors_only`). Neu = fehlt im letzten sauberen Spiel davor, das Logs hat (Schlüssel
+  Regel + Mod, ohne Mod die Zeile; Skript-Konflikte je Zeile). Ohne solches Spiel ist nichts neu
+  (`Crack.compared = False`, eigene Texte `crash.health.crack_nobase.*`) – kein Verdacht, keine Glocke. Mod-Zuordnung wie
+  sonst über `ModLocator` – unbekannt bleibt unbekannt (Knopf nur „Halbieren“). redscript-Meldungen stehen über
+  mehrere Zeilen nach „At <Datei>:“; `logs.problem_lines` hängt sie an. Bei „overwrites a previous annotation“
+  sucht `conflict_partner` in den `.reds` der eingeschalteten Mods dieselbe `@replaceMethod(Klasse)` + Funktion
+  (nur für das gezeigte Spiel; je Auswertung gemerkt werden nur die Markierungen jeder Skriptdatei,
+  `cracks._markers`, nicht ihr Text).
+  Gezeigt in der Gesundheit (neue einzeln, höchstens 8, weitere neue als „N weitere neue Risse“; alte starke
+  einzeln, höchstens 8; alles Übrige als „Dauerrauschen“), als Markierung „Riss“ auf der Mods-Seite (neue und
+  starke) und im Urteil: Ein neuer starker Riss im Absturzspiel macht die Mod zum Verdächtigen, auch vor dem
+  120-s-Fenster. Bei Abstürzen ohne Mod im Bericht (Art ENGINE/UNKNOWN, kein Hänger) lautet das Urteil
+  `crash.verdict.crack`, und die Riss-Mod steht vorn.
+  Vorschläge als `Finding.actions`: `off:<Mod>`, `on:<Mod>` (Voraussetzung laut gespeicherter Abfrage
+  `nexus_requirements.load_cache`; nötig = Notiz mit „requir…“ ohne „optional“ – Autoren schreiben auch
+  „Hard Requirement“, darum nicht `Requirement.required`; installiert, aber aus; nicht bei mehreren installierten Fassungen einer Nexus-Nummer; Knöpfe nur für schaltbare
+  Mods der offenen Liste, nicht für aus Default Geteiltes und nur, wenn die Mod noch nicht so steht), `nexus:<modid>` (meta.ini), `requirements`, `bisect`. Schalten:
+  `CrashHelpProvider.switch_mod` → `_crash_help_switch` (nicht bei laufendem Spiel, Halbieren, gekoppeltem
+  Default, aus Default geteilter Mod; erst Sicherung). Glocke nach sauberem Spiel nur für einen neuen starken Riss (`Result.cracks`).
 - **Sicherung** `<Instanz>/.crash_help/`: `sessions/<JJJJMMTT-hhmmss>/` mit `session.json`, `logs/`,
   `report/`, `acr/`, `mod-inventory.txt` (nur, wenn ACR sie beim Start dieser Sitzung schrieb: „Captured“
   zwischen Start − 30 s und Start + 300 s); dazu `settings.json`, `launches.json` (Start aus Anvil: Profil, aktive Mods,

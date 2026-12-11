@@ -67,7 +67,7 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 - Catégories de mods avec assignation primaire/secondaire
 - Détection automatique des frameworks et installation directe (CET, RED4ext, F4SE, SFSE, SKSE64, etc.)
 - Framework Reverse-Sync — détecte les versions plus récentes des frameworks et les préserve
-- Crash-Helper pour Cyberpunk 2077 (☰ / Outils → Crash-Helper) : sauvegarde les logs après chaque partie, montre le suspect avec les preuves, les sessions, la santé et les prérequis, sonne la cloche à chaque nouveau plantage, et la « Bissection » trouve un mod qui n’écrit rien dans les logs ; avec Advanced Crash Reporter, il vérifie aussi que chaque mod activé arrive dans le jeu
+- Crash-Helper pour Cyberpunk 2077 (☰ / Outils → Crash-Helper) : sauvegarde les logs après chaque partie, montre le suspect avec les preuves, les sessions, la santé et les prérequis, sonne la cloche à chaque nouveau plantage, et la « Bissection » trouve un mod qui n’écrit rien dans les logs ; l’alerte précoce montre les nouvelles erreurs d’un mod (« fissure ») avant le plantage et propose quoi faire (désactiver le mod, activer un prérequis, page Nexus) ; avec Advanced Crash Reporter, il vérifie aussi que chaque mod activé arrive dans le jeu
 - Vérification propre des mises à jour des frameworks : une fois par jour sur Nexus, affichée dans la section des frameworks et, avant la mise à jour, une fenêtre avec la version installée et la nouvelle, la version du jeu et les modifications
 - Séparateurs repliables avec couleurs personnalisées
 - Glisser-déposer multi-sélection : déplacer plusieurs mods à la fois
