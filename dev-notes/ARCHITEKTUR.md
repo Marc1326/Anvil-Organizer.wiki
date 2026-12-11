@@ -1787,7 +1787,8 @@ Log (CollapsibleSectionBar) · Statusleiste
   läuft — auch nach einem Live-Wechsel zu Dunkel/Hell bis zum Neustart (gleiche Selektoren
   gewinnen dort), Cyberpunk-Zusätze in `anvil-cyberpunk.qss`, die des Aufbaus (CHECK-IN,
   Kastenkanten, Mod-Kopf) in `anvil-cyberpunk-layout.qss` — auch die nur bei Kästen. Cyber-Red
-  hängt danach `anvil-cyber-red.qss` und (nur bei Kästen) `anvil-cyber-red-layout.qss` an (siehe 8c).
+  hängt danach `anvil-cyber-red.qss` und (nur bei Kästen) `anvil-cyber-red-layout.qss` an,
+  bei Kästen und B zusätzlich `anvil-cyber-red-lines.qss` (siehe 8c).
   Keine `setStyleSheet()`-Aufrufe in den neuen Widgets.
 
 ### Layout: Bereiche unter der Mod-Liste (`anvil/widgets/_mod_list/sections.py`, Maße in `common.py`)
@@ -1918,7 +1919,9 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
   matte), die jeder **Rolle** eine Farbe aus `COLORS` (Rot, Türkis, Gelb, Weiß, je leuchtend
   und matt) geben: `title`, `frame`, `switch`, `button`, `button2`, `start`, `count`,
   `select`, `menu`, `profile` (Rahmen aktives Profil), `badge` („AKTIV“), `shared`
-  („aus Default geteilt“, nie gleich `ok`/`warn`/Schrift – sonst verwechselbar), `divider`.
+  („aus Default geteilt“, nie gleich `ok`/`warn`/Schrift – sonst verwechselbar).
+  Trennlinien zwischen den Kästen hat nur B „Rot“ (`LINES`, `variant_lines()` → Token `r_divider`,
+  sonst `line`); die anderen trennen wie Cyberpunk.
   `dark_theme._red_palette()` liefert dafür die Tokens `r_<rolle>`, `r_<rolle>_soft`,
   `_hover`, `_text`; `accent` = Schalter-Farbe (auch für Paint-Code), `accent2` = geteilt,
   `hov` = Auswahl, `button2` = Zweitknöpfe; ausgewählte Zeilen sind neutral hell
@@ -1926,7 +1929,8 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
   bei Cyberpunk aus der Hauptfarbe gemischt. Ladereihenfolge: Template (+ `anvil-layout.qss`
   nur bei Kästen), `_square()`, `anvil-cyberpunk.qss`, `anvil-cyberpunk-layout.qss` (nur bei
   Kästen), dann `anvil-cyber-red.qss` (Farben der Rollen) und `anvil-cyber-red-layout.qss`
-  (nur bei Kästen: Kastenkante, CHECK-IN, Profil-Karten, Trennlinien). Cyberpunk selbst bleibt
+  (nur bei Kästen: Kastenkante, CHECK-IN, Profil-Karten), zuletzt `anvil-cyber-red-lines.qss`
+  (nur bei Kästen **und** einer Variante mit Linien). Cyberpunk selbst bleibt
   unverändert. Gelbe Trennlinien zwischen den Kästen malt der Splitter-Griff (Verlauf, Mitte
   1/3, beim Überfahren/Ziehen breiter); zwischen Filter-Leiste und Mod-Liste liegt nur der
   feste Filter-Splitter (ohne Namen, Griff in `{{line}}`, nie gelb — sonst zwei Linien), dort malen `#filterStrip` und neben dem offenen Filter-Panel dessen Inhalt
