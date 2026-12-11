@@ -66,6 +66,7 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 - Conflict detection with visual indicators
 - Mod categories with primary/secondary support
 - Framework auto-detection and direct install (CET, RED4ext, F4SE, SFSE, SKSE64, etc.)
+- Crash Helper for Cyberpunk 2077 (☰ / Tools → Crash Helper): saves the logs after every game, shows the suspect with evidence, sessions, health and requirements, rings the bell on a new crash, and “Bisect” finds a mod that logs nothing
 - Framework Reverse-Sync — detects newer framework versions and preserves them
 - Separate framework update check: once a day on Nexus, shown in the frameworks section, and before updating a window with installed and new version, game version and changes
 - Collapsible separators with custom colors

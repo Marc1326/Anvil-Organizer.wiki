@@ -67,6 +67,8 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 ├── .backups/                     # Sicherungen backup_JJJJ_MM_TT_hh_mm_ss.zip (höchstens 10, siehe 7b),
 │                                 #   dazu frameworks-umzug-<Zeit>/ vom Framework-Umzug (6)
 ├── .frameworks/                  # Frameworks, je eins ein Ordner, Aufbau wie im Spielordner (6)
+├── .crash_help/                  # Nur Cyberpunk: gesicherte Logs/Berichte je Sitzung, settings.json,
+│                                 #   launches.json, seen.json, bisect.json (siehe 6f)
 ├── .overwrite/                   # Schreibschicht im OverlayFS-Betrieb (beim Symlink-Deploy ungenutzt)
 ├── .deploy_manifest.json         # Tracking aller erstellten Symlinks
 ├── .anvil_originals.json         # Merkzettel: Framework-Kopien + Spieldateien darunter (*.anvil_backup, 5)
@@ -988,6 +990,57 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 - **Proton:** Spiele über `steam -applaunch` bekommen keine Umgebung von Anvil → der Assistent zeigt
   `WINEDLLOVERRIDES="<dll>=n,b" %command%` zum Kopieren in Steams Startoptionen.
 
+## 6f. Absturz-Hilfe (`anvil/core/crash/`, seit 11.12.2026, nur Cyberpunk 2077)
+
+Eigenes Fenster (☰ bzw. Werkzeuge → „Absturz-Hilfe …“), nur sichtbar, wenn das Plugin
+`GameShortName == "cyberpunk2077"` hat und die Speicherorte der Instanz erreichbar sind
+(`_crash_help_update_action(available=False)`; ohne geladene Mod-Liste gibt es weder Fenster noch Auswertung). Liest nur – geschaltet wird nur beim Halbieren.
+
+- **Kern** `anvil/core/crash/` (ohne Qt): `model` (Datenklassen: Sitzung, Berichte, Urteil …), `logs` (Zeitstempel, reine Uhrzeiten werden vom
+  Datei-Zeitpunkt rückwärts datiert), `reports` (Absturzbericht des Spiels aus
+  `<Prefix>/drive_c/users/<Benutzer>/AppData/Local/REDEngine/ReportQueue` (jeder Benutzer, `steamuser`
+  zuerst – Heroic/Lutris nehmen den Linux-Namen), Berichte von Advanced
+  Crash Reporter), `minidump` (Ausnahme, Module, Stapel), `archive` (Sichern), `sessions` (Laden),
+  `locate` (Datei/Log → Mod; bekannte Framework-DLLs als Rückfall), `knowledge` (eigene
+  Erklärtexte je Meldungsart), `analysis` (Urteil, Beweise, Gesundheit, Voraussetzungen, Markierungen),
+  `bisect` (Halbieren, reiner Zustand), `vram` (AMD über sysfs, NVIDIA über `nvidia-smi`).
+- **Sicherung** `<Instanz>/.crash_help/`: `sessions/<JJJJMMTT-hhmmss>/` mit `session.json`, `logs/`,
+  `report/`, `acr/`; dazu `settings.json`, `launches.json` (Start aus Anvil: Profil, aktive Mods,
+  Grafikspeicher), `seen.json` (schon Gesichertes – Ausgedünntes kommt nicht wieder), `bisect.json`.
+  Eine Sitzung = ein RED4ext-Log; „sauber“ nur mit „RED4ext has been shut down“. Wachsende Logs
+  (scripting.log, CET-Mods) als Auszug der Sitzungszeilen. Behalten: 30 Abstürze, 5 saubere.
+  Absturzberichte ohne Log werden eigene Sitzungen („nur Bericht“). Ein Bericht zählt erst mit
+  `.ready` (oder nach 120 s); später fertige Berichte werden nachgereicht. Läuft das Spiel
+  (`_game_running` **oder** `_game_panel.is_game_running()`) oder wächst das neueste Log noch
+  (< 60 s, ohne sauberes Ende), bleibt die neueste Sitzung offen – außer Anvil hat das Spielende selbst
+  gemeldet (`game_ended`). Hänger-Berichte von ACR („STALLED“) bekommen ein eigenes Urteil.
+- **Hauptfenster** `anvil/_mainwindow/crash_help.py`: Auswertung im `QThread`, immer nur eine
+  (weitere warten in `_crash_queued`); Spielstart merkt Profil/Mods und startet die
+  Grafikspeicher-Messung (nur mit „Grafikspeicher mitschreiben“, Vorgabe an). Spielende stoppt sie; nur wenn das Ende sicher ist, wird der Wert
+  gemerkt und – bei „Logs nach jedem Spiel sichern“ – nach 20 s gesichert und ausgewertet
+  (bei unklarem Ende wird die Messung verworfen). Neuer Absturz → Glocke
+  (`_notification_center`, Klick öffnet das Fenster). Instanzwechsel/Beenden stoppen alles
+  (`_crash_help_stop`); Neuladen derselben Instanz (Einstellungen, Design) lässt die Grafikspeicher-Messung weiterlaufen.
+- **Ausschließen:** Gibt es mindestens 2 gesicherte saubere Sitzungen, ist jede Meldung Hintergrund,
+  die in irgendeiner davon vorkommt (`analysis.py`, Vergleich ohne Zahlen/Adressen).
+- **Halbieren:** vorher eine normale Sicherung (`create_backup_zip`, erscheint in „Sicherung
+  wiederherstellen“; wie dort höchstens 10). Profil umbenennen zieht den Stand mit, Profil löschen
+  beendet ihn, Mod umbenennen trägt den neuen Namen ein, Mod löschen nimmt sie heraus
+  (`_crash_help_profile_*`, `_crash_help_mod_renamed`, `_crash_help_mod_removed`). Schaltet über `_ctx_enable_selected`. Frameworks, aus Default geteilte und
+  fremde Mods bleiben an; nur im Profil des Starts, nicht bei laufendem Spiel und nicht im gekoppelten
+  Default (gespielt wird dort das gekoppelte Profil – `_deploy_profile_path`, auch für `launches.json`).
+  Von Hand umgeschaltete Mods sperren die Antwort, bis „Wieder richtig schalten“ gedrückt ist; ebenso
+  Verdächtige und festgehaltene Mods, die aus dem Profil genommen wurden (verschoben, „Auch in“ abgewählt) –
+  bis sie wieder im Profil sind, sonst bleibt nur Beenden. Wird eine Verdächtige gelöscht und es bleibt keine
+  geprüfte Ursache, zeigt die Seite „Kein Ergebnis“ statt eines Fundes.
+  Beenden geht immer (auch wenn Default inzwischen gekoppelt wurde). „Sicherung wiederherstellen“
+  beendet das Halbieren (`_crash_help_backup_restored`).
+- **Fenster** `anvil/dialogs/crash_help_window.py` + `_crash_help_window/` (8 Seiten in 6 Dateien:
+  Voraussetzungen liegt in `page_health.py`, Bericht in `page_settings.py`); Größe an den Bildschirm angepasst;
+  spricht nur mit `CrashHelpProvider`. Aussehen über `#crash…`-Selektoren im Template, neue Tokens
+  `bad`, `ok_soft`, `warn_soft`, `bad_soft` (alle drei Designs). Log-Zeilen (`#crashEvidenceText`) und
+  Bericht (`#crashReportText`) immer Monospace; Monospace als Zierde (Zahlen, T-Minus) nur in Cyberpunk.
+
 ## 7. modlist.txt
 
 ### Format (v2)
@@ -1066,7 +1119,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `mods/<Mod>/meta.ini` | meta.ini jeder Mod und jedes Trenners (verlinkte Mod-Ordner bekommen beim Wiederherstellen keine) |
 | `mods/<Mod>/fomod_choices.json` | gewählte FOMOD-Optionen der Mod (wie meta.ini) |
 
-Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), Fenster- und Filter-Zustand
+Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), `.crash_help/` (Absturz-Hilfe; Wiederherstellen beendet ein laufendes Halbieren, 6f), Fenster- und Filter-Zustand
 (QSettings), Trenner-Zustand pro Profil (`ui_state.json`), Caches (`.modindex.json`,
 `nexus_categories.json`, `nexus_requirements.json`, `framework_cache.json`, `framework_updates.json`), die echten Spiel-INIs im Dokumente-Ordner des Spiels
 (`gameDocumentsDirectory()`, z. B. „My Games" im Prefix — nur die Kopien in den Profilen), die
@@ -1730,7 +1783,7 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   Konflikt-Badge, Kategorie-Pill), Profilleiste, Cover-Knopf, Kategorie-Chips im
   Mod-Detail, Log-Bereich, Toast, Instanz-Chip (Werkzeugleiste),
   Instanz-Manager (Auswahl, Chips, Farbfelder), Spielkacheln im Assistenten, Glasschicht
-  der Spielsperre.
+  der Spielsperre, Zeitleiste der Absturz-Hilfe (`page_sessions.py`).
   Der Log-Bereich setzt sein QSS nur beim Anlegen – nach einem Live-Wechsel
   behalten vorhandene Einträge ihre Form bis zum Neustart.
   Kanten-Farbe `line` im Cyberpunk: aus der Hauptfarbe gemischt, bis der Kontrast
@@ -2277,7 +2330,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Absturz-Hilfe), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
@@ -2289,6 +2342,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 | `anvil/core/grb_forge.py` | `anvil/core/_grb_forge/` | data, archive, append, fs, common (keine Hauptklasse – Modul reicht nur weiter) |
 | `anvil/widgets/settings_dialog.py` | `anvil/widgets/_settings_dialog/` | ein Mixin je Reiter (`_build_<reiter>_tab()`) |
 | `anvil/dialogs/mod_detail_dialog.py` | `anvil/dialogs/_mod_detail_dialog/` | eine Funktion `_build_<reiter>_tab()` je Reiter, editor, common |
+| `anvil/dialogs/crash_help_window.py` | `anvil/dialogs/_crash_help_window/` | widgets, page_diagnosis, page_sessions, page_health (+ Voraussetzungen), page_mods, page_bisect, page_settings (+ Bericht) |
 | `anvil/widgets/instance_wizard.py` | `anvil/widgets/_instance_wizard/` | pages, delegate, constants |
 | `anvil/widgets/script_merger_dialog.py` | `anvil/widgets/_script_merger_dialog/` | merge_mod, kdiff3, workers, icons |
 

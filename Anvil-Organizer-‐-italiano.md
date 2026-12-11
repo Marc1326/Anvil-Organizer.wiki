@@ -67,6 +67,7 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 - Categorie mod con assegnazione primaria/secondaria
 - Rilevamento automatico dei framework e installazione diretta (CET, RED4ext, F4SE, SFSE, SKSE64, ecc.)
 - Framework Reverse-Sync — rileva versioni più recenti dei framework e le preserva
+- Aiuto crash per Cyberpunk 2077 (☰ / Strumenti → Aiuto crash): salva i log dopo ogni partita, mostra il sospetto con le prove, sessioni, salute e requisiti, suona la campanella a ogni nuovo crash e la «Bisezione» trova una mod che non scrive nulla nei log
 - Controllo aggiornamenti dedicato ai framework: una volta al giorno su Nexus, mostrato nella sezione framework e, prima di aggiornare, una finestra con versione installata e nuova, versione del gioco e modifiche
 - Separatori pieghevoli con colori personalizzati
 - Drag & drop con selezione multipla: sposta più mod contemporaneamente

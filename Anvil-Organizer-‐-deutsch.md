@@ -62,6 +62,7 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Nexus Mods API, Direkt-Downloads und nxm://-Links
 - Konflikterkennung und Kategorien
 - Framework-Erkennung und Direktinstallation
+- Absturz-Hilfe für Cyberpunk 2077 (☰ / Werkzeuge → Absturz-Hilfe): sichert nach jedem Spiel die Logs, zeigt den Verdächtigen mit Beweisen, Sitzungen, Gesundheit und Voraussetzungen, Glocke bei neuem Absturz und „Halbieren“, um eine stille Mod zu finden
 - Eigene Update-Prüfung für Frameworks: einmal am Tag auf Nexus, Anzeige im Framework-Bereich, vor dem Update Fenster mit installierter und neuer Version, Spielversion und Änderungen
 - Sicherung und Wiederherstellung (eine ZIP pro Instanz: Ladereihenfolge, aktive Mods, Plugin-Liste, Gruppen und Spiel-Einstellungen aller Profile, Frameworks an/aus, Kategorien, Eigenschaften, meta.ini und FOMOD-Auswahl — keine Mod-Dateien). Beim Wiederherstellen werden im Spiel die INIs des Profils überschrieben, dem sie gerade gehören (meist das aktive) — nicht bei laufendem Spiel, ausgeschalteten „Lokalen INIs“ oder wenn das Aufräumen des Spielordners scheitert
 - SKSE64-, F4SE- und SFSE-Proton-Shims
