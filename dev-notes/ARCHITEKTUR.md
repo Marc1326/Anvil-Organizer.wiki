@@ -19,7 +19,7 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 |--------|---------------|---------------|
 | Deploy-Mechanismus | USVFS (Virtual File System, DLL-Injection) | Physische Symlinks + JSON-Manifest |
 | Dateien im Game-Dir | Nie (nur virtuell) | Symlinks (zeigen auf `.mods/`) |
-| Frameworks (CET, F4SE) | User installiert manuell | Anvil kopiert direkt ins Game-Dir |
+| Frameworks (CET, F4SE) | User installiert manuell | Eigene Ablage `.frameworks/`, Kopie ins Game-Dir nur während des Spiels (6) |
 | Nach Game-Ende | VFS wird automatisch beendet | Symlinks bleiben bis Purge |
 
 **WICHTIG:** Anvil kann kein USVFS nutzen (Linux). Stattdessen werden physische Symlinks erstellt. Das Ergebnis ist äquivalent — das Game sieht die Mod-Dateien im richtigen Verzeichnis.
@@ -49,7 +49,8 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 ├── .profiles/                    # Profile
 │   ├── modlist.txt               # Reihenfolge von Default, für ältere Anvil-Versionen (siehe 7d)
 │   ├── profile_modlists.json     # Markierung: jedes Profil hat seine eigene Reihenfolge (7d)
-│   ├── framework_state.json      # Frameworks: gesperrt / an-aus / Version (siehe 6)
+│   ├── framework_state.json      # Frameworks: gesperrt / Version (siehe 6)
+│   ├── frameworks.txt            # Framework-Liste für alle Profile: +Name/-Name, oben gewinnt (siehe 6)
 │   ├── Default/
 │   │   ├── modlist.txt           # Reihenfolge des Profils (seit 29.11.2026, siehe 7d)
 │   │   ├── active_mods.json      # Welche Mods aktiv sind (pro Profil)
@@ -63,9 +64,12 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 │   │   └── active_mods.json
 │   └── ...
 ├── .downloads/                   # Heruntergeladene Archive
-├── .backups/                     # Sicherungen backup_JJJJ_MM_TT_hh_mm_ss.zip (höchstens 10, siehe 7b)
+├── .backups/                     # Sicherungen backup_JJJJ_MM_TT_hh_mm_ss.zip (höchstens 10, siehe 7b),
+│                                 #   dazu frameworks-umzug-<Zeit>/ vom Framework-Umzug (6)
+├── .frameworks/                  # Frameworks, je eins ein Ordner, Aufbau wie im Spielordner (6)
 ├── .overwrite/                   # Schreibschicht im OverlayFS-Betrieb (beim Symlink-Deploy ungenutzt)
 ├── .deploy_manifest.json         # Tracking aller erstellten Symlinks
+├── .anvil_originals.json         # Merkzettel: Framework-Kopien + Spieldateien darunter (*.anvil_backup, 5)
 ├── .modindex.json                # Zwischengespeicherte Dateilisten je Mod
 ├── categories.json               # Kategorien
 ├── framework_updates.json        # Ergebnis der Framework-Update-Prüfung (10.22), Cache
@@ -156,12 +160,14 @@ Kopie der Auswahl) füllte es; alle folgenden Installationen scheiterten, Ton/Fe
 Reihenfolge und aktive Mods kommen aus dem Profil, mit dem gestartet wird
 (`read_profile_modlist`, seit 29.11.2026 eine eigene Liste je Profil, 7d).
 ```
-Für jede aktive Mod (reversed, höchste Priorität zuletzt):
-  Für jede Datei in .mods/ModName/:
+Zuerst die eingeschalteten Frameworks aus .frameworks/ (niedrigste Priorität zuerst, siehe 6),
+dann jede aktive Mod (reversed, höchste Priorität zuletzt):
+  Für jede Datei in .mods/ModName/ (Framework: .frameworks/Name/):
     Berechne relativen Pfad (z.B. archive/pc/mod/datei.archive)
     Gleiche die Schreibweise an (CaseIndex)
     Ziel = Game-Dir + relativer Pfad
-    Wenn Ziel eine echte Datei ist → ÜBERSPRINGE (Safety Rule, AUSSER Frameworks)
+    Wenn Ziel eine echte Datei ist → ÜBERSPRINGE (Safety Rule, AUSSER Frameworks:
+      Framework aus der Ablage legt sie als <Datei>.anvil_backup beiseite, Purge legt sie zurück)
     Wenn Ziel ein Symlink ist → Entferne (niedrigere Priorität)
     Prüfe ob Pfad in GameCopyDeployPaths liegt → JA: Kopiere (shim_copy) / NEIN: Symlink
     Erstelle Symlink oder Kopie: Ziel → Quelle in .mods/
@@ -258,7 +264,9 @@ Manche Programme (z.B. CET's Lua VM) können Linux-Symlinks nicht durch Wine's S
 - Entfernt alle Symlinks die auf `.mods/` zeigen
 - Entfernt `shim_copy`-Dateien (CET-Lua-Mods, Proton-Shims)
 - Entfernt leere Verzeichnisse die beim Deploy erstellt wurden
-- Framework-Kopien (type: "copy") werden NICHT entfernt
+- Framework-Kopien aus der Ablage (`.frameworks/`) stehen im Manifest (type: "copy") und werden mit
+  entfernt; danach kommen beiseitegelegte Originale (`"original"`) zurück. Dauerhafte Kopien aus der
+  Zeit vor dem Umzug stehen in keinem Manifest und bleiben, bis der Umzug sie wegräumt (6)
 
 ### OverlayFS-Deploy (`overlay_deployer.py`, `overlay_mount.py`, `_overlay_helper.py`, seit 04.12.2026 nicht mehr „experimentell“)
 Statt Symlinks legt Anvil die Mods als Kernel-Overlay über den Spielordner. Der Spielordner selbst wird
@@ -407,21 +415,99 @@ Trenner-Zielen landen während des Spiels in der versteckten `.overlay/upper-N`.
 
 **⚠️ SCHUTZREGEL: Der Deploy-Mechanismus für Frameworks (Kopien, Erkennung, Installation) darf NICHT ohne ausdrückliche Zustimmung von Marc geändert werden.**
 
-Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale Mods:
+Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale Mods (seit 11.12.2026,
+Marcs Entscheidung, gilt für alle Spiele außer BG3 und Ghost Recon Breakpoint):
 
-- Sie werden direkt ins Game-Verzeichnis KOPIERT (nicht per Symlink)
-- Sie werden beim Purge NICHT entfernt
-- Sie gehören NICHT in `.mods/`
-- Sie gehören NICHT in die modlist.txt
-- Sie werden im Downloads-Tab NICHT als "installiert" markiert wenn ein .mods/-Ordner existiert
-- Sie werden im Frameworks-Bereich angezeigt (unten in der Mod-Liste)
+- **Eigene Ablage:** `<Instanz>/.frameworks/<Name>/` (`InstancePaths.frameworks`, Schlüssel
+  `path_frameworks_directory`), Verwaltung in `anvil/core/framework_store.py`. Nicht in `.mods/`.
+- **Eigene Liste für alle Profile:** `<profiles>/frameworks.txt`, `+Name` an, `-Name` aus, oben = höchste
+  Priorität. Steht nie in einer `modlist.txt` und erscheint nie in der Mod-Liste – auch nicht bei offenem
+  Schloss. Ein Schalter (`_fw_toggle_active` → `framework_store.set_enabled`) schaltet es in jedem Profil ab.
+- **Deploy:** `framework_store.deploy_dirs()` → `set_frameworks()` am Deployer
+  (`_refresh_skipped_mods`, `_game_panel/deploy.py`). Symlink-Weg (`_mod_deployer/deploy.py`): Frameworks
+  laufen vor allen Mods, immer als echte Kopie (`is_direct`), Schlüssel `"[Framework] Name"` im
+  Manifest; eine Mod darf eine Kopie aus demselben Lauf ersetzen (Mods gewinnen). Liegt unter einer
+  Framework-Kopie eine echte Datei (Spieldatei, alte Kopie), wird sie als `<Datei>.anvil_backup`
+  beiseitegelegt (`_mod_deployer/originals.py`): erst kommt sie auf den Merkzettel
+  `.anvil_originals.json` neben dem Manifest, dann wird sie verschoben; `"original"` steht im
+  Manifest-Eintrag. Auch jede Framework-Kopie kommt vor dem Kopieren auf den Merkzettel (eine
+  JSON-Zeile je Eintrag, nur angehängt), ebenso eine Mod-Kopie über einem beiseitegelegten Original.
+  Beim normalen Aufräumen gilt eine Kopie, die noch Anvils unveränderte Kopie ist (`is_own_copy`:
+  Zeit beim Kopieren statt der heutigen der Quelle, oder gleicher Inhalt), als einfach zu löschen –
+  ohne Behalten und ohne Reverse-Sync (sonst schöbe eine ältere Fassung in der Ablage die neuere Kopie
+  zurück). Steht sie auf dem Merkzettel (Eintrag mit derselben Quelle wie im Manifest – sonst gehört er
+  zur Framework-Kopie darunter) und ist nicht mehr Anvils Kopie, wurde sie im Spiel geändert:
+  über einem Original bleibt sie (Spiel-Update), sonst kommt sie per Reverse-Sync in die Quelle (auch
+  gekürzt oder geleert). Das Aufräumen entfernt danach noch liegende Kopien, die
+  noch die aus dem Lauf sind (Zeit der Quelle, gleicher Inhalt oder – nur hier, für nie fertig
+  gewordene Kopien – vorderes Stück der Quelle; scheitert eine Framework-Kopie oder irgendeine Kopie über
+  einer Datei, die derselbe Lauf schon geschrieben hat (Kopie oder Link, `written_targets`), löscht der Deploy das halbe Stück sofort – sonst
+  holte der Reverse-Sync es in die Ablage oder in `.mods/` der schwächeren Mod). Eine
+  echte Datei, die nach dem letzten Merkzettel-Eintrag geschrieben wurde (Spiel-Update, auch über
+  einem Mod-Link), bleibt – die Sicherung darunter fällt weg. Alles andere vom Merkzettel kommt
+  zurück, auch ohne Manifest (abgebrochener Lauf): `purge()`, der Start von Anvil (`instances.py`) und der Wechsel auf
+  Overlay (`_migrate_from_symlinks`) laufen auch, wenn nur der Merkzettel liegt, und `deploy()` legt
+  ohne Manifest erst alles zurück. Scheitert das Zurücklegen, ist `success` falsch und der Merkzettel
+  bleibt. Ist die Datei im Spiel inzwischen neuer als die Kopie (Spiel-Update bei liegenden Mods),
+  bleibt sie, und die alte Sicherung fällt weg. Liegt beim Beiseitelegen schon eine
+  `.anvil_backup`, wird nichts angefasst (Fehler im Ergebnis) – eine Sicherung wird nie überschrieben.
+  Entscheidung: Anvil kann eine alte, abweichende Framework-Kopie im Spielordner nicht von einer
+  Spieldatei unterscheiden – sie wird deshalb wie eine Spieldatei behandelt (bei jedem Start
+  beiseitegelegt und zurückgelegt), nie gelöscht. Overlay (`overlay_staging.py`): Frameworks werden zuerst in dieselbe
+  Schicht gelegt, Mods darüber. Frameworks laufen ohne Mod-Index (direkt aus der Ablage), ohne
+  Nummerierung, ohne LML-/REDmod-Sonderweg, werden **nie** ins BA2 gepackt (der Packer kennt nur
+  `.mods/`) und bringen leere Ordner mit (z. B. `lml/`, `created_dirs`). Kein Reverse-Sync beim
+  Deploy; beim Aufräumen kopiert der Reverse-Sync eine im Spiel geänderte Framework-Datei
+  in die Ablage. Neue Dateien, die ein Framework beim Spielen anlegt (CET `config.json`, Logs), stehen
+  in keinem Manifest: im Symlink-Betrieb bleiben sie im Spielordner liegen, im Overlay landen sie
+  in `.overwrite`. Damit kommen Frameworks beim Spielstart ins Spiel und nach dem Spiel wieder raus
+  (außer „Mods nach Spielende liegen lassen“).
+- **Installation** (`install_framework(..., store_root=...)`): Aufbau in `<Ablage>.anvil_neu`, dann
+  Tausch über `.anvil_alt` (`framework_store.begin_install`/`finish_install`), Zustand über
+  `record_install` (`locked`, `version`; `active` nur ohne Ablage). Ohne `store_root` (BG3, Ghost Recon
+  mit eigenem Forge-Deployer: `RequiresForgeDeployment`) der alte Weg direkt ins Spiel.
+- **Umzug** (`anvil/core/framework_migration.py`, beim Laden der Instanz über `_fw_migrate`):
+  - aus `.mods/`: Framework-Ordner, die zu `GameDirectInstallMods` passen, gemischt nach der
+    Reihenfolge des geladenen Profils; eine neuere, andere Datei aus dem Spielordner gewinnt; die
+    Version aus `meta.ini` geht in `framework_state.json`.
+  - nur im Spielordner: nur von Anvil installierte (`_von_anvil`: Eintrag mit `installed_at` oder mit
+    `locked`, `active` und `version` zusammen – so schrieb die Installation bis 2.0.1; Entsperren,
+    Umschalten und die alte Nexus-Abfrage schrieben nur einzelne Felder). Grenze: ein von Hand
+    kopiertes Framework, das entsperrt, umgeschaltet und per Nexus abgefragt wurde, sieht genauso aus
+    und zieht mit um (gesichert, läuft danach aus der Ablage). Übernommen werden die
+    `detect_installed`-Pfade und `pattern`-Einträge mit Ordner (ein bloßer Dateiname sagt nicht, wo
+    die Datei liegt); nur leere Ordner zählen nicht; Ordner, in die Mods gehören (`GameLMLPath`, `GameRedmodPath`), und Pfade durch
+    Symlinks bleiben. Was keiner dieser Pfade trifft (z. B. CET-Skripte neben `version.dll`), bleibt
+    dauerhaft im Spielordner – wer es sauber will, installiert das Framework neu.
+  - schon in der Ablage, aber alter Mod-Ordner da (z. B. aus einer Sicherung): Ordner wegräumen.
+  - Vorher Sicherung nach `.backups/frameworks-umzug-<Zeit>/` (Profil-Listen, Mod-Ordner, gelöschte
+    Spieldateien), bei Fehler alles zurück (Listen nur, wenn schon eine geändert wurde, über
+    Zwischendatei). Im Spielordner werden nur Dateien gelöscht, die gleich der Ablage sind.
+    Ein Framework ohne Dateien wird übersprungen.
+  - Läuft nicht, solange das Spiel läuft, ein Deploy-Manifest liegt, der Overlay-Mount steht oder der
+    Spielordner fehlt (Laufwerk) – dann beim nächsten Laden. Bei „Mods nach Spielende liegen lassen“
+    bleibt das Manifest liegen; einmal je Sitzung steht dazu ein Hinweis im Protokoll.
+  - Danach Gruppen abgleichen (`cleanup_orphans`).
+- **Script Extender** (SKSE64, F4SE, SFSE): `has_script_extender()` zählt auch die Ablage
+  (`setFrameworkInstance` läuft dafür vor `update_game`, also vor der Programmliste; der Start ohne
+  Steam prüft die Exe auch in der Ablage, `_binary_in_framework_store` in `_game_panel/launch.py`,
+  weil der Deploy erst danach läuft) – der Loader
+  liegt sonst nur während des Spiels im Spielordner. Wer Steam per Startoption direkt den Loader
+  starten lässt, startet ohne Anvil-Deploy nicht mehr.
+- **Pfad:** `path_frameworks_directory` steht wie die anderen Orte in `_PATH_KEYS`,
+  `_STORAGE_COMPONENTS` und im Speicherort-Umzug (`frameworks`, Zielordner `Frameworks`); `framework_store` liest ihn über
+  `InstanceManager.load_instance()`, ein ungültiger Wert fällt auf die Standardorte zurück.
+- Rechtsklick aufs Glas: Menü „Entsperren“ / „Auf Updates prüfen“. Framework-Menü: „Auf Nexus öffnen“.
 - Die Erkennung ob ein Archiv ein Framework ist geschieht über `is_framework_mod()` mit Datei-Patterns
-- Frameworks dürfen echte Dateien im Game-Verzeichnis überschreiben (Safety-Check wird bypassed)
+- Frameworks dürfen echte Dateien im Game-Verzeichnis überdecken (Safety-Check wird bypassed); aus der
+  Ablage mit Sicherung `.anvil_backup` (siehe Deploy oben), alte `.mods`-Frameworks ohne Sicherung
+  (die überdeckte Datei ist danach weg – so war es schon vor der Ablage)
 - Der `root/`-Prefix (MO2 RootBuilder-Pattern) wird automatisch gestrippt
-- Frameworks in `.mods/` gehen unabhängig von `active_mods.json` ins Spiel (über `GameDirectInstallMods`) —
-  **außer** sie sind in `framework_state.json` abgeschaltet (`active: false`): dann überspringt der
-  Deployer ihre Mod-Ordner (`_refresh_skipped_mods()` → `set_skipped_mods()`). Von Hand ins Spiel
-  kopierte Frameworks fasst der Schalter nicht an.
+- Alte Framework-Ordner in `.mods/` (vor dem Umzug) gehen weiter über `GameDirectInstallMods` ins Spiel,
+  außer das Framework liegt schon in der Ablage (dann nur Ordner, die zu `GameDirectInstallMods`
+  passen) oder ist abgeschaltet (dann wie bisher jeder passende Ordner aus `managed_framework_mods()`
+  – Spiele ohne `GameDirectInstallMods`, z. B. F4SE als normale Mod, schalten so ab;
+  `_refresh_skipped_mods()`).
 - Bei Neuinstallation eines Frameworks kommt ein Update-Dialog zur Bestätigung — außer beim
   „Update holen“ der Framework-Update-Prüfung (`_try_install_as_framework(…, expect=Name)`): dort hat
   das Update-Fenster schon gefragt (10.22); der Installationsweg selbst ist derselbe
@@ -444,19 +530,25 @@ Frameworks (CET, RED4ext, ArchiveXL, etc.) werden ANDERS behandelt als normale M
   dazu `installed_at` (Unix-Zeit der letzten Installation über Anvil, `_after_framework_install` und
   `_fw_mark_installed`;
   entscheidet in 10.22, ob das Spiel-Log aktueller ist).
-- Geschrieben bei der Installation ins Spiel (`install_framework()`: `locked: true`, `active: true`,
-  Version aus der `.meta` des Archivs; Frameworks, die als Mod in `.mods/` kommen, haben erst nach
+- Geschrieben bei der Installation (`install_framework()` → `record_install`: `locked: true`,
+  `version` aus der `.meta` des Archivs, `active: true` nur ohne Ablage; Frameworks, die als Mod in `.mods/` kommen, haben erst nach
   dem ersten Umschalten einen Eintrag; das Entsperren legt für jede Zeile der Liste einen an, auch für
-  nicht installierte), beim Entsperren/Sperren (`_fw_unlock_all`/`_fw_lock_all`), beim Umschalten (`_fw_toggle_active`, Haken in der Liste über
-  `_sync_framework_active`) und beim Framework-Update (Abschnitt 10.22). Deinstallieren
-  bzw. Löschen der Mod entfernt den Eintrag (`remove`).
-- Ohne Eintrag liefert `get()` `locked: false`, die Oberfläche (`_build_fw_dict`,
-  `_unlocked_framework_mods`) behandelt so ein Framework aber als **gesperrt**. Ausnahme: die
+  nicht installierte), beim Entsperren/Sperren (`_fw_unlock_all`/`_fw_lock_all`), beim Umschalten (`_fw_toggle_active`; nur noch BG3, mit Ablage schreibt es
+  `frameworks.txt`) und beim Framework-Update (Abschnitt 10.22). Deinstallieren
+  bzw. Löschen der Mod entfernt den Eintrag (`remove`) – beim Löschen eines alten Mod-Ordners
+  nicht, wenn das Framework in der Ablage liegt, und bei Spielen mit `GameDirectInstallMods` nur für
+  Ordner, die dazu passen. Deinstallieren löscht ebenso nur solche Mod-Ordner (Spiele ohne die Liste:
+  jeden zugeordneten) und nimmt sie mit `remove_mod_globally` aus allen Profilen.
+- An/aus steht seit 11.12.2026 in `frameworks.txt`. `active` in `framework_state.json` gilt noch als
+  Startwert beim Umzug, für BG3 und für jedes Framework, das (noch) nicht in `frameworks.txt` steht
+  (`framework_store.is_enabled()` fällt darauf zurück – Anzeige, Deploy, `_refresh_skipped_mods`).
+- Ohne Eintrag liefert `get()` `locked: false`, die Oberfläche (`_build_fw_dict`) behandelt so ein Framework aber als **gesperrt**. Ausnahme: die
   BG3-Liste (`_mainwindow/bg3.py`) nimmt `get()` und zeigt es damit offen.
   Seit 04.12.2026 liegt das Framework-Glas auch über der BG3-Liste (Marcs Entscheidung); `bg3.py`
   bleibt unverändert, Entsperren/Sperren laufen über dieselben Einträge.
 - `locked` ist ein Zeit-Zustand und gilt seit 04.12.2026 für **alle zusammen**: Rechtsklick aufs Glas
-  über der Framework-Liste (`_fw_glass`, `framework_glass.py`) setzt jedes Framework der Liste auf
+  über der Framework-Liste (`_fw_glass`, `framework_glass.py`) → Menü (`_fw_glass_menu`, seit
+  11.12.2026; die Spielsperre über der Mod-Liste entsperrt weiter direkt) → „Entsperren“ setzt jedes Framework der Liste auf
   `locked: false` (Namen aus den Zeilen selbst, daher für jedes Spiel) und `_unlock_box_expires_at` auf
   jetzt + 5 Minuten; „Wieder sperren“ (Rechtsklick in die freie Liste, auch auf leere Fläche) ruft
   `lock_all()`. Das Glas liegt, solange keine Uhr läuft (`_fw_box_open`), auch wenn kein Framework
@@ -551,8 +643,8 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   (in Default der Stand im Speicher, sonst `Default/modlist.txt`), ohne Frameworks
   `_shared_order()`. Umsortieren im Zielprofil ändert deshalb nie, was geteilt ist.
   **Frameworks** (`is_direct_install`) werden nie geteilt — sie fehlen in
-  `_shared_order()` und im Menü (`_share_entries()`). Ein entsperrtes Framework unter
-  einem geteilten Trenner ist im Zielprofil eine gewöhnliche Zeile der Liste.
+  `_shared_order()` und im Menü (`_share_entries()`). Seit 11.12.2026 stehen sie in keiner
+  Liste mehr (6), auch nicht entsperrt.
 - **Wirkung über active_mods.json:** `sync_profiles()` schreibt die geteilten Mods
   in die `active_mods.json` der Zielprofile und schaltet aus, was nicht mehr
   geteilt ist (Differenz zu `applied`). Deploy, Zähler, Konflikte und ältere
@@ -663,7 +755,7 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   auch bei „Alle aktivieren“. Abgleich zusammen mit dem Teilen in `_sync_all_profiles()`.
 - **Anzeige:** `_split_owned()` (am Ende von `_split_shared()`) nimmt die Mods anderer Profile aus
   der Liste (`visible_names()`): eigene Mods, Trenner des Profils und jeder Trenner mit eigener
-  oder offener Framework-Mod darunter, dazu der Trenner über einer aus Default geteilten Mod — außer
+  Mod darunter, dazu der Trenner über einer aus Default geteilten Mod — außer
   er gehört einem anderen Profil (der bleibt unsichtbar). Der Zähler „Aktiv x / y“ zählt nur Sichtbares. Ein Profil-
   wechsel liest die Liste ohnehin neu ein (7d).
 - **Umsortieren:** `apply_visible_move()` — bewegt wird nur, was gezogen wurde (das Modell merkt
@@ -706,8 +798,7 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   `place_like()`), ohne „>“ (`IconProxyStyle.drawPrimitive` lässt den Pfeil bei Aktionen mit
   `NO_SUBMENU_ARROW` weg). Hover zeigt die Trenner, die das Zielprofil zeigt, mit Trennlinien dazwischen
   (`_move_separator_targets()` → `profile_move.visible_separators()`). Die Regel muss dieselbe wie in
-  `_split_owned()` bleiben: eigene Trenner, Trenner über eigenen Mods, über **offenen** Frameworks
-  (`_open_frameworks()`, gesperrte stehen nicht in der Liste) und aus Default Geteiltes (ein geteilter
+  `_split_owned()` bleiben: eigene Trenner, Trenner über eigenen Mods und aus Default Geteiltes (ein geteilter
   Eintrag zeigt den Trenner eines anderen Profils nicht). Mit Trenner wandern die Mods ans Ende seiner
   Gruppe im Zielprofil (`place_in_group()`: vor den nächsten Trenner, auch hinter Unsichtbares), in der
   Reihenfolge des Ausgangsprofils; was dort schon liegt oder an ist, behält seinen Platz. Ist ein Trenner
@@ -963,6 +1054,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `profiles/modlist.txt` | `.profiles/modlist.txt` (Reihenfolge von Default, für ältere Versionen) |
 | `profiles/<Profil>/modlist.txt` | Reihenfolge des Profils (7d) — nur nach der Umstellung, vorher wären es alte Dateien |
 | `profiles/framework_state.json` | Framework-Zustand `.profiles/framework_state.json` |
+| `profiles/frameworks.txt` | Framework-Liste für alle Profile, An/Aus und Reihenfolge (6) |
 | `profiles/<Profil>/active_mods.json` | Aktiv-Status **jedes** Profils; verlinkte oder ungültige Profilordner werden ausgelassen (`safe_profile_directory()`) — gilt für alle Profil-Einträge |
 | `profiles/<Profil>/plugins.txt` | Plugin-Reihenfolge und An/Aus des Profils |
 | `profiles/<Profil>/groups.json` | Mod-Gruppen des Profils |
@@ -1044,6 +1136,9 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    Eintrag bekommt `locked: true` (wie frisch installiert). Alle anderen Einträge, auch
    `_unlock_box_expires_at`, bleiben, wie sie sind. Ist die jetzige Datei unlesbar oder kein Objekt,
    gilt sie wie in `framework_state.load()` als leer.
+   `frameworks.txt` (`_merge_fw_liste`): die jetzige Liste behält Reihenfolge und neue Einträge, nur
+   An/Aus der jetzt installierten Frameworks kommt aus der Sicherung. Ältere Sicherungen ohne
+   `frameworks.txt` liefern An/Aus aus `active` in `framework_state.json`.
 7. Vor dem Spiel: Kategorien, Eigenschaften und Gruppen neu laden, Filter zurücksetzen, Liste neu laden.
 8. Echte Spiel-Einstellungen (nur `_restore_backup` → `_restore_live_settings`, nicht `backup_io`):
    Besitzer der echten Dateien bestimmt `live_owner()` (Marker-Pfad; ohne Marker das Profil, das ins
@@ -1308,7 +1403,8 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
   Pfeil, kein Spaltenmenü, Standardspalten, Priorität aufsteigend, nichts wird
   gespeichert. Die `bg3_*`-Dateien, `_mainwindow/bg3.py` und `_apply_bg3_instance`
   selbst bleiben unberührt.
-- Frameworks- und Presets-Bereich sind nicht sortierbar (Position = Ladeindex).
+- Frameworks- und Presets-Bereich sind nicht sortierbar (Frameworks: Reihenfolge aus
+  `frameworks.txt` (6); Presets: Position = Ladeindex).
 
 ### Spiel-Reiter (Seitenleiste bzw. oben links): Sortieren (`anvil/widgets/_game_panel/`: `data_tabs.py`, `downloads.py`, `plugins.py`, `items.py`)
 
@@ -1461,7 +1557,12 @@ Log (CollapsibleSectionBar) · Statusleiste
     schon ein Abruf (`_ABRUFE`), hängt sich die neue Seite an; eine abgehängte Seite fragt nicht.
   Die Pfeile der Reiterleiste wechseln zusätzlich den Reiter (`_step_tab`) —
   Qt schob beim ersten Klick oft nur wenige Pixel, das wirkte tot.
-- **Framework-Update (seit 01.12.2026):** `install_framework` schreibt nur in den Spielordner.
+- **Framework-Update (seit 01.12.2026; Abgleich der Mod-Ordner seit 11.12.2026 ohne Ablage (BG3) für alle, mit Ablage nur für weiter ausgerollte):** Mit Ablage (6) schreibt
+  `install_framework` in `.frameworks/<Name>/`. Echte Framework-Ordner (passend zu
+  `GameDirectInstallMods`) lässt der Deploy aus, der Umzug räumt sie weg – kein Abgleich. Ordner, die
+  der Deploy weiter ausrollt (Spiele ohne die Liste, z. B. F4SE als normale Mod, oder abweichender
+  Name), gleicht `_sync_framework_mod_folders(…, quelle=Ablage, nur_ausgerollte=True)` ab, sonst
+  gewänne die alte Fassung. Ohne Ablage schreibt `install_framework` nur in den Spielordner.
   Liegt dasselbe Framework auch in `.mods/` (`managed_framework_mods()`), zieht
   `_after_framework_install()` → `_sync_framework_mod_folders()` (`_mainwindow/frameworks.py`) den
   Mod-Ordner nach: neue Dateien hinein (alte erst lösen — Hardlinks in die Overlay-Stufe), in den
@@ -1660,9 +1761,9 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 3. **NIEMALS** Frameworks in `.mods/` oder modlist.txt ablegen
 4. **NIEMALS** modlist.txt ändern ohne auch active_mods.json zu aktualisieren (bei Rename/Delete)
 5. **NIEMALS** eine Reihenfolge an `mod_list_io` vorbei lesen oder schreiben. Jedes Profil hat seine eigene `<Profil>/modlist.txt` (`read_profile_modlist` / `write_profile_modlist`, für Rename/Delete `rename_mod_globally` / `remove_mod_globally`, die jede Liste anfassen). `.profiles/modlist.txt` ist nur die Reihenfolge von Default für ältere Versionen — sie wird mitgeschrieben, gelesen vor der Umstellung, für ein Profil ohne eigene Datei, beim Laden zum Vergleich mit Default (`shared_changed_elsewhere()`, eine ältere Version kann sie geändert haben, 7d), von `_each_modlist()` (Rename/Delete) und in `backup_io` (Sicherung, Wiederherstellen ohne Profil Default, Nachlesen nach dem Schreiben). Eine alte `<Profil>/modlist.txt` aus Versionen vor der gemeinsamen Liste wird nie gelesen
-6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: `mod_deployer.py` samt Unterpaket `anvil/core/_mod_deployer/` (`deploy.py`, `purge.py`, `load_order.py`, `paths.py`), `GamePanel.silent_deploy`/`silent_purge` (`anvil/widgets/_game_panel/deploy.py`), GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen.
+6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: `mod_deployer.py` samt Unterpaket `anvil/core/_mod_deployer/` (`deploy.py`, `purge.py`, `load_order.py`, `paths.py`), `GamePanel.silent_deploy`/`silent_purge` (`anvil/widgets/_game_panel/deploy.py`), GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, `originals.py` (Merkzettel), und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen.
 7. **NIEMALS** die Mod-Ordnerstruktur durch Flatten zerstören
-8. **NIEMALS** einen Eintrag, der nur aus der ANZEIGE genommen wird (gesperrte Frameworks, Presets, bei getrennten Profilen die Mods und Trenner der anderen Profile), beim Umsortieren seine Position in der modlist.txt verlieren lassen. Ohne Trennung: `merge_hidden_order()` — Ausgeblendetes hängt am vorherigen sichtbaren Nachbarn. Mit Trennung: `apply_visible_move()` — nur das Gezogene bewegt sich, alles Unsichtbare bleibt stehen (6d). Aus Default Geteiltes ist nicht ausgeblendet, es steht gedämpft in der Liste (6c)
+8. **NIEMALS** einen Eintrag, der nur aus der ANZEIGE genommen wird (alte Framework-Ordner in `.mods/`, Presets, bei getrennten Profilen die Mods und Trenner der anderen Profile), beim Umsortieren seine Position in der modlist.txt verlieren lassen. Ohne Trennung: `merge_hidden_order()` — Ausgeblendetes hängt am vorherigen sichtbaren Nachbarn. Mit Trennung: `apply_visible_move()` — nur das Gezogene bewegt sich, alles Unsichtbare bleibt stehen (6d). Aus Default Geteiltes ist nicht ausgeblendet, es steht gedämpft in der Liste (6c)
 9. **NIEMALS** Code ändern ohne vorher MO2-Referenz zu lesen (`/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/src/`)
 10. **NIEMALS** eine Reihenfolge (modlist.txt, plugins.txt) aus einer sortierten Ansicht schreiben. Mod-Liste: Ansichtszeilen immer über `mapToSource` in Quellzeilen umrechnen, Verschieben nur solange `is_priority_order()` gilt. Plugins-Tab: `_persist_plugin_tree_order()` bricht in der ersten Zeile ab, solange nicht nach Index aufsteigend sortiert ist — diese Sperre darf nicht entfernt werden (siehe 8b)
 
@@ -1673,9 +1774,12 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 1. **Physisches Deploy statt VFS** — Linux hat kein USVFS. Symlinks sind die Alternative.
 2. **Getrennte Dateien** — modlist.txt (Reihenfolge, je Profil wie in der Referenz, `profile.cpp` `getModlistFileName()`) + active_mods.json (Aktiv-Status). Anders als die Referenz schreibt Anvil zusätzlich `.profiles/modlist.txt` als Reihenfolge von Default mit (ältere Versionen), und ein neues Profil beginnt nicht mit einer leeren `modlist.txt` (Referenz „Neu“: `touchFile`, `profile.cpp` Z. 98; dort hängt `refreshModStatus` nicht gelistete Mods an), sondern mit der Reihenfolge von Default und ohne eingeschaltete Mod (7d). „Kopieren“ (`createPtrFrom` → `copyFilesTo`) gibt es in Anvil nicht.
 3. **modlist.txt nicht invertiert** — Einfacher zu lesen. Deployer reversed intern.
-4. **Framework Direct-Install** — MO2 verwaltet keine Frameworks. Anvil kopiert sie ins Game-Dir.
+4. **Framework Direct-Install** — MO2 verwaltet keine Frameworks. Anvil hält sie in einer eigenen
+   Ablage und kopiert sie nur während des Spiels ins Game-Dir (Overlay: in die Schicht), siehe 6.
 4b. **Eigene Bereiche statt einer Liste** — MO2 zeigt jede Mod in einer einzigen Liste und filtert höchstens. Anvil zieht ganze Mod-Klassen (Frameworks, Charakter-Presets) in eigene Bereiche unter der Liste. Aus Default geteilte Mods stehen gedämpft in der Liste (6c).
-5. **Persistent Deploy** — Symlinks bleiben nach Game-Ende bestehen (kein VFS das beendet wird).
+5. **Deploy nur während des Spiels** — Nach dem Spiel räumt Anvil wieder ab; mit „Mods nach
+   Spielende liegen lassen“ bleiben Symlinks und Kopien bis zum nächsten Abräumen (kein VFS, das
+   beendet wird).
 5b. **Löschen nimmt eine Mod in mehreren Profilen nur aus diesem Profil** — Die Referenz löscht beim
    Entfernen immer den Mod-Ordner (`ModListViewActions::removeMods`). Bei „Eine Mod in mehreren Profilen“
    (6d, nur Cyberpunk) bleibt der Ordner, solange noch ein anderes Profil die Mod hat.
@@ -1991,8 +2095,9 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
     Sammlung und will nicht für jeden Start das Profil wechseln (`PLAN-default-kopplung.md`).
 19. **Frameworks unter Glas, nur alle zusammen frei** (seit 04.12.2026) — Die Referenz kennt keine
     Framework-Sperre. Anvil sperrte bisher jedes Framework einzeln (Glasstreifen pro Zeile); jetzt
-    liegt immer ein Glas über der ganzen Liste, Rechtsklick gibt alle für 5 Minuten frei
-    (`framework_glass.py`). Grund: Marc wollte flache Zeilen wie in der Mod-Liste und einen Block,
+    liegt immer ein Glas über der ganzen Liste, Rechtsklick öffnet ein Menü: „Entsperren“ gibt alle
+    für 5 Minuten frei, „Auf Updates prüfen“ geht ohne Entsperren (seit 11.12.2026,
+    `framework_glass.py`). Grund: Marc wollte flache Zeilen wie in der Mod-Liste und einen Block,
     den er bewusst aufmacht (`PLAN-framework-glas.md`).
 20. **Overlay als globaler Kernel-Mount** (seit 14.08.2026, gehärtet 04.12.2026) — Die Referenz legt ihr
     VFS nur über den gestarteten Prozessbaum (`usvfsconnector.cpp`). Anvil hängt das Overlay direkt am
@@ -2179,7 +2284,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 | `anvil/widgets/profile_cards.py` | `anvil/widgets/_profile_cards/` | inline_edit, drag, widgets (Karte) — Aufbau mit Kästen |
 | `anvil/widgets/profile_bar.py` | `anvil/widgets/_profile_bar/` | inline_edit, drag, styles, widgets — gewohnter Aufbau |
 | `anvil/plugins/base_game.py` | `anvil/plugins/_base_game/` | detection, frameworks, hooks |
-| `anvil/core/mod_deployer.py` | `anvil/core/_mod_deployer/` | deploy, purge, load_order, paths, result |
+| `anvil/core/mod_deployer.py` | `anvil/core/_mod_deployer/` | deploy, purge, load_order, paths, result, originals |
 | `anvil/core/bg3_mod_installer.py` | `anvil/core/_bg3_mod_installer/` | lifecycle, modlist, overrides, install, state, common |
 | `anvil/core/grb_forge.py` | `anvil/core/_grb_forge/` | data, archive, append, fs, common (keine Hauptklasse – Modul reicht nur weiter) |
 | `anvil/widgets/settings_dialog.py` | `anvil/widgets/_settings_dialog/` | ein Mixin je Reiter (`_build_<reiter>_tab()`) |
