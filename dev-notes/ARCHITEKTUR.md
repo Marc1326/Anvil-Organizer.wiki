@@ -983,9 +983,9 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 - **Proton:** Spiele über `steam -applaunch` bekommen keine Umgebung von Anvil → der Assistent zeigt
   `WINEDLLOVERRIDES="<dll>=n,b" %command%` zum Kopieren in Steams Startoptionen.
 
-## 6f. Absturz-Hilfe (`anvil/core/crash/`, seit 11.12.2026, nur Cyberpunk 2077)
+## 6f. Crash-Helper (`anvil/core/crash/`, seit 11.12.2026, nur Cyberpunk 2077)
 
-Eigenes Fenster (☰ bzw. Werkzeuge → „Absturz-Hilfe …“), nur sichtbar, wenn das Plugin
+Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, wenn das Plugin
 `GameShortName == "cyberpunk2077"` hat und die Speicherorte der Instanz erreichbar sind
 (`_crash_help_update_action(available=False)`; ohne geladene Mod-Liste gibt es weder Fenster noch Auswertung). Liest nur – geschaltet wird nur beim Halbieren.
 
@@ -996,9 +996,11 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Absturz-Hilfe …“), nur sichtbar, 
   Crash Reporter), `minidump` (Ausnahme, Module, Stapel), `archive` (Sichern), `sessions` (Laden),
   `locate` (Datei/Log → Mod; bekannte Framework-DLLs als Rückfall), `knowledge` (eigene
   Erklärtexte je Meldungsart), `analysis` (Urteil, Beweise, Gesundheit, Voraussetzungen, Markierungen),
-  `bisect` (Halbieren, reiner Zustand), `vram` (AMD über sysfs, NVIDIA über `nvidia-smi`).
+  `bisect` (Halbieren, reiner Zustand), `vram` (AMD über sysfs, NVIDIA über `nvidia-smi`),
+  `inventory` (Liste von Advanced Crash Reporter: Kommt jede Mod im Spiel an?).
 - **Sicherung** `<Instanz>/.crash_help/`: `sessions/<JJJJMMTT-hhmmss>/` mit `session.json`, `logs/`,
-  `report/`, `acr/`; dazu `settings.json`, `launches.json` (Start aus Anvil: Profil, aktive Mods,
+  `report/`, `acr/`, `mod-inventory.txt` (nur, wenn ACR sie beim Start dieser Sitzung schrieb: „Captured“
+  zwischen Start − 30 s und Start + 300 s); dazu `settings.json`, `launches.json` (Start aus Anvil: Profil, aktive Mods,
   Grafikspeicher), `seen.json` (schon Gesichertes – Ausgedünntes kommt nicht wieder), `bisect.json`.
   Eine Sitzung = ein RED4ext-Log; „sauber“ nur mit „RED4ext has been shut down“. Wachsende Logs
   (scripting.log, CET-Mods) als Auszug der Sitzungszeilen. Behalten: 30 Abstürze, 5 saubere.
@@ -1026,6 +1028,24 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Absturz-Hilfe …“), nur sichtbar, 
   (`_crash_help_stop`); Neuladen derselben Instanz (Einstellungen, Design) lässt die Grafikspeicher-Messung weiterlaufen.
 - **Ausschließen:** Gibt es mindestens 2 gesicherte saubere Sitzungen, ist jede Meldung Hintergrund,
   die in irgendeiner davon vorkommt (`analysis.py`, Vergleich ohne Zahlen/Adressen).
+- **Kommt die Mod an?** ACR schreibt bei jedem Start `bin/x64/plugins/AdvancedCrashReporter/mod-inventory.txt`:
+  je Mod-Ordner des Spiels die oberste Ebene (Abschnitt mit Endung in Klammern = nur solche Dateien direkt
+  im Ordner). Verglichen wird mit den Mods, die laut `launches.json` beim Start an waren, und ihren Dateien
+  aus dem Mod-Index (alle Mods des Mod-Ordners, ohne Frameworks). Übersprungen: Mods unter Trennern mit
+  eigenem Zielordner im gespielten Profil (beim Start in `launches.json` → `own_target` gemerkt) und Mods,
+  die nach dem Start installiert oder aktualisiert wurden. Den Zähler aus `pak_load_order_name`
+  (`267_X.archive`) gibt es nur, wo das Spiel-Plugin nummeriert (`GamePakLoadOrderDirs`/`…Extensions`).
+  Nicht von ACR gelistete Dateien und Ordner ohne Abschnitt werden nicht geprüft. Nur das letzte Spiel aus
+  Anvil; je Mod ein Punkt in Gesundheit (höchstens 10, der Rest gesammelt – „mittel“ nur, wenn darunter eine ganz fehlende Mod ist) und die Markierung „nicht
+  angekommen“ bzw. „teilweise angekommen“. Ordner, die ACR als „no mod files“ meldet, erscheinen als Reste –
+  außer sie gehören einer beim Start eingeschalteten Mod (ACR zählt z. B. eine reine `.json` nicht mit).
+  `session.json` → `inventory`: `ok` / `unreadable` (Datei dieser Sitzung, Aufbau unbekannt: ein
+  Abschnittskopf passt nicht oder die angekündigte Zahl je Abschnitt stimmt nicht mit den gelesenen
+  Einträgen überein → eigener Hinweis statt lauter falscher Treffer) / `none` (keine oder eine ältere Liste – Hinweis nur, wenn ACR installiert ist, meist im gespielten
+  Profil aus) / `""` (schon von einem späteren Start überschrieben oder Lesen/Kopieren fehlgeschlagen); bei `""` oder fehlendem Feld (vor
+  dieser Prüfung gesichert) wird nichts gesagt. Am 11.12. an echten Daten gemessen (Liste von 14:09, Profil
+  Default): 0 Treffer, 2 nach dem Start installierte Mods übersprungen, 6 Reste – mit dem falschen
+  Profil (ebb) verglichen wären es 54 Treffer gewesen.
 - **Halbieren:** vorher eine normale Sicherung (`create_backup_zip`, erscheint in „Sicherung
   wiederherstellen“; wie dort höchstens 10). Profil umbenennen zieht den Stand mit, Profil löschen
   beendet ihn, Mod umbenennen trägt den neuen Namen ein, Mod löschen nimmt sie heraus
@@ -1043,6 +1063,10 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Absturz-Hilfe …“), nur sichtbar, 
   spricht nur mit `CrashHelpProvider`. Aussehen über `#crash…`-Selektoren im Template, neue Tokens
   `bad`, `ok_soft`, `warn_soft`, `bad_soft` (alle drei Designs). Log-Zeilen (`#crashEvidenceText`) und
   Bericht (`#crashReportText`) immer Monospace; Monospace als Zierde (Zahlen, T-Minus) nur in Cyberpunk.
+  Seitenleiste: Schrift Hellrot, der gewählte Eintrag eine rote Fläche mit schräger Ecke oben rechts –
+  gezeichnet von `_NavRow`/`_NavText` (`nav_colors()`: aus `bad`/`bg` gerechnet; im hellen Design das
+  normale Rot und weiße Schrift auf der Fläche; keine neuen Tokens). Knopf „Schließen“ in der Kopfleiste (niri hat keine Titelleiste).
+  Filterknöpfe (`#crashChip`) immer gleich fett, sonst passt „Nur markierte“ gedrückt nicht in den Knopf.
 
 ## 7. modlist.txt
 
@@ -1122,7 +1146,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `mods/<Mod>/meta.ini` | meta.ini jeder Mod und jedes Trenners (verlinkte Mod-Ordner bekommen beim Wiederherstellen keine) |
 | `mods/<Mod>/fomod_choices.json` | gewählte FOMOD-Optionen der Mod (wie meta.ini) |
 
-Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), `.crash_help/` (Absturz-Hilfe; Wiederherstellen beendet ein laufendes Halbieren, 6f), Fenster- und Filter-Zustand
+Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), `.crash_help/` (Crash-Helper; Wiederherstellen beendet ein laufendes Halbieren, 6f), Fenster- und Filter-Zustand
 (QSettings), Trenner-Zustand pro Profil (`ui_state.json`), Caches (`.modindex.json`,
 `nexus_categories.json`, `nexus_requirements.json`, `framework_cache.json`, `framework_updates.json`), die echten Spiel-INIs im Dokumente-Ordner des Spiels
 (`gameDocumentsDirectory()`, z. B. „My Games" im Prefix — nur die Kopien in den Profilen), die
@@ -1783,7 +1807,7 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   Konflikt-Badge, Kategorie-Pill), Profilleiste, Cover-Knopf, Kategorie-Chips im
   Mod-Detail, Log-Bereich, Toast, Instanz-Chip (Werkzeugleiste),
   Instanz-Manager (Auswahl, Chips, Farbfelder), Spielkacheln im Assistenten, Glasschicht
-  der Spielsperre, Zeitleiste der Absturz-Hilfe (`page_sessions.py`).
+  der Spielsperre, Zeitleiste des Crash-Helpers (`page_sessions.py`).
   Der Log-Bereich setzt sein QSS nur beim Anlegen – nach einem Live-Wechsel
   behalten vorhandene Einträge ihre Form bis zum Neustart.
   Kanten-Farbe `line` im Cyberpunk: aus der Hauptfarbe gemischt, bis der Kontrast
@@ -2329,7 +2353,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Absturz-Hilfe), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
