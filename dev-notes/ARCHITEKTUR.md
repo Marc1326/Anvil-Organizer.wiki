@@ -1009,7 +1009,17 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Absturz-Hilfe …“), nur sichtbar, 
   Grafikspeicher), `seen.json` (schon Gesichertes – Ausgedünntes kommt nicht wieder), `bisect.json`.
   Eine Sitzung = ein RED4ext-Log; „sauber“ nur mit „RED4ext has been shut down“. Wachsende Logs
   (scripting.log, CET-Mods) als Auszug der Sitzungszeilen. Behalten: 30 Abstürze, 5 saubere.
-  Absturzberichte ohne Log werden eigene Sitzungen („nur Bericht“). Ein Bericht zählt erst mit
+  Berichte nennen ihren Prozessstart (Spiel: Name des Logs in `attch/`, ACR: „Generated“ minus
+  „Process uptime“); sie gehören zu der Sitzung, die am nächsten daran startete (höchstens 30 s,
+  gemessen 1–3 s; nach schnellem Neustart liegen zwei Spiele dicht beieinander) – nicht einfach
+  bis zum nächsten RED4ext-Log, denn dazwischen können Logs fehlen (RED4ext hält nur wenige). Nur ohne
+  Prozessstart zählt das Zeitfenster. Gesammelt wird bis zum letzten Lebenszeichen (RED4ext-Log, früh
+  angelegte Logs, eigene Berichte, Zeilen der wachsenden Logs) + 120 s – spätestens kurz vor dem
+  Prozessstart, den der Bericht eines anderen Spiels nennt; als Ende gilt das letzte Lebenszeichen.
+  Lösch-Marker der Overlay-Schreibschicht (Gerätedateien 0/0 in `.overwrite`) verdecken die
+  gleichnamigen Originale im Spielordner, wenn diese nicht jünger sind als der Marker. Spielberichte ohne Log und ACR-Berichte ohne Log, aber mit
+  Prozessstart werden eigene Sitzungen („nur Bericht“, beide eines Prozesses in derselben; ein
+  Spielbericht nur mit `.dmp` findet seinen ACR-Bericht über die gleiche Absturzzeit, ± 30 s). Ein Bericht zählt erst mit
   `.ready` (oder nach 120 s); später fertige Berichte werden nachgereicht. Läuft das Spiel
   (`_game_running` **oder** `_game_panel.is_game_running()`) oder wächst das neueste Log noch
   (< 60 s, ohne sauberes Ende), bleibt die neueste Sitzung offen – außer Anvil hat das Spielende selbst
