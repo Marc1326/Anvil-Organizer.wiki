@@ -60,6 +60,8 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 - Éditeur de plugins pour modifier les plugins de jeux existants
 - Définitions de frameworks basées sur JSON
 - Système de profils avec mods actifs par profil (mieux que MO2 !)
+- Sous-séparateurs : un niveau à l’intérieur d’un séparateur, comme un sous-dossier (clic droit → Tous les mods → Créer un sous-séparateur). Ils sont en retrait et peuvent être repliés, déplacés (leurs mods suivent), renommés et colorés. Ce que règle un séparateur (partage depuis Default, dossier cible, profil) vaut toujours pour tout son bloc. Pas pour Baldur's Gate 3
+- Première liaison d’un profil nouvellement créé à Default : une fenêtre demande quels mods de Default le profil reçoit – reprendre d’un autre profil, démarrer vide ou les cocher un par un. Une sauvegarde est faite avant
 - Déploiement par liens symboliques par défaut, avec OverlayFS en option
 - Intégration de l'API Nexus Mods (SSO-Login, clé API, téléchargements directs, liens nxm://)
 - Onglet info Nexus — récupérer les détails du mod en un clic, afficher dans le dialogue de détails

@@ -791,7 +791,7 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   verschiebt (Loslassen jeder Maustaste, auch aus der offenen Trennerliste heraus über dem Titel, dazu
   Enter und — wenn der Stil es meldet — die Leertaste; `ClickableSubmenus` in `_mainwindow/move_menu.py`; das Verhalten oben,
   `place_like()`), ohne „>“ (`IconProxyStyle.drawPrimitive` lässt den Pfeil bei Aktionen mit
-  `NO_SUBMENU_ARROW` weg). Hover zeigt die Trenner, die das Zielprofil zeigt, mit Trennlinien dazwischen
+  `NO_SUBMENU_ARROW` weg). Hover zeigt die Trenner, die das Zielprofil zeigt (Linien kommen seit 11.12.2026 aus dem QSS, siehe 8c)
   (`_move_separator_targets()` → `profile_move.visible_separators()`). Die Regel muss dieselbe wie in
   `_split_owned()` bleiben: eigene Trenner, Trenner über eigenen Mods und aus Default Geteiltes (ein geteilter
   Eintrag zeigt den Trenner eines anderen Profils nicht). Mit Trenner wandern die Mods ans Ende seiner
@@ -868,6 +868,27 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   Abbau einer Instanz setzt die Anzeige zurück (BG3 und „kein Spiel“ setzen sie sonst nie neu).
   Sicherung: `.anvil.ini` ist nicht in der ZIP (7b) – die Kopplung bleibt beim Zurückspielen, wie sie
   ist (wie `separate_profiles`).
+- **Fenster „Default für neues Profil“** (seit 11.12.2026, `anvil/core/default_intro.py`,
+  `anvil/dialogs/default_intro_dialog.py`, Aufruf `_default_intro()` in `_set_coupling`): beim ersten
+  „Koppeln mit …“ eines Profils. Vorlage-Auswahl („So wie jetzt“ steht immer oben – unverändert
+  übernommen schreibt es nichts (`unchanged()`), die Hälfte-Regel unten würde sonst Einträge umbauen –, dann jedes andere Profil, „Nichts“) setzt die Haken im Baum (Trenner → Unter-Trenner → Mods,
+  Qt-Tristate). In Default ausgeschaltete Mods stehen nicht im Baum (sie kämen ohnehin nicht; ein Eintrag
+  ohne Schalter nähme dem Trenner seinen) und ihre Einträge bleiben, wie sie sind. „Übernehmen“ sichert
+  `shared_mods.json`, `active_mods.json` und `modlist.txt` des Profils
+  (`<Datei>.vor-default-fenster-<Profil>-<Datum>`); scheitert das, wird gar nicht gekoppelt
+  (`_set_coupling` gibt False zurück, ein Spielstart aus der Sammlung bleibt gesperrt). Leere Trenner
+  anderer Profile zeigt das Fenster nicht, ebenso keinen Unter-Trenner, unter dem in Default alles aus
+  ist (er zählt auch bei der Hälfte-Regel nicht mit). Neue Profile trägt `mark_fresh` nur ein, wenn
+  `shared_mods.json` fehlt oder lesbar ist – eine kaputte Datei bleibt unangetastet. Dann schreibt
+  `apply_choice()`: das Profil fliegt aus allen Teil-Einträgen, dann pro Trenner-Block: ist mindestens die
+  Hälfte an, wird der Trenner geteilt und der Rest bekommt eine Ausnahme, sonst jede Mod einzeln. Ein
+  Trenner eines anderen Profils (getrennte Profile) beendet den Block davor, seine Mods werden einzeln
+  geteilt. Danach `_sync_shared_mods()` + `_refresh_shared_view()`, damit ein offenes Profil das neue
+  An/Aus zeigt. „Abbrechen“ ändert nichts. Welche Profile das Fenster bekommen, steht in
+  `SharedMods.fresh` (Datei `shared_mods.json`, Schlüssel `fresh`): `_on_profile_created` trägt ein neu
+  angelegtes Profil ein (`mark_fresh`, nicht im BG3-Zweig), Übernehmen und Abbrechen nehmen es heraus,
+  `rename_profile`/`remove_profile` ziehen nach. Profile, die es vor dieser Funktion schon gab, stehen nie
+  darin – sie bekommen das Fenster nicht, egal ob es die Datei schon gibt.
   **Gleiche Reihenfolge** (seit 05.12.2026, `shared_mods.align_order()`/`align_blocks()`): Default und das
   gekoppelte Profil haben für alles aus Default Geteilte dieselbe Reihenfolge, egal wo geschoben wird.
   Jeder Abgleich (`_sync_all_profiles` → `_align_coupled`) und das Koppeln (vor dem Ausrollen) richten das
@@ -1403,6 +1424,48 @@ ziehen sich gegenseitig nach, andere Profile ziehen in Default Verschobenes nach
   7 Sprachdateien (`_sammel_namen()`, damit ein Sprachwechsel keinen zweiten erzeugt). Umbenannt wird er
   ein normaler Trenner — `_follow_separator_rename` leert den Schlüssel, der nächste Zugang legt wieder
   „Nicht einsortiert“ an (Marc, 08.12.2026). Der Preset-Trenner folgt dagegen dem Umbenennen.
+- **Unter-Trenner** (seit 11.12.2026, `anvil/core/subseparators.py`): eine Ebene, Ordner
+  `<Name>_subseparator`. Der Name endet bewusst NICHT auf `_separator` – alle Block-Regeln (Teilen,
+  Zielordner, Besitz, Konflikte, Deploy) sehen ihn als leere Mod, ein Trenner gilt
+  also bis zum nächsten Trenner, auch für die Mods seiner Unter-Trenner. Ein Unter-Trenner hat keinen
+  Schalter, keinen Zielordner, keine Markierung und zählt nirgends als Mod (aktiv-Zahl, Profilkarten,
+  CSV, Crash-Helper, „Auch in“, Nexus-Abfrage, Instanz-Auswahl). Eigene Regeln:
+  - Anzeige: `ModRow.is_subseparator`, `ROLE_IS_SUBSEPARATOR`; jede Zeile kennt ihren Unter-Trenner
+    (`sub_parent`, `ROLE_SUB_PARENT`, neu berechnet in `_recalculate_sub_parents`). Gezeichnet
+    eingerückt und kursiv (`GroupNameDelegate._paint_separator_modern(indent=…)`), seine Mods mit
+    feiner Linie (`_paint_sub_child`). Zuklappen über dieselbe Menge `_collapsed_separators`; ein
+    zugeklappter Trenner versteckt auch die Unter-Trenner. Spaltensortierung: ein Unter-Trenner beginnt
+    einen eigenen Block (`_build_ranks`).
+  - Ziehen: `_move_sub_block` nimmt den Unterblock mit; bei getrennten Profilen nimmt
+    `apply_visible_move` auch Unsichtbares im Unterblock mit (Sonderfall dort, wie beim Trenner).
+    „In Trenner verschieben“ mit einem Unter-Trenner in der Auswahl: er wandert samt Unterblock ans
+    Ende des Ziels (`_move_sub_to_separator`).
+  - Anlegen (`_ctx_create_subseparator`, `subseparators.new_position`): vor der gewählten Mod; ist ein
+    Trenner gewählt, ans Ende seines Blocks; ohne Auswahl ans Ende des letzten sichtbaren Blocks
+    (`end_of_visible` – dahinter stehen oft unsichtbare Trenner anderer Profile). Namen mit `/`, `\`, `.`, `..`
+    lehnen Trenner, Unter-Trenner und Umbenennen ab (`_separator_name_ok`, nicht im BG3-Zweig). In
+    anderen Profilen setzt `subseparators.place_new` einen neuen Unter-Trenner ans Ende seines Trenners
+    (ohne Trenner vor den ersten Trenner) – dort fängt er keine Mods des Profils ein (wie 7d).
+  - Einfügen „in Trenner X“ (In Trenner verschieben, Profil verschieben mit Trennerwahl
+    `place_in_group`, Auffang `catch_all_position`, Neues aus Default `_move_to_bottom` →
+    `subseparators.insert_pos` – springt nur zu einem Unter-Trenner im selben Block –, Installieren/Ablegen auf einem zugeklappten Trenner
+    `_block_insert_row`): vor den ersten Unter-Trenner. Ziel Unter-Trenner bzw. Mod aus einem
+    Unterblock in Default: ans Ende dieses Unterblocks. Beim Angleichen bleiben Unter-Trenner stehen
+    (`follow_order`); `align_blocks` nimmt einen Unter-Trenner in einen anderen Trenner nur mit, wenn
+    unter ihm keine eigene Mod des Profils steht – so behalten eigene Mods ihren Unterblock. Eine eigene
+    Mod, die im neuen Trenner hinter seinen Mods steht, gerät dabei in seinen Unterblock – gewollt: sie
+    herauszuziehen hieße, sie über geteilte Mods springen zu lassen, und das änderte die Ladereihenfolge. Eine einzeln
+    geteilte Mod, deren Trenner im Ziel weder geteilt noch fest verdrahtet ist, kommt wie bisher „ganz
+    unten“ an (`_bottom_position`) – steht dort ein Unter-Trenner, landet sie in ihm; für die
+    Ladereihenfolge ist das gleich, ein eigener Fall dafür würde Mods aus einem Unterblock reißen. Profil verschieben mit
+    Trennerwahl stellt mitgewählte Mods ohne Unterblock vor die mitwandernden Unter-Trenner.
+  - Teilen: `shared_names` nimmt einen Unter-Trenner mit, wenn darunter eine geteilte Mod mitkommt
+    (auch einzeln geteilt), mit Hauptschalter nur über eine eingeschaltete; einen Unter-Trenner teilen teilt seine Mods mit. Getrennte Profile: sichtbar, wenn eine
+    eigene Mod darunter steht (`visible_names`), Besitzer wie beim Trenner aus seinen Mods
+    (`auto_sort`), `move()` nimmt den Unterblock mit.
+  - Gruppen dürfen keine Unter-Trenner-Grenze überschreiten. Sammlungen exportieren ihn als Trenner
+    mit vollem Ordnernamen. Fremde Namen auf `_subseparator` werden entschärft (`clean_name`).
+  - BG3 hat keine Unter-Trenner (`_ctx_create_subseparator` bricht ab).
 
 ---
 
@@ -1786,6 +1849,10 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 `anvil/styles/modern/anvil-modern.qss`; Platzhalter wie `{{accent}}` ersetzt
 `_load_modern_theme()`. Das QSS wird immer auf die **QApplication** gesetzt
 (`apply_theme(app, …)`), nie aufs Fenster – sonst überdeckt es die Live-Vorschau.
+
+**Menü-Linien** (seit 11.12.2026): `QMenu::item` hat in allen drei Designs `border-bottom: 1px solid
+{{line}}`, `QMenu::separator` ist 2 px hoch (Gruppen-Strich). Darum setzt Code keine eigenen
+`addSeparator()` mehr zwischen gleichartige Einträge (Test `test_menu_lines.py`).
 
 | Design | Gespeichert (`style/theme`) | Farbwahl | Icons |
 |---|---|---|---|

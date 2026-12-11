@@ -60,6 +60,8 @@ A native Linux mod manager — the open-source alternative to Mod Organizer 2.
 - Plugin Editor for modifying existing game plugins
 - JSON-based framework definitions
 - Profile system with per-profile active mods (better than MO2!)
+- Subseparators: one level inside a separator, like a subfolder (right-click → All mods → Create subseparator). They are indented and can be collapsed, dragged (their mods come along), renamed and colored. What a separator controls (sharing from Default, target folder, profile) still applies to its whole block. Not for Baldur's Gate 3
+- First time a newly created profile is linked to Default: a window asks which Default mods the profile gets – copy from another profile, start empty or pick them one by one. A backup is made first
 - Symlink deployment by default, with optional OverlayFS
 - Nexus Mods API integration (SSO-Login, API Key, direct downloads, nxm:// link handling)
 - Nexus Info Tab — fetch mod details with one click, view in mod detail dialog

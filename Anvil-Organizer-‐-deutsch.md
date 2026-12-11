@@ -58,6 +58,8 @@ Ein nativer Linux Mod Manager — die Open-Source Alternative zu Mod Organizer 2
 - Speicherverwaltung für einzelne Komponenten, Spielinstanzen und das vollständige Anvil-Datenverzeichnis
 - Offenes Plugin-System — neue Spiele per UI hinzufügen
 - Profile mit separaten aktiven Mods
+- Unter-Trenner: eine Ebene unter einem Trenner, wie ein Unterordner (Rechtsklick → Alle Mods → Erstelle Unter-Trenner). Sie sind eingerückt, lassen sich zuklappen, ziehen (ihre Mods wandern mit), umbenennen und einfärben. Was ein Trenner regelt (Teilen aus Default, Zielordner, Profil), gilt weiter für seinen ganzen Block. Nicht für Baldur's Gate 3
+- Erstes Koppeln eines neu angelegten Profils an Default: ein Fenster fragt, welche Mods aus Default das Profil bekommt – von einem anderen Profil übernehmen, leer starten oder einzeln anhaken. Vorher wird gesichert
 - Symlink-Deployment als Standard und optionales OverlayFS
 - Nexus Mods API, Direkt-Downloads und nxm://-Links
 - Konflikterkennung und Kategorien
