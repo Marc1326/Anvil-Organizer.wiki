@@ -1103,8 +1103,8 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
 - **Fenster** `anvil/dialogs/crash_help_window.py` + `_crash_help_window/` (8 Seiten in 6 Dateien:
   Voraussetzungen liegt in `page_health.py`, Bericht in `page_settings.py`); Größe an den Bildschirm angepasst;
   spricht nur mit `CrashHelpProvider`. Aussehen über `#crash…`-Selektoren im Template, neue Tokens
-  `bad`, `ok_soft`, `warn_soft`, `bad_soft` (alle drei Designs). Log-Zeilen (`#crashEvidenceText`) und
-  Bericht (`#crashReportText`) immer Monospace; Monospace als Zierde (Zahlen, T-Minus) nur in Cyberpunk.
+  `bad`, `ok_soft`, `warn_soft`, `bad_soft` (alle vier Designs). Log-Zeilen (`#crashEvidenceText`) und
+  Bericht (`#crashReportText`) immer Monospace; Monospace als Zierde (Zahlen, T-Minus) nur in den eckigen Designs (Cyberpunk, Cyber-Red).
   Seitenleiste: Schrift Hellrot, der gewählte Eintrag eine rote Fläche mit schräger Ecke oben rechts –
   gezeichnet von `_NavRow`/`_NavText` (`nav_colors()`: aus `bad`/`bg` gerechnet; im hellen Design das
   normale Rot und weiße Schrift auf der Fläche; keine neuen Tokens). Knopf „Schließen“ in der Kopfleiste (niri hat keine Titelleiste).
@@ -1611,7 +1611,7 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
 | Design | Aufbau | Bau | Größen in QSettings |
 |---|---|---|---|
 | Anvil Dunkel, Anvil Hell | **gewohnt** (`classic`) | `layout_classic.py`, `menus_classic.py` | `splitter/state`, `view/menubar_visible`, `view/toolbar_visible`, `view/toolbar_icon_size` |
-| Anvil Cyberpunk | **Kästen** (`boxes`, Entwurf A) | `layout.py`, `menus.py` (☰/?) | `layout/main_splitter`, `layout/v_splitter`, `layout/top_splitter` |
+| Anvil Cyberpunk, Anvil Cyber-Red | **Kästen** (`boxes`, Entwurf A) | `layout.py`, `menus.py` (☰/?) | `layout/main_splitter`, `layout/v_splitter`, `layout/top_splitter` |
 
 - Gewählt wird **nur beim Start**: `MainWindow.__init__` liest `style/theme`,
   `layout_for_theme()` → `self._layout_mode`, `self._classic_layout`, und
@@ -1635,6 +1635,8 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
 - **Wechsel der Familie** (Einstellungen → OK oder Hell/Dunkel-Knopf):
   `_offer_layout_restart()` (`layout_switch.py`) zeigt einen nicht blockierenden Hinweis
   mit „Jetzt neu starten“ / „Später“; zurück zur eigenen Familie schließt ihn wieder.
+  Cyber-Red hat einen eigenen Text (`layout_switch.text_boxes_red`); ist der Hinweis schon
+  offen und wechselt man zwischen Cyberpunk und Cyber-Red, wird nur der Text neu gesetzt.
   „Jetzt neu starten“ → `restart.request_restart()`, Fenster schließen (closeEvent:
   Deploy aufräumen, Größen speichern), `app.quit()`. Danach in `anvil/main.py`:
   `SingleInstance.release()` (Socket weg, sonst hält der neue Start den alten Prozess für
@@ -1662,7 +1664,7 @@ Log · Statusleiste
 - `anvil-layout.qss` wird hier **nicht** angehängt (`boxes_active()` in
   `_load_modern_theme`) — ihre Regeln für den Start-Knopf (Check-in) und das Filter-Panel würden ihn ändern.
 
-#### Aufbau mit Kästen (`anvil/_mainwindow/layout.py`, Design Cyberpunk)
+#### Aufbau mit Kästen (`anvil/_mainwindow/layout.py`, Designs Cyberpunk und Cyber-Red)
 
 ```
 ┌ Werkzeugleiste: ☰ · Instanzen · Ordner · Plugins · Aktualisieren · Sicherung …  Instanz  … Hell/Dunkel · Glocke · ? ┐
@@ -1677,8 +1679,8 @@ Log (CollapsibleSectionBar) · Statusleiste
 
 - Spielauswahl: `CenteredSlot` (`anvil/widgets/instance_dropdown.py`) ersetzt den `toolbarSpacer`, nimmt
   den freien Platz und setzt die Auswahl auf die Mitte der **ganzen** Leiste (bei schmalem Fenster so weit
-  versetzt, dass sie nichts überdeckt). Im Cyberpunk-Design ist `InstanceDropdown` fest
-  `CYBER_WIDTH` (200 px) breit, zeigt unten nur „Profil: …“, kürzt mit „…“ und hat Name, Store und Profil
+  versetzt, dass sie nichts überdeckt). In den eckigen Designs (Cyberpunk, Cyber-Red; `square`) ist `InstanceDropdown` fest
+  `CYBER_WIDTH` (260 px) breit, zeigt unten nur „Profil: …“, kürzt mit „…“ und hat Name, Store und Profil
   im Tooltip; Dunkel/Hell: Mindestbreite, kein Tooltip (`apply_theme_metrics`).
 - `_LayoutMixin._build_layout()` baut alles unterhalb der Werkzeugleiste. Kästen sind
   `PanelBox` (`anvil/widgets/panel_box.py`, objectName `panelBox`, Titel `panelBoxTitle`).
@@ -1761,7 +1763,7 @@ Log (CollapsibleSectionBar) · Statusleiste
   und mit `soften()` (klein- und wieder großrechnen) weichgezeichnet, nicht bei jedem Zeichnen.
   `_lock_ui` zeigt das Glas erst nach dem Ausschalten der Splitter – jede Aufnahme zeigt
   dieselbe ausgeschaltete Liste. Schleier aus `veil_color()`: auf dunklem Design `panel`, auf
-  hellem `bg` mit 10 % `txt` (dunkler), im Cyberpunk-Design (`square`) 12 % `accent` dazu.
+  hellem `bg` mit 10 % `txt` (dunkler), in den eckigen Designs (`square`: Cyberpunk, Cyber-Red) 12 % `accent` dazu.
   Rechtsklick → `unlock_requested` → `_on_unlock_clicked` (wie vorher der Knopf). Läuft das Spiel
   noch, steht im Rechtsklick-Menü der Mod-Liste und der Frameworks oben „Wieder sperren“ (`_can_relock_game`,
   `_relock_game` → `_lock_ui` mit dem gemerkten `_lock_game_name`). `_unlock_ui` löscht den Namen
@@ -1784,7 +1786,8 @@ Log (CollapsibleSectionBar) · Statusleiste
 - **Optik:** `anvil/styles/modern/anvil-layout.qss` wird angehängt, solange dieser Aufbau
   läuft — auch nach einem Live-Wechsel zu Dunkel/Hell bis zum Neustart (gleiche Selektoren
   gewinnen dort), Cyberpunk-Zusätze in `anvil-cyberpunk.qss`, die des Aufbaus (CHECK-IN,
-  Kastenkanten, Mod-Kopf) in `anvil-cyberpunk-layout.qss` — auch die nur bei Kästen.
+  Kastenkanten, Mod-Kopf) in `anvil-cyberpunk-layout.qss` — auch die nur bei Kästen. Cyber-Red
+  hängt danach `anvil-cyber-red.qss` und (nur bei Kästen) `anvil-cyber-red-layout.qss` an (siehe 8c).
   Keine `setStyleSheet()`-Aufrufe in den neuen Widgets.
 
 ### Layout: Bereiche unter der Mod-Liste (`anvil/widgets/_mod_list/sections.py`, Maße in `common.py`)
@@ -1843,14 +1846,14 @@ Log (CollapsibleSectionBar) · Statusleiste
 
 ---
 
-## 8c. Design-System (`anvil/styles/dark_theme.py`, seit 28.11.2026 drei Designs)
+## 8c. Design-System (`anvil/styles/dark_theme.py`, seit 28.11.2026 drei Designs, seit 11.12.2026 vier)
 
-Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
+Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
 `anvil/styles/modern/anvil-modern.qss`; Platzhalter wie `{{accent}}` ersetzt
 `_load_modern_theme()`. Das QSS wird immer auf die **QApplication** gesetzt
 (`apply_theme(app, …)`), nie aufs Fenster – sonst überdeckt es die Live-Vorschau.
 
-**Menü-Linien** (seit 11.12.2026): `QMenu::item` hat in allen drei Designs `border-bottom: 1px solid
+**Menü-Linien** (seit 11.12.2026): `QMenu::item` hat in allen Designs `border-bottom: 1px solid
 {{line}}`, `QMenu::separator` ist 2 px hoch (Gruppen-Strich). Darum setzt Code keine eigenen
 `addSeparator()` mehr zwischen gleichartige Einträge (Test `test_menu_lines.py`).
 
@@ -1859,6 +1862,7 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
 | Dunkel | `Anvil Dunkel` | Akzent `style/accent`: teal, violet, blue, magenta | `modern/dark/` |
 | Hell | `Anvil Hell` | Akzent wie Dunkel | `modern/light/` |
 | Cyberpunk | `Anvil Cyberpunk` (Anzeige „Cyberpunk“) | Farbpaar `style/cyber_pair` | `modern/cyberpunk/` |
+| Cyber-Red | `Anvil Cyber-Red` (Anzeige „Cyber-Red“, in allen Sprachen) | Variante `style/red_variant` | `modern/cyber-red/` |
 
 - **Schriftgrößen:** Grundschrift `* { font-size: 12px }` gilt fürs Hauptfenster. Alle Fenster
   (Dialoge) bekommen über `QDialog QWidget { font-size: 14px }` größere Schrift (Marc, 08.12.2026);
@@ -1889,7 +1893,7 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   Zahlen und Statuszeile, Bereichsleisten mit 3-px-Akzentkante. Dunkel und Hell bleiben
   dadurch byte-gleich.
 - **Laufzeit-Palette für Paint-Code:** `theme_color(rolle)` liefert den aktiven Token.
-  Cyberpunk setzt zwei Schalter: `square` (eckig) und `mono` (Monospace).
+  Cyberpunk und Cyber-Red setzen zwei Schalter: `square` (eckig) und `mono` (Monospace).
   Paint-Code fragt `theme_radius(px)` (gibt im eckigen Design 0), Widget-eigenes QSS
   läuft durch `theme_corners(qss)`. Benutzt in: Mod-Liste (Schalter, Trennerbalken,
   Konflikt-Badge, Kategorie-Pill), Profilleiste, Cover-Knopf, Kategorie-Chips im
@@ -1902,17 +1906,39 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
   zum Hintergrund mindestens 1,8 ist (`_cyber_line()`).
   Version und Priorität der Mod-Liste kommen bei `mono` über die
   FontRole des Modells in Monospace.
-- **Einstellungen → Style** (`anvil/widgets/_settings_dialog/style.py`): drei
+- **Einstellungen → Style** (`anvil/widgets/_settings_dialog/style.py`): vier
   Design-Karten; bei Cyberpunk werden statt der Akzentzeile die Farbpaare gezeigt
-  (leuchtende in der ersten Zeile, gedämpfte darunter). Akzent-, Paar- und Dichte-Knöpfe
+  (leuchtende in der ersten Zeile, gedämpfte darunter), bei Cyber-Red die sechs Varianten. Akzent-, Paar-, Varianten- und Dichte-Knöpfe
   sind `_BoldSafeButton`: das QSS zeigt den gewählten Knopf fett, Qt misst aber mit der
   normalen Schrift – die Klasse plant die Breite für fett mit ein.
-  Gespeichert wird in `accept()`, `reject()` stellt Design, Akzent, Dichte und Paar zurück.
+  Gespeichert wird in `accept()`, `reject()` stellt Design, Akzent, Dichte, Paar und Variante zurück.
+- **Cyber-Red** (seit 11.12.2026, `anvil/styles/cyber_red.py`): warmes Schwarz-Rot nach der
+  Crash-Doctor-Vorlage, Aufbau und Ecken wie Cyberpunk (`BOX_THEMES` in `dark_theme.py`).
+  Statt eines Farbpaars **sechs Varianten** (`VARIANTS`: classic, red, teal, calm, yellow,
+  matte), die jeder **Rolle** eine Farbe aus `COLORS` (Rot, Türkis, Gelb, Weiß, je leuchtend
+  und matt) geben: `title`, `frame`, `switch`, `button`, `button2`, `start`, `count`,
+  `select`, `menu`, `profile` (Rahmen aktives Profil), `badge` („AKTIV“), `shared`
+  („aus Default geteilt“, nie gleich `ok`/`warn`/Schrift – sonst verwechselbar), `divider`.
+  `dark_theme._red_palette()` liefert dafür die Tokens `r_<rolle>`, `r_<rolle>_soft`,
+  `_hover`, `_text`; `accent` = Schalter-Farbe (auch für Paint-Code), `accent2` = geteilt,
+  `hov` = Auswahl, `button2` = Zweitknöpfe; ausgewählte Zeilen sind neutral hell
+  (`row_select`, 12 % Weiß), sonst wären sie in Klassik/Rot/Matt kaum von „geteilt“ zu unterscheiden. `line` ist fest (`#2c2227`, `BASE`), nicht wie
+  bei Cyberpunk aus der Hauptfarbe gemischt. Ladereihenfolge: Template (+ `anvil-layout.qss`
+  nur bei Kästen), `_square()`, `anvil-cyberpunk.qss`, `anvil-cyberpunk-layout.qss` (nur bei
+  Kästen), dann `anvil-cyber-red.qss` (Farben der Rollen) und `anvil-cyber-red-layout.qss`
+  (nur bei Kästen: Kastenkante, CHECK-IN, Profil-Karten, Trennlinien). Cyberpunk selbst bleibt
+  unverändert. Gelbe Trennlinien zwischen den Kästen malt der Splitter-Griff (Verlauf, Mitte
+  1/3, beim Überfahren/Ziehen breiter); zwischen Filter-Leiste und Mod-Liste liegt nur der
+  feste Filter-Splitter (ohne Namen, Griff in `{{line}}`, nie gelb — sonst zwei Linien), dort malen `#filterStrip` und neben dem offenen Filter-Panel dessen Inhalt
+  (`#filterPanelBody`) die Linie (`border-right`). `FilterPanel` selbst malt kein QSS (eigene
+  QWidget-Unterklasse ohne `WA_StyledBackground`); zugeklappt ist der Inhalt versteckt.
+  Lesen mit `cyber_red.variant_pref(settings)`, unbekannte Werte → classic.
+  `apply_theme()`/`load_theme()` haben dafür den Parameter `variant`.
 - **Hell/Dunkel-Knopf in der Titelzeile** (`anvil/_mainwindow/notifications.py`):
-  aus Dunkel **und** Cyberpunk geht es nach Hell, aus Hell nach Dunkel. Das Paar bleibt
-  gespeichert und ist beim nächsten Wechsel zu Cyberpunk wieder da.
-- **Design und Aufbau:** Dunkel/Hell gehören zum gewohnten Aufbau, Cyberpunk zum Aufbau mit
-  Kästen (`layout_mode.layout_for_theme()`, siehe 8b). Wechselt ein Design die Familie,
+  aus Dunkel, Cyberpunk **und** Cyber-Red geht es nach Hell, aus Hell nach Dunkel. Paar und
+  Variante bleiben gespeichert und sind beim nächsten Wechsel zu Cyberpunk/Cyber-Red wieder da.
+- **Design und Aufbau:** Dunkel/Hell gehören zum gewohnten Aufbau, Cyberpunk und Cyber-Red zum
+  Aufbau mit Kästen (`layout_mode.layout_for_theme()`, siehe 8b). Wechselt ein Design die Familie,
   gelten die Farben sofort, der Aufbau nach „Jetzt neu starten“.
 - **Neue Widgets:** kein `setStyleSheet()` – das Theme-QSS wird vererbt. Wer doch
   eigene Farben/Ecken malen muss, nimmt `theme_color()` + `theme_radius()`.
