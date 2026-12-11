@@ -49,7 +49,7 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 ├── .profiles/                    # Profile
 │   ├── modlist.txt               # Reihenfolge von Default, für ältere Anvil-Versionen (siehe 7d)
 │   ├── profile_modlists.json     # Markierung: jedes Profil hat seine eigene Reihenfolge (7d)
-│   ├── framework_state.json      # Frameworks: gesperrt / Version (siehe 6)
+│   ├── framework_state.json      # Frameworks: Version, Installationszeit (siehe 6)
 │   ├── frameworks.txt            # Framework-Liste für alle Profile: +Name/-Name, oben gewinnt (siehe 6)
 │   ├── Default/
 │   │   ├── modlist.txt           # Reihenfolge des Profils (seit 29.11.2026, siehe 7d)
@@ -499,7 +499,8 @@ Marcs Entscheidung, gilt für alle Spiele außer BG3 und Ghost Recon Breakpoint)
 - **Pfad:** `path_frameworks_directory` steht wie die anderen Orte in `_PATH_KEYS`,
   `_STORAGE_COMPONENTS` und im Speicherort-Umzug (`frameworks`, Zielordner `Frameworks`); `framework_store` liest ihn über
   `InstanceManager.load_instance()`, ein ungültiger Wert fällt auf die Standardorte zurück.
-- Rechtsklick aufs Glas: Menü „Entsperren“ / „Auf Updates prüfen“. Framework-Menü: „Auf Nexus öffnen“.
+- Rechtsklick auf die freie Fläche der Framework-Liste: „Auf Updates prüfen“. Framework-Menü: „Auf Nexus öffnen“.
+  Läuft das Spiel und ist das Glas weggeklickt, steht in beiden Menüs oben „Wieder sperren“ (`_fw_add_relock`).
 - Die Erkennung ob ein Archiv ein Framework ist geschieht über `is_framework_mod()` mit Datei-Patterns
 - Frameworks dürfen echte Dateien im Game-Verzeichnis überdecken (Safety-Check wird bypassed); aus der
   Ablage mit Sicherung `.anvil_backup` (siehe Deploy oben), alte `.mods`-Frameworks ohne Sicherung
@@ -532,10 +533,9 @@ Marcs Entscheidung, gilt für alle Spiele außer BG3 und Ghost Recon Breakpoint)
   dazu `installed_at` (Unix-Zeit der letzten Installation über Anvil, `_after_framework_install` und
   `_fw_mark_installed`;
   entscheidet in 10.22, ob das Spiel-Log aktueller ist).
-- Geschrieben bei der Installation (`install_framework()` → `record_install`: `locked: true`,
+- Geschrieben bei der Installation (`install_framework()` → `record_install`: `locked: false`,
   `version` aus der `.meta` des Archivs, `active: true` nur ohne Ablage; Frameworks, die als Mod in `.mods/` kommen, haben erst nach
-  dem ersten Umschalten einen Eintrag; das Entsperren legt für jede Zeile der Liste einen an, auch für
-  nicht installierte), beim Entsperren/Sperren (`_fw_unlock_all`/`_fw_lock_all`), beim Umschalten (`_fw_toggle_active`; nur noch BG3, mit Ablage schreibt es
+  dem ersten Umschalten einen Eintrag), beim Umschalten (`_fw_toggle_active`; nur noch BG3, mit Ablage schreibt es
   `frameworks.txt`) und beim Framework-Update (Abschnitt 10.22). Deinstallieren
   bzw. Löschen der Mod entfernt den Eintrag (`remove`) – beim Löschen eines alten Mod-Ordners
   nicht, wenn das Framework in der Ablage liegt, und bei Spielen mit `GameDirectInstallMods` nur für
@@ -544,21 +544,14 @@ Marcs Entscheidung, gilt für alle Spiele außer BG3 und Ghost Recon Breakpoint)
 - An/aus steht seit 11.12.2026 in `frameworks.txt`. `active` in `framework_state.json` gilt noch als
   Startwert beim Umzug, für BG3 und für jedes Framework, das (noch) nicht in `frameworks.txt` steht
   (`framework_store.is_enabled()` fällt darauf zurück – Anzeige, Deploy, `_refresh_skipped_mods`).
-- Ohne Eintrag liefert `get()` `locked: false`, die Oberfläche (`_build_fw_dict`) behandelt so ein Framework aber als **gesperrt**. Ausnahme: die
-  BG3-Liste (`_mainwindow/bg3.py`) nimmt `get()` und zeigt es damit offen.
-  Seit 04.12.2026 liegt das Framework-Glas auch über der BG3-Liste (Marcs Entscheidung); `bg3.py`
-  bleibt unverändert, Entsperren/Sperren laufen über dieselben Einträge.
-- `locked` ist ein Zeit-Zustand und gilt seit 04.12.2026 für **alle zusammen**: Rechtsklick aufs Glas
-  über der Framework-Liste (`_fw_glass`, `framework_glass.py`) → Menü (`_fw_glass_menu`, seit
-  11.12.2026; die Spielsperre über der Mod-Liste entsperrt weiter direkt) → „Entsperren“ setzt jedes Framework der Liste auf
-  `locked: false` (Namen aus den Zeilen selbst, daher für jedes Spiel) und `_unlock_box_expires_at` auf
-  jetzt + 5 Minuten; „Wieder sperren“ (Rechtsklick in die freie Liste, auch auf leere Fläche) ruft
-  `lock_all()`. Das Glas liegt, solange keine Uhr läuft (`_fw_box_open`), auch wenn kein Framework
-  installiert ist – Installieren (auch per Ablegen) erst nach dem Entsperren. Weil `install_framework()`
-  immer `locked: true` schreibt, gibt `_sync_fw_glass` bei offenem Bereich jede gesperrte Zeile wieder
-  frei (`_fw_free_locked`, danach neu laden). Einzeln sperren gibt es nicht mehr. `_fw_relock_tick` sperrt nach Ablauf. `lock_all()` läuft außerdem vor jedem Spielstart
-  (`_auto_relock_instance`), beim Verlassen einer Instanz, beim Laden einer Instanz mit offenen
-  Einträgen oder stehengebliebener Uhr und beim Anvil-Start für alle Instanzen (`_left_open`).
+- `locked` wird seit 11.12.2026 nicht mehr gelesen (Marc: keine Uhr, kein Dauer-Glas). Frameworks
+  sind nur gesperrt, solange das Spiel läuft – über das Glas der Spielsperre (siehe Aufbau mit
+  Kästen). Nötig ist das Feld nur in alten Einträgen: `_von_anvil` erkennt Einträge von vor 2.0.2 an
+  `locked`/`active`/`version`, deshalb setzt `unlock_all()` es auf `false` statt es zu löschen (es läuft
+  vor `_fw_migrate`, der Umzug kann sich verschieben). Neue Installationen haben `installed_at` und
+  schreiben `locked: false` nur der Einheitlichkeit halber. Beim Laden einer Instanz setzt `framework_state.unlock_all()`
+  alte `locked: true` auf `false` und löscht die alte Uhr `_unlock_box_expires_at` (gilt auch für BG3,
+  `bg3.py` bleibt unverändert).
 - Unlesbare Datei → `load()` liefert `{}` (Meldung auf stderr).
 
 ---
@@ -1195,9 +1188,9 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    verlinkte `categories.json` werden wie bisher durchgeschrieben (`write_bytes` folgt dem Link).
 6. `framework_state.json`: nur für Frameworks, die jetzt installiert sind
    (`get_installed_frameworks()`, vom MainWindow als `frameworks=` übergeben), und nur `active`.
-   `locked` und `version` beschreiben die jetzigen Dateien und bleiben; ein Framework ohne jetzigen
-   Eintrag bekommt `locked: true` (wie frisch installiert). Alle anderen Einträge, auch
-   `_unlock_box_expires_at`, bleiben, wie sie sind. Ist die jetzige Datei unlesbar oder kein Objekt,
+   `version` beschreibt die jetzigen Dateien, `locked` bleibt unverändert stehen; ein Framework ohne jetzigen
+   Eintrag bekommt `locked: false` (wie frisch installiert). Alle anderen Einträge bleiben, wie sie
+   sind. Ist die jetzige Datei unlesbar oder kein Objekt,
    gilt sie wie in `framework_state.load()` als leer.
    `frameworks.txt` (`_merge_fw_liste`): die jetzige Liste behält Reihenfolge und neue Einträge, nur
    An/Aus der jetzt installierten Frameworks kommt aus der Sicherung. Ältere Sicherungen ohne
@@ -1662,21 +1655,18 @@ Log (CollapsibleSectionBar) · Statusleiste
   dieselbe ausgeschaltete Liste. Schleier aus `veil_color()`: auf dunklem Design `panel`, auf
   hellem `bg` mit 10 % `txt` (dunkler), im Cyberpunk-Design (`square`) 12 % `accent` dazu.
   Rechtsklick → `unlock_requested` → `_on_unlock_clicked` (wie vorher der Knopf). Läuft das Spiel
-  noch, steht im Rechtsklick-Menü der Mod-Liste oben „Wieder sperren“ (`_can_relock_game`,
+  noch, steht im Rechtsklick-Menü der Mod-Liste und der Frameworks oben „Wieder sperren“ (`_can_relock_game`,
   `_relock_game` → `_lock_ui` mit dem gemerkten `_lock_game_name`). `_unlock_ui` löscht den Namen
   beim Spielende, `_relock_game` prüft vor dem Sperren noch einmal – endet das Spiel bei offenem
   Menü, bleibt Anvil nicht in „Spiel läuft“ hängen.
-- **Glas über den Frameworks** (`_fw_glass`, `framework_glass.py`, seit 04.12.2026): dieselbe
-  `GlassLock` über `_fw_tree`, Eltern `central`. `setVisible()` ist der Wunsch (`wanted()`), zu sehen
-  ist das Glas nur, solange das Ziel zu sehen ist (`isVisibleTo(central)`); dafür beobachtet es Ziel
-  und alle Eltern bis `central` (Move/Resize/Show/Hide, `_watch_chain` beim Zeigen – der Kasten-Aufbau
-  hängt die Liste erst später um). Zugeklappt (gewohnter Aufbau) oder Kasten weg → kein Glas.
-  `_sync_fw_glass` läuft nach jedem `frameworks_changed` (per 0-ms-Timer: das Signal kommt vor den
-  Zeilen), nach Entsperren/Sperren und nach `_auto_relock_instance`; danach holt es das Glas der
-  Spielsperre nach oben. `raise_()` nur beim Erscheinen – ein Neuladen schiebt das Framework-Glas
-  sonst über die Spielsperre. Während der Spielsperre gibt
-  es nichts frei. Im gewohnten Aufbau liegt bei laufendem Spiel das Glas der Mod-Liste darüber.
-  Die Zeilen selbst sind flach (kein eigenes Glas/Schloss mehr in `_DropFrameworkTree`).
+- **Spiel-Glas über den Frameworks** (seit 11.12.2026, ersetzt das Framework-Glas mit 5-Minuten-Uhr):
+  Im gewohnten Aufbau liegt die Framework-Liste in `_mod_list_view` und damit unter `_lock_overlay`.
+  Im Aufbau mit Kästen steht sie im eigenen Kasten `_fw_box`; dort legt `_build_lock_overlay` ein
+  zweites `GlassLock` darüber (`_fw_lock_overlay`, sonst `None`). Beide laufen über `_game_glasses()`
+  (`_lock_ui`, `_release_ui_lock`, `_center_lock_overlay`): gleicher Text, gleicher Rechtsklick
+  (`_on_unlock_clicked`), Spielende gibt beide frei; „Wieder sperren“ im Framework-Menü legt sie
+  wieder auf (`_fw_add_relock`). Kasten weg (keine Frameworks) → kein Glas
+  (`isVisibleTo(central)`).
 - **Größen:** `layout/main_splitter`, `layout/v_splitter`, `layout/top_splitter`
   (`_layout_splitters()` in `view_state.py`). `_apply_splitter_locks()` läuft **nach**
   `restoreState`: Griffe 6 px (`LAYOUT_GAP`), nichts klappt weg, beim Vergrößern wächst
@@ -2156,12 +2146,11 @@ Es gibt nur noch moderne Designs. Alle drei kommen aus **einem** Token-Template
     Jedes Profil startet sich selbst. Anvil lässt bei getrennten Profilen in Default bleiben und
     startet das gekoppelte Profil (6d, `coupling.py`). Grund: Marc sortiert und installiert in der
     Sammlung und will nicht für jeden Start das Profil wechseln (`PLAN-default-kopplung.md`).
-19. **Frameworks unter Glas, nur alle zusammen frei** (seit 04.12.2026) — Die Referenz kennt keine
-    Framework-Sperre. Anvil sperrte bisher jedes Framework einzeln (Glasstreifen pro Zeile); jetzt
-    liegt immer ein Glas über der ganzen Liste, Rechtsklick öffnet ein Menü: „Entsperren“ gibt alle
-    für 5 Minuten frei, „Auf Updates prüfen“ geht ohne Entsperren (seit 11.12.2026,
-    `framework_glass.py`). Grund: Marc wollte flache Zeilen wie in der Mod-Liste und einen Block,
-    den er bewusst aufmacht (`PLAN-framework-glas.md`).
+19. **Frameworks nur gesperrt, solange das Spiel läuft** (seit 11.12.2026) — Die Referenz sperrt ihre
+    Oberfläche nur während des Spiels. Anvil hatte erst eine Sperre je Framework, ab 04.12.2026 ein
+    Dauer-Glas über der ganzen Liste mit „Entsperren“ für 5 Minuten. Seit 11.12.2026 gilt wie bei der
+    Mod-Liste: Spielstart → gesperrt, Spielende → frei, keine Uhr. Grund: Marc fand das Dauer-Glas mit
+    Uhr unnötig (`PLAN-framework-sperre-spiel.md`).
 20. **Overlay als globaler Kernel-Mount** (seit 14.08.2026, gehärtet 04.12.2026) — Die Referenz legt ihr
     VFS nur über den gestarteten Prozessbaum (`usvfsconnector.cpp`). Anvil hängt das Overlay direkt am
     Spielordner ein, damit auch ein Start über Steam die Mods sieht. Folge: Der Mount überlebt Anvil und
@@ -2340,7 +2329,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, framework_glass (Glas über den Frameworks), install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Absturz-Hilfe), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Absturz-Hilfe), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
