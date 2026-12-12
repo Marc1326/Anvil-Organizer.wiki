@@ -68,7 +68,7 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 │                                 #   dazu frameworks-umzug-<Zeit>/ vom Framework-Umzug (6)
 ├── .frameworks/                  # Frameworks, je eins ein Ordner, Aufbau wie im Spielordner (6)
 ├── .crash_help/                  # Nur Cyberpunk: gesicherte Logs/Berichte je Sitzung, settings.json,
-│                                 #   launches.json, seen.json, bisect.json (siehe 6f)
+│                                 #   launches.json, seen.json, bisect.json, order_seen.json (siehe 6f)
 ├── .overwrite/                   # Schreibschicht im OverlayFS-Betrieb (beim Symlink-Deploy ungenutzt)
 ├── .deploy_manifest.json         # Tracking aller erstellten Symlinks
 ├── .anvil_originals.json         # Merkzettel: Framework-Kopien + Spieldateien darunter (*.anvil_backup, 5)
@@ -1008,7 +1008,7 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 
 Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, wenn das Plugin
 `GameShortName == "cyberpunk2077"` hat und die Speicherorte der Instanz erreichbar sind
-(`_crash_help_update_action(available=False)`; ohne geladene Mod-Liste gibt es weder Fenster noch Auswertung). Liest nur – geschaltet wird nur beim Halbieren und über die Knöpfe der Frühwarnung (immer mit Rückfrage und Sicherung).
+(`_crash_help_update_action(available=False)`; ohne geladene Mod-Liste gibt es weder Fenster noch Auswertung). Liest nur – geschaltet wird nur beim Halbieren und über die Knöpfe der Frühwarnung und des Reihenfolge-Checks, verschoben nur über „Richtig sortieren“ (immer mit Rückfrage und Sicherung).
 
 - **Kern** `anvil/core/crash/` (ohne Qt): `model` (Datenklassen: Sitzung, Berichte, Urteil …), `logs` (Zeitstempel, reine Uhrzeiten werden vom
   Datei-Zeitpunkt rückwärts datiert), `reports` (Absturzbericht des Spiels aus
@@ -1018,7 +1018,48 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   `locate` (Datei/Log → Mod; bekannte Framework-DLLs als Rückfall), `knowledge` (eigene
   Erklärtexte je Meldungsart), `analysis` (Urteil, Beweise, Gesundheit, Voraussetzungen, Markierungen),
   `bisect` (Halbieren, reiner Zustand), `vram` (AMD über sysfs, NVIDIA über `nvidia-smi`),
-  `inventory` (Liste von Advanced Crash Reporter: Kommt jede Mod im Spiel an?), `cracks` (Frühwarnung).
+  `inventory` (Liste von Advanced Crash Reporter: Kommt jede Mod im Spiel an?), `cracks` (Frühwarnung),
+  `order_rules` + `order_check` (Reihenfolge-Check, siehe unten).
+- **Reihenfolge-Check** (`order_check`, seit 12.12.2026): prüft die eingeschalteten Mods des **offenen** Profils
+  (Mod-Liste des Hauptfensters, oben = gewinnt; Frameworks nicht) anhand der Prüfsummen ihrer Archive aus dem
+  Mod-Index (`ModIndex.get_archives`). Gewinner je Spieldatei wie beim Ausrollen nachgerechnet: Archive in
+  `archive/pc/mod` bekommen den Zähler `<Platz>_<Name>` (oberste Mod = kleinste Zahl, Breite wie `deploy.py`),
+  Mods mit „Dateinamen nicht ändern“ behalten ihren Namen, das alphabetisch erste Archiv gewinnt; REDmod-Archive
+  (`mods/…`, `archives/…`) laden danach, Plugin-Archive (`red4ext/`, `r6/`, `bin/`) zählen nicht; gleichnamige
+  Archive: die obere Mod allein (`_drop_superseded_numbered`; bei „Dateinamen nicht ändern“ ersetzt der Link
+  der oberen den der unteren, Schreibweise egal). Wichtige Dateien (Rumpf, Kopf, Augen, Füße) an der
+  FNV-1a-64-Prüfsumme ihres Pfads (`order_rules.KEY_FILES`; Rumpf/Kopf/Augen weiblich aus dem Cheat-Sheet des Modding-Wikis; Absatz-Füße `cs_heel`, die beiden `.app`-Dateien und die männlichen Augen im echten Mod-Index gefunden; die Prüfsumme am echten Archiv nachgemessen. Männlicher Rumpf und Kopf stehen im Cheat-Sheet, kommen in Marcs Mods aber nicht vor – ungeprüft; männliche Form-Dateien ohne Beleg sind nicht drin). Geprüft werden nur Mods, die im Archiv-Ordner des Spiels landen – nicht unter Trennern mit eigenem Zielordner; der Platz (`OrderMod.pos`) zählt aber wie beim Ausrollen jeden eingeschalteten Eintrag von `_current_mod_entries` mit, auch Trenner, Presets und diese Mods (fremde Einträge und Frameworks nicht). Namen werden für die Muster mit `_` als Leerzeichen gelesen (`OrderMod.words`). Funde
+  (`model.OrderFinding`, Gruppe `order` | `too_many` | `hint`): zu viel = dieselbe Mod unter zwei Namen,
+  genau gleiche Dateien, Varianten einer Nexus-Nummer (mind. halbe Überschneidung der kleineren), zwei Körper
+  (Rumpf-Lieferanten; nur bekannte Paare und Nebendateien derselben Nexus-Nummer zählen nicht – ein „Replacer“
+  im Namen ist oft der Körper selbst), Fuß-Mod mit einem Körper, der dieselbe Fuß-Datei liefert, bzw. zwei
+  Fuß-Mods (verschiedene Nexus-Nummern oder gemeinsame Dateien – FemV und MascV derselben Mod gehören zusammen), Mod komplett verdeckt (nicht, wenn die obere ihr Patch ist; „nach oben“ nur nach einem Probelauf `_pushes_back`: Will danach eine Regel
+  die obere wieder oben oder ist sie danach selbst verdeckt – Augen-Datei unter Unique Eyes, Form-Datei unter dem Körper –,
+  gibt es nur „ausschalten“; verliert die Mod wegen festem Archivnamen oder an ein gleichnamiges Archiv
+  (`_Board.same_name`), erklärt der Text, warum der Platz nicht hilft. Die Reihenfolge-Regeln melden bei gleichnamigen
+  Archiven nichts; ändert ein Zug sonst nichts an den verlorenen Dateien (fester Archivname, REDmod –
+  `_no_effect` rechnet ihn durch) oder steht die Mod schon oben und verliert trotzdem, bleibt der Fund ohne Knopf
+  mit `crash.order.fix_names` bzw. bei REDmod `crash.order.fix_redmod`);
+  bei zwei Körpern bleibt der, der Modell **und** Form liefert;
+  Reihenfolge = Patch/Zusatz/Ersatzteil (Wörter in `PATCH_WORDS` oder Nebendatei kleiner als die Hauptdatei
+  derselben Nexus-Nummer) unter dem Original, bekannte Paare mit Quelle (`KNOWN_PAIRS`: Wimpern vor Unique Eyes,
+  Selentia vor VTK, Big/Small vor VTK-Körper), fremde Augen-Datei schlägt Unique Eyes, Modell und Form von zwei
+  Mods; Hinweis = Kleidung für eine andere Körper-Familie (nur Namen, nur wenn ein Körper-Mod erkannt ist,
+  „Vanilla“ zählt bei anderen Körpern nicht), Eye Depth Fix ab 2.5. Jede Regel aus
+  `docs/workflow/recherche-mod-reihenfolge-regeln.md`, unsichere bewusst nicht. Bewusst nicht gebaut: übrig
+  gebliebene `.xl` ohne Archiv (viele gewollte Mods sind nur eine `.xl` – lauter Fehlalarme), Haut-Texturen vor dem
+  Körper (R41; der Index kennt nur Prüfsummen, keine Ordner) und „Füße-Gewinner ≠ Körper“ (R33, nur abgeleitet). Läuft im selben `QThread` wie die
+  Auswertung (`_ScanInput.order_mods` auf dem UI-Faden gesammelt, `order_check.run` liest Nexus-Nummer und
+  `fileCategory` aus der meta.ini) → `Result.order`; ein Sammelpunkt in der Gesundheit (`target="order"`).
+  „Richtig sortieren“ (`CrashHelpProvider.move_mods` → `_crash_help_move`, Mixin `crash_order.py`): nur bei
+  geschlossenem Spiel, nicht im gekoppelten Default, nicht beim Halbieren, nicht bei anders sortierter Liste,
+  eine Sicherung, dann je Mod `_move_single_row` direkt über die andere (Trenner-Kinderzahlen wie beim Ziehen,
+  Ketten in mehreren Durchgängen) → `mods_reordered` speichert. Übersprungen (mit Meldung, der Rest wird
+  trotzdem sortiert): aus Default Geteiltes außerhalb von Default und Mods in Gruppen (beim Ziehen geht eine
+  Gruppe als Block, einzeln würde sie zerfallen). Verlässt die Mod dabei ihren Trenner, sagt die Karte es vorher.
+  Nicht gesehen: von Hand in den Spielordner gelegte Archive (fremde Einträge, nicht im Mod-Index). Ausschalten über die Knöpfe `off:` wie
+  bei der Frühwarnung. Glocke einmal je neuem Fund (`.crash_help/order_seen.json`, Schlüssel Regel + Mods); was
+  das offene Fenster zeigt, gilt als gesehen.
 - **Frühwarnung** (`cracks`): Ein „Riss“ ist eine Meldungsart aus `knowledge` bei einer Mod in einem Spiel
   (Stärke je Regel in `cracks.LEVELS`; Grafiktreiber, Speicher u. Ä. sind keine Risse; redscript-Warnungen sind
   nie `script_error`, `Rule.errors_only`). Neu = fehlt im letzten sauberen Spiel davor, das Logs hat (Schlüssel
@@ -1043,7 +1084,7 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
 - **Sicherung** `<Instanz>/.crash_help/`: `sessions/<JJJJMMTT-hhmmss>/` mit `session.json`, `logs/`,
   `report/`, `acr/`, `mod-inventory.txt` (nur, wenn ACR sie beim Start dieser Sitzung schrieb: „Captured“
   zwischen Start − 30 s und Start + 300 s); dazu `settings.json`, `launches.json` (Start aus Anvil: Profil, aktive Mods,
-  Grafikspeicher), `seen.json` (schon Gesichertes – Ausgedünntes kommt nicht wieder), `bisect.json`.
+  Grafikspeicher), `seen.json` (schon Gesichertes – Ausgedünntes kommt nicht wieder), `bisect.json`, `order_seen.json` (schon gemeldete Reihenfolge-Funde).
   Eine Sitzung = ein RED4ext-Log; „sauber“ nur mit „RED4ext has been shut down“. Wachsende Logs
   (scripting.log, CET-Mods) als Auszug der Sitzungszeilen. Behalten: 30 Abstürze, 5 saubere.
   Berichte nennen ihren Prozessstart (Spiel: Name des Logs in `attch/`, ACR: „Generated“ minus
@@ -1100,7 +1141,7 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   geprüfte Ursache, zeigt die Seite „Kein Ergebnis“ statt eines Fundes.
   Beenden geht immer (auch wenn Default inzwischen gekoppelt wurde). „Sicherung wiederherstellen“
   beendet das Halbieren (`_crash_help_backup_restored`).
-- **Fenster** `anvil/dialogs/crash_help_window.py` + `_crash_help_window/` (8 Seiten in 6 Dateien:
+- **Fenster** `anvil/dialogs/crash_help_window.py` + `_crash_help_window/` (9 Seiten in 7 Dateien, „Reihenfolge“ in `page_order.py`:
   Voraussetzungen liegt in `page_health.py`, Bericht in `page_settings.py`); Größe an den Bildschirm angepasst;
   spricht nur mit `CrashHelpProvider`. Aussehen über `#crash…`-Selektoren im Template, neue Tokens
   `bad`, `ok_soft`, `warn_soft`, `bad_soft` (alle vier Designs). Log-Zeilen (`#crashEvidenceText`) und
@@ -2485,7 +2526,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
@@ -2497,7 +2538,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 | `anvil/core/grb_forge.py` | `anvil/core/_grb_forge/` | data, archive, append, fs, common (keine Hauptklasse – Modul reicht nur weiter) |
 | `anvil/widgets/settings_dialog.py` | `anvil/widgets/_settings_dialog/` | ein Mixin je Reiter (`_build_<reiter>_tab()`) |
 | `anvil/dialogs/mod_detail_dialog.py` | `anvil/dialogs/_mod_detail_dialog/` | eine Funktion `_build_<reiter>_tab()` je Reiter, editor, common |
-| `anvil/dialogs/crash_help_window.py` | `anvil/dialogs/_crash_help_window/` | widgets, page_diagnosis, page_sessions, page_health (+ Voraussetzungen), page_mods, page_bisect, page_settings (+ Bericht) |
+| `anvil/dialogs/crash_help_window.py` | `anvil/dialogs/_crash_help_window/` | widgets, page_diagnosis, page_sessions, page_health (+ Voraussetzungen), page_mods, page_order (Reihenfolge), page_bisect, page_settings (+ Bericht) |
 | `anvil/widgets/instance_wizard.py` | `anvil/widgets/_instance_wizard/` | pages, delegate, constants |
 | `anvil/widgets/script_merger_dialog.py` | `anvil/widgets/_script_merger_dialog/` | merge_mod, kdiff3, workers, icons |
 
