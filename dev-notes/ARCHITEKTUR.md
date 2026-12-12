@@ -64,7 +64,8 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 │   │   └── active_mods.json
 │   └── ...
 ├── .downloads/                   # Heruntergeladene Archive
-├── .backups/                     # Sicherungen backup_JJJJ_MM_TT_hh_mm_ss.zip (höchstens 10, siehe 7b),
+├── .backups/                     # Sicherungen backup_JJJJ_MM_TT_hh_mm_ss.zip (höchstens 10, siehe 7b;
+│                                 #   Ausnahme: Kleiderschrank räumt nicht auf, 6g),
 │                                 #   dazu frameworks-umzug-<Zeit>/ vom Framework-Umzug (6)
 ├── .frameworks/                  # Frameworks, je eins ein Ordner, Aufbau wie im Spielordner (6)
 ├── .crash_help/                  # Nur Cyberpunk: gesicherte Logs/Berichte je Sitzung, settings.json,
@@ -678,7 +679,10 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   Hat das andere Profile geändert, lesen die Profilkarten (Aufbau mit Kästen)
   ihre Zahlen neu (`ProfileCards.refresh_counts()`).
   Der Abgleich ändert nie, *was* geteilt ist — eine leere Reihenfolge oder ein
-  fehlender Mod-Ordner löscht keine Einstellung.
+  fehlender Mod-Ordner löscht keine Einstellung. Ausnahme Kleiderschrank (6g, Cyberpunk): vor dem
+  Abgleich setzt `_wardrobe_auto()` für Kleidung unter markierten Trennern Ziele und Ausnahmen neu
+  (nur für das gewählte bzw. gekoppelte Profil) – eine Wahl im Dialog „In Profilen aktivieren …“
+  für solche Kleidung hält dort also nur, solange sie zum Körper passt.
 - **Anzeige im Zielprofil:** geteilte Mods und Trenner stehen **an ihrem Platz** in der
   Reihenfolge des Profils in der normalen Liste, eingefärbt (seit 30.11.2026: Hintergrund
   in der Zweitfarbe des Themes `accent2`, sonst `accent`, Alpha 55 — `_shared_color()` in
@@ -1156,6 +1160,61 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   normale Rot und weiße Schrift auf der Fläche; keine neuen Tokens). Knopf „Schließen“ in der Kopfleiste (niri hat keine Titelleiste).
   Filterknöpfe (`#crashChip`) immer gleich fett, sonst passt „Nur markierte“ gedrückt nicht in den Knopf.
 
+## 6g. Kleiderschrank (`anvil/core/wardrobe.py`, `wardrobe_scan.py`, seit 12.12.2026, nur Cyberpunk 2077)
+
+Kleidung für mehrere Körper (EBB, EBBP, EVE, Solo, Angel …) liegt in **Default** unter Trennern,
+die per Rechtsklick „Hier liegt Kleidung (Kleiderschrank)“ markiert sind (nur Haupt-Trenner, nur in
+Default). Jedes Profil steht für einen Körper. Die Körper-Mods bleiben in ihren Profilen –
+Anvil verschiebt keine Körper.
+
+- **Nur bei getrennten Profilen (6d).** Dort gehört die Kleidung Default und kommt nur über das
+  Teilen (6c) in ein Profil; Ziehen in der Liste lässt ausgeblendete Blöcke an ihrem Platz
+  (`apply_visible_move`). Ohne Trennung gibt es weder Bereich noch Menüpunkt noch Abgleich.
+  Mods, die einem anderen Profil gehören (`_shared_exclude()`), zählen nicht zum Kleiderschrank,
+  auch wenn sie in Default unter einem Kleidungs-Trenner stehen – sie bleiben in ihrem Profil.
+- **Ablage:** `.profiles/Default/wardrobe.json` `{"separators": [...], "profile_bodies": {Profil: Kürzel}}`.
+  `profile_bodies` enthält nur von Hand Gesetztes (`""` = kein Körper). Steht in der Sicherung (7b).
+  Umbenennen/Löschen von Trennern (`rename_mod_globally`/`remove_mod_globally`) und Profilen ziehen mit.
+- **Körper einer Kleidung** (je Mod in der meta.ini: `wardrobeBodies`, `wardrobeSource`, `wardrobeSig`):
+  WolvenKit-CLI listet die Meshes aller zu prüfenden Archive (`archiveinfo … -l -w *.mesh`, `nice 19`,
+  je Aufruf bis zu 150 Archive, höchstens 15 min je Aufruf, abbrechbar). `cp77tools` kommt aus
+  `~/.dotnet/tools` (Standardort von `dotnet tool install -g`), sonst über `host_which` (PATH, im Flatpak
+  auf dem Host; dort Aufruf über `flatpak-spawn --host`); gesucht einmal je Instanz, bei „Neu prüfen“ erneut. Zu welcher Mod ein Mesh-Name gehört, sagt
+  seine FNV-1a-Prüfsumme (`path_hash`) im Archiv der Mod. Endungen wie `_ebbp`, `_base_body`, `_solo_og`
+  → Kürzel (`MESH_ALIASES`); liegt neben `top_ebb.mesh` ein `top.mesh`, kommt „vanilla“ dazu
+  (nicht bei RB-Endungen: `skirt.mesh` + `skirt_rb.mesh` ist meist eine Mod mit und ohne Big Butt).
+  Nichts gefunden oder kein WolvenKit → aus Mod- und Archivnamen (`bodies_from_name`; `-` und `_` zählen
+  als Leerzeichen, „Vanilla Butt“ ist kein Vanilla-Körper, „Big Butt“/„Big Booty“ = RB). Neu geprüft wird,
+  wenn sich die Archive ändern (`wardrobeSig`); „von Hand“ (`manual`) wird nie überschrieben, verlinkte
+  Mod-Ordner bekommen keine Einträge. Prüfung im Hintergrund (`_WardrobeScan`); was in einer Sitzung schon
+  geprüft wurde, wird erst wieder automatisch geprüft, wenn sich seine Archive ändern (z. B. nach einem Update). Instanzwechsel beendet die Prüfung.
+- **Körper eines Profils:** von Hand (Rechtsklick im Bereich), sonst von oben nach unten die erste
+  eingeschaltete Mod mit dem Rumpf-Mesh (`BODY_MESH["f"]`, Mod-Index), die ein Kürzel liefert – aus ihrer
+  `.xl` (`bodyTypes: [EVE]`), sonst aus ihrem Namen –, sonst der Profilname, wenn er genau ein Kürzel ergibt.
+  `ALSO_FITS`: VTK Vanilla HD trägt auch Vanilla-Kleidung.
+- **Automatisch:** `_split_shared` ruft vor dem Abgleich `_wardrobe_auto()`: für das gewählte Profil
+  (in Default: das gekoppelte) setzt `apply_targets` die geteilten Mods – passt → eigener Eintrag
+  bzw. Ausnahme am geteilten Trenner entfernt; passt nicht → Eintrag weg bzw. Ausnahme (`exceptions`).
+  Unerkannte Kleidung und Profile ohne Körper bleiben unberührt. Danach schaltet der normale Abgleich;
+  der Hauptschalter aus 6c gilt: passende Kleidung kommt nur an, wenn sie in Default an ist.
+  Vor der ersten Änderung nach Programmstart bzw. Instanzwechsel eine normale Sicherung
+  (`_wardrobe_backup`, `backup_….zip`, ohne Aufräumen alter Sicherungen); jede Änderung steht im Log
+  (an/aus mit allen Namen, zehn je Zeile). Läuft das Spiel oder schlägt die Sicherung fehl: nichts ändern,
+  Warnung im Log; angepasst wird beim nächsten Neuaufbau der Liste.
+- **Zurück:** Eine Sicherung zurückzuspielen reicht nicht – beim Neuaufbau gleicht der Kleiderschrank sofort
+  wieder ab (die Markierungen stecken in der gesicherten `wardrobe.json`). Erst die Markierung der Trenner
+  entfernen (oder dem Profil „Kein Körper“ geben), dann zurückspielen.
+- **Anzeige:** Bereich „Kleiderschrank“ unter der Mod-Liste (`WardrobePane`, `_mod_list/wardrobe.py`, letzter
+  Splitter-Bereich). In Profilen außer Default stehen die Kleidung und ihre Trenner nicht in der Mod-Liste
+  (bleiben in `_current_mod_entries`, wie Presets); in Default zusätzlich in der Liste. Gezeigt wird, was an ist;
+  „Alle zeigen“ zeigt alles nach Trennern. Spalten Name, Version, Körper, Passt: ✓ / ✗ (rot) / ? – in Default
+  die Profile, auf deren Körper das Stück passt. **Updates wie in der Mod-Liste:** Update-Symbol in der
+  Versionsspalte (Klick → `update_clicked` → `_update_symbol_clicked`), Rechtsklick „Update holen“,
+  „Version überspringen“, „wieder anbieten“ (gemeinsam mit der Liste: `_update_skip_entry`).
+  In Profilen bleibt ein Kleidungs-Trenner in der Liste stehen, solange darunter eine Mod sichtbar bleibt
+  (eigene oder geteilte; `keep_headers`, Reihenfolge des Profils) – Trenner stehen vor ihren Mods. „Neu prüfen“ liest alle (außer „von Hand“) neu; danach wird
+  neu aufgebaut und damit auch abgeglichen.
+
 ## 7. modlist.txt
 
 ### Format (v2)
@@ -1210,6 +1269,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 ### Ablage
 - Ordner: `InstancePaths.backups` — Config-Schlüssel `path_backups_directory`, Vorgabe `.backups/` im Instanzordner
 - Dateiname `backup_JJJJ_MM_TT_hh_mm_ss.zip`; nach jedem Anlegen werden die ältesten gelöscht, bis höchstens 10 übrig sind
+  (Ausnahme: die automatische Sicherung des Kleiderschranks räumt nicht auf, 6g)
 - Dateizeiten vor 1980 (kann ZIP nicht) brechen das Anlegen nicht ab (`strict_timestamps=False`)
 - Die Sicherung vor der Umstellung auf eine Reihenfolge pro Profil (7d) löscht keine älteren
 - Alte Fassungen ersetzter Mods (Abschnitt 10.16) liegen als ganze Ordner in `Mod-Updates/` darunter;
@@ -1228,6 +1288,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `profiles/<Profil>/groups.json` | Mod-Gruppen des Profils |
 | `profiles/Default/shared_mods.json` | Mods aus Default für andere Profile (6c) |
 | `profiles/Default/mod_owners.json` | Profile trennen: welche Mod welchem Profil gehört (6d) |
+| `profiles/Default/wardrobe.json` | Kleiderschrank: Kleidungs-Trenner, Körper je Profil (6g; Zurückspielen allein macht einen Abgleich nicht rückgängig, siehe 6g „Zurück“) |
 | `profiles/<Profil>/game_settings/<Datei>` | Kopie der Spiel-Einstellungen des Profils („Lokale INIs", Abschnitt 7c) |
 | `categories.json` | Kategorien der Instanz |
 | `properties.json` | eigene Eigenschaften der Instanz |
@@ -1245,7 +1306,7 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
 1. Erst wird die ganze ZIP gelesen — jede JSON-Datei, die geschrieben würde, muss gültig sein und den
    Typ haben, den ihre Lese-Funktion erwartet (`_JSON_TYPEN`: `active_mods.json`, `categories.json`,
    `properties.json` Liste; `groups.json`, `fomod_choices.json`, `framework_state.json`,
-   `shared_mods.json`, `mod_owners.json` Objekt;
+   `shared_mods.json`, `mod_owners.json`, `wardrobe.json` Objekt;
    INIs in `game_settings/` werden nicht geprüft) — und der neue
    Stand samt jetziger Reihenfolge und Aktiv-Listen ausgerechnet, dann geschrieben. Reihenfolge und
    Aktiv-Listen werden nach dem Schreiben nachgelesen (`mod_list_io` fängt Schreibfehler selbst ab). Scheitert das Lesen (`BadZipFile`, `zlib.error`, `OSError`, `ValueError`,
@@ -1274,7 +1335,7 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    weder in die modlist.txt noch in eine active_mods.json zurück (sonst meldet der Deployer sie als
    „folder missing"), und es werden keine Ordner für sie angelegt. ZIP-Namen mit `""`, `.` oder `..`
    als Teil werden übergangen.
-5. `groups.json`, `properties.json`, `fomod_choices.json`, `shared_mods.json` kommen 1:1 zurück,
+5. `groups.json`, `properties.json`, `fomod_choices.json`, `shared_mods.json`, `wardrobe.json` kommen 1:1 zurück,
    `mod_owners.json` ohne `known` (6d) — fehlt sie in der Sicherung, verliert die jetzige ihr `known`
    (Ziele in `shared_mods.json` für Profile, die es nicht mehr gibt, wirken nie: ein Profil
    dieses Namens, neu angelegt oder umbenannt, räumt sie vorher weg, 6c). Die Gruppen des
@@ -1295,7 +1356,7 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    bleiben in der Kopie (atomar über tmp + `os.replace`).
    Symlinks werden nicht beschrieben: verlinkter `game_settings`-Ordner, verlinkte INI darin,
    verlinkte `plugins.txt`, `groups.json`, `framework_state.json`, `properties.json`,
-   `fomod_choices.json`, `shared_mods.json`, `mod_owners.json` werden in `backup_io` nicht beschrieben. Bei `meta.ini` werden nur
+   `fomod_choices.json`, `shared_mods.json`, `mod_owners.json`, `wardrobe.json` werden in `backup_io` nicht beschrieben. Bei `meta.ini` werden nur
    verlinkte Mod-Ordner übersprungen; eine verlinkte `meta.ini` in einem echten Ordner und eine
    verlinkte `categories.json` werden wie bisher durchgeschrieben (`write_bytes` folgt dem Link).
 6. `framework_state.json`: nur für Frameworks, die jetzt installiert sind
@@ -1698,7 +1759,7 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
 ├ Profil-Reiter (ProfileBar) ──────────────────┐┌ GamePanel ─────────┐   mainSplitter
 │ Filter │ Suche                               ││ Cover, Check-in ▾  │
 │ Panel  │ Mod-Liste                           ││ Plugins · Daten ·  │
-│        │ Presets / Frameworks                ││ Spielstände · DLs  │
+│        │ Presets / Frameworks / Kleiderschr. ││ Spielstände · DLs  │
 └──────────────────────────────────────────────┘└────────────────────┘
 Log · Statusleiste
 ```
@@ -1717,7 +1778,7 @@ Log · Statusleiste
 ├ Downloads · Spielstände · Daten · Plugins ─────────────┐┌ Frameworks ─────────┐   layoutTopSplitter
 ├ Profile ┐┌Filter┐┌ Mods (Kopf + Suche) ──────────────┐┌ Mod-Details ──┐          mainSplitter
 │ Karten  ││ »    ││ Liste                              ││ Reiter         │
-│ Einst.  ││ ✓ ✕  ││ Presets                            ││                │
+│ Einst.  ││ ✓ ✕  ││ Presets / Kleiderschrank           ││                │
 │ CHECK-IN││ ▲ ⚠  ││                                    ││                │
 └─────────┘└──────┘└────────────────────────────────────┘└────────────────┘
 Log (CollapsibleSectionBar) · Statusleiste
@@ -1839,18 +1900,22 @@ Log (CollapsibleSectionBar) · Statusleiste
 
 ### Layout: Bereiche unter der Mod-Liste (`anvil/widgets/_mod_list/sections.py`, Maße in `common.py`)
 
-- Ein senkrechter Splitter teilt Mod-Liste, Presets und Frameworks (der Bereich
+- Ein senkrechter Splitter teilt Mod-Liste, Presets, Frameworks und den
+  Kleiderschrank (6g, nur Cyberpunk, ganz unten; der Bereich
   „Aus Default“ ist seit 29.11.2026 weg, 6c). Die
   Bereiche haben je eine `CollapsibleSectionBar` (34 px,
   `_SECTION_BAR_HEIGHT`). Zugeklappt ist der Bereich genau so hoch wie seine
   Leiste.
 - **Fenstergröße:** Wächst das Fenster, bekommt nur die Mod-Liste den Platz
-  (Stretch 1/0/0) – die Bereiche behalten ihre Höhe. Schrumpft es, gibt zuerst
+  (Stretch 1, alle Bereiche 0) – die Bereiche behalten ihre Höhe. Schrumpft es, gibt zuerst
   die Mod-Liste nach, aber nie unter 120 px (`_MOD_LIST_MIN`, Mindesthöhe der
   Liste im Splitter); danach die Bereiche.
 - **Grundregel: offen heißt sichtbar.** `_TREE_MIN_VISIBLE` = 90 px ist eine
   Sicherheitsgrenze (Leiste + Spaltenkopf + eine Zeile ergeben höchstens 88 px).
-  Klick und Ziehen lassen einen offenen Bereich bei 90 px oder weniger nie
+  Der Kleiderschrank hat über seiner Liste noch eine Zeile („Alle zeigen“, „Neu prüfen“) – seine Grenze
+  ist um deren Höhe größer (`WardrobePane.min_visible()`, `_min_visible()` in `sections.py`).
+  Die Starthöhe eines offenen Bereichs ist 130 px, mindestens aber seine Grenze + 40 px
+  (Kleiderschrank). Klick und Ziehen lassen einen offenen Bereich bei 90 px oder weniger nie
   stehen: Er bleibt oder wird zu. Nur Qt selbst kann einen offenen Bereich so
   stauchen (kleiner werdendes Fenster – schon bei der Mindestgröße 1000×650 möglich, wenn der
   Nachbar hochgezogen ist) – dann verschwindet nur die Liste und kommt
@@ -2531,9 +2596,9 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
-| `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), tree, proxy, delegates, scrollbar, common |
+| `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
 | `anvil/widgets/profile_cards.py` | `anvil/widgets/_profile_cards/` | inline_edit, drag, widgets (Karte) — Aufbau mit Kästen |
 | `anvil/widgets/profile_bar.py` | `anvil/widgets/_profile_bar/` | inline_edit, drag, styles, widgets — gewohnter Aufbau |
