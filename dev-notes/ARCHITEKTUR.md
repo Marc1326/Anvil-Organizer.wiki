@@ -1930,6 +1930,11 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
   („aus Default geteilt“, nie gleich `ok`/`warn`/Schrift – sonst verwechselbar).
   Trennlinien zwischen den Kästen hat nur B „Rot“, leuchtend und matt (`LINES`, `variant_lines()` → Token `r_divider`,
   sonst `line`); die anderen trennen wie Cyberpunk.
+  Profilnamen (`#profileCardName`, nur im Aufbau mit Kästen): hellrot bei Klassik, Rot und Gelb
+  (`PROFILE_NAMES`, matt → `red_m`), sonst Schriftfarbe; das aktive Profil türkis
+  (`profile_name_colors()` → Tokens `r_profile_name`, `r_profile_name_on`). Weil der Name am
+  Zustand der Karte hängt, poliert `ProfileCard.set_active()` auch das Namens-Label neu.
+  Gesperrt (Spiel läuft) werden die Namen grau (`:disabled` → `txt3`) wie in den anderen Designs.
   `dark_theme._red_palette()` liefert dafür die Tokens `r_<rolle>`, `r_<rolle>_soft`,
   `_hover`, `_text`; `accent` = Schalter-Farbe (auch für Paint-Code), `accent2` = geteilt,
   `hov` = Auswahl, `button2` = Zweitknöpfe; ausgewählte Zeilen sind neutral hell
