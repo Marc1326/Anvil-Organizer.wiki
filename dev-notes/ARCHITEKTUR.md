@@ -1788,7 +1788,7 @@ Log (CollapsibleSectionBar) · Statusleiste
   gewinnen dort), Cyberpunk-Zusätze in `anvil-cyberpunk.qss`, die des Aufbaus (CHECK-IN,
   Kastenkanten, Mod-Kopf) in `anvil-cyberpunk-layout.qss` — auch die nur bei Kästen. Cyber-Red
   hängt danach `anvil-cyber-red.qss` und (nur bei Kästen) `anvil-cyber-red-layout.qss` an,
-  bei Kästen und B zusätzlich `anvil-cyber-red-lines.qss` (siehe 8c).
+  bei Kästen und B (leuchtend oder matt) zusätzlich `anvil-cyber-red-lines.qss` (siehe 8c).
   Keine `setStyleSheet()`-Aufrufe in den neuen Widgets.
 
 ### Layout: Bereiche unter der Mod-Liste (`anvil/widgets/_mod_list/sections.py`, Maße in `common.py`)
@@ -1880,9 +1880,12 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
   „Cyberpunk“) beim Start auf „Anvil Dunkel“ um – das neue Design ist davon nicht betroffen.
 - **Farbpaare** (`MODERN_CYBER_PAIRS`, Hauptfarbe + Zweitfarbe): neon = Türkis + Magenta
   (Standard), classic = Gelb + Türkis, matrix = Grün + Türkis, blood = Rot + Türkis,
-  violet = Violett + Türkis; dazu drei gedämpfte (`MODERN_CYBER_DARK_PAIRS`): night =
-  Petrol + Magenta, ember = Orange + Petrol, deepsea = Blau + Türkis. Haupt- und Zweitfarbe
-  der gedämpften Paare haben zum Hintergrund mindestens Kontrast 4,5 (beide sind Schriftfarben).
+  violet = Violett + Türkis, ember_bright = Orange + Türkis, deepsea_bright = Blau + Türkis
+  (`MODERN_CYBER_BRIGHT_PAIRS`); dazu je eine matte Schwester (`MODERN_CYBER_DARK_PAIRS`, seit
+  12.12.2026 sieben): night = Petrol + Magenta (das matte Neon), classic_m, matrix_m, blood_m,
+  violet_m (gedämpft + Petrol), ember = Orange + Petrol, deepsea = Blau + Türkis. Schwestern
+  heißen gleich (`pair_label_key()` → `settings.pair_<name>`). Haupt- und Zweitfarbe
+  der matten Paare haben zum Hintergrund mindestens Kontrast 4,5 (beide sind Schriftfarben).
   Lesen mit `pair_pref(settings)`, unbekannte Werte → neon.
   Die Palette hat dann zusätzlich `accent2`/`accent2_soft` (Zweitfarbe), `line` und
   `hov` werden aus der Hauptfarbe abgeleitet (leicht leuchtende Rahmen).
@@ -1909,23 +1912,28 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
   FontRole des Modells in Monospace.
 - **Einstellungen → Style** (`anvil/widgets/_settings_dialog/style.py`): vier
   Design-Karten; bei Cyberpunk werden statt der Akzentzeile die Farbpaare gezeigt
-  (leuchtende in der ersten Zeile, gedämpfte darunter), bei Cyber-Red die sechs Varianten. Akzent-, Paar-, Varianten- und Dichte-Knöpfe
+  und bei Cyber-Red die Varianten, je in zwei Reihen „Leuchtend“/„Matt“ (`_twin_rows()`,
+  `QGridLayout`: die matte Schwester steht genau unter der leuchtenden). Diese Knöpfe sind
+  schmaler (`#accentCard[twin="true"]`, Symbol 22 px), damit sieben nebeneinander auch auf
+  Russisch passen. Akzent-, Paar-, Varianten- und Dichte-Knöpfe
   sind `_BoldSafeButton`: das QSS zeigt den gewählten Knopf fett, Qt misst aber mit der
   normalen Schrift – die Klasse plant die Breite für fett mit ein.
   Gespeichert wird in `accept()`, `reject()` stellt Design, Akzent, Dichte, Paar und Variante zurück.
 - **Cyber-Red** (seit 11.12.2026, `anvil/styles/cyber_red.py`): warmes Schwarz-Rot nach der
   Crash-Doctor-Vorlage, Aufbau und Ecken wie Cyberpunk (`BOX_THEMES` in `dark_theme.py`).
-  Statt eines Farbpaars **sechs Varianten** (`VARIANTS`: classic, red, teal, calm, yellow,
-  matte), die jeder **Rolle** eine Farbe aus `COLORS` (Rot, Türkis, Gelb, Weiß, je leuchtend
-  und matt) geben: `title`, `frame`, `switch`, `button`, `button2`, `start`, `count`,
+  Statt eines Farbpaars **zehn Varianten** (`VARIANTS`): classic, red, teal, calm, yellow und
+  je eine matte Schwester `<name>_m` (`MATTE_VARIANTS`, aus der leuchtenden abgeleitet: jede
+  Farbe matt, nur `badge` bleibt leuchtend; die frühere Variante `matte` = `classic_m`,
+  `variant_pref()` stellt sie um). Varianten geben jeder **Rolle** eine Farbe aus `COLORS`
+  (Rot, Türkis, Gelb, Weiß, je leuchtend und matt): `title`, `frame`, `switch`, `button`, `button2`, `start`, `count`,
   `select`, `menu`, `profile` (Rahmen aktives Profil), `badge` („AKTIV“), `shared`
   („aus Default geteilt“, nie gleich `ok`/`warn`/Schrift – sonst verwechselbar).
-  Trennlinien zwischen den Kästen hat nur B „Rot“ (`LINES`, `variant_lines()` → Token `r_divider`,
+  Trennlinien zwischen den Kästen hat nur B „Rot“, leuchtend und matt (`LINES`, `variant_lines()` → Token `r_divider`,
   sonst `line`); die anderen trennen wie Cyberpunk.
   `dark_theme._red_palette()` liefert dafür die Tokens `r_<rolle>`, `r_<rolle>_soft`,
   `_hover`, `_text`; `accent` = Schalter-Farbe (auch für Paint-Code), `accent2` = geteilt,
   `hov` = Auswahl, `button2` = Zweitknöpfe; ausgewählte Zeilen sind neutral hell
-  (`row_select`, 12 % Weiß), sonst wären sie in Klassik/Rot/Matt kaum von „geteilt“ zu unterscheiden. `line` ist fest (`#2c2227`, `BASE`), nicht wie
+  (`row_select`, 12 % Weiß), sonst wären sie in Klassik und Rot (leuchtend wie matt) kaum von „geteilt“ zu unterscheiden. `line` ist fest (`#2c2227`, `BASE`), nicht wie
   bei Cyberpunk aus der Hauptfarbe gemischt. Ladereihenfolge: Template (+ `anvil-layout.qss`
   nur bei Kästen), `_square()`, `anvil-cyberpunk.qss`, `anvil-cyberpunk-layout.qss` (nur bei
   Kästen), dann `anvil-cyber-red.qss` (Farben der Rollen) und `anvil-cyber-red-layout.qss`
