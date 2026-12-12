@@ -1788,7 +1788,7 @@ Log (CollapsibleSectionBar) · Statusleiste
   gewinnen dort), Cyberpunk-Zusätze in `anvil-cyberpunk.qss`, die des Aufbaus (CHECK-IN,
   Kastenkanten, Mod-Kopf) in `anvil-cyberpunk-layout.qss` — auch die nur bei Kästen. Cyber-Red
   hängt danach `anvil-cyber-red.qss` und (nur bei Kästen) `anvil-cyber-red-layout.qss` an,
-  bei Kästen und B (leuchtend oder matt) zusätzlich `anvil-cyber-red-lines.qss` (siehe 8c).
+  bei Kästen und B (nur leuchtend) zusätzlich `anvil-cyber-red-lines.qss` (siehe 8c).
   Keine `setStyleSheet()`-Aufrufe in den neuen Widgets.
 
 ### Layout: Bereiche unter der Mod-Liste (`anvil/widgets/_mod_list/sections.py`, Maße in `common.py`)
@@ -1923,12 +1923,13 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
   Crash-Doctor-Vorlage, Aufbau und Ecken wie Cyberpunk (`BOX_THEMES` in `dark_theme.py`).
   Statt eines Farbpaars **zehn Varianten** (`VARIANTS`): classic, red, teal, calm, yellow und
   je eine matte Schwester `<name>_m` (`MATTE_VARIANTS`, aus der leuchtenden abgeleitet: jede
-  Farbe matt, nur `badge` bleibt leuchtend; die frühere Variante `matte` = `classic_m`,
+  Farbe matt, nur `badge` bleibt leuchtend; Rot matt ist ganz ohne Gelb, Rahmen des aktiven
+  Profils und „AKTIV“ türkis; die frühere Variante `matte` = `classic_m`,
   `variant_pref()` stellt sie um). Varianten geben jeder **Rolle** eine Farbe aus `COLORS`
   (Rot, Türkis, Gelb, Weiß, je leuchtend und matt): `title`, `frame`, `switch`, `button`, `button2`, `start`, `count`,
   `select`, `menu`, `profile` (Rahmen aktives Profil), `badge` („AKTIV“), `shared`
   („aus Default geteilt“, nie gleich `ok`/`warn`/Schrift – sonst verwechselbar).
-  Trennlinien zwischen den Kästen hat nur B „Rot“, leuchtend und matt (`LINES`, `variant_lines()` → Token `r_divider`,
+  Trennlinien zwischen den Kästen hat nur das leuchtende B „Rot“ (`LINES`, `variant_lines()` → Token `r_divider`,
   sonst `line`); die anderen trennen wie Cyberpunk.
   Profilnamen (`#profileCardName`, nur im Aufbau mit Kästen): hellrot bei Klassik, Rot und Gelb
   (`PROFILE_NAMES`, matt → `red_m`), sonst Schriftfarbe; das aktive Profil türkis
