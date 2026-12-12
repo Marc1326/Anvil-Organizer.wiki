@@ -679,10 +679,9 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   Hat das andere Profile geändert, lesen die Profilkarten (Aufbau mit Kästen)
   ihre Zahlen neu (`ProfileCards.refresh_counts()`).
   Der Abgleich ändert nie, *was* geteilt ist — eine leere Reihenfolge oder ein
-  fehlender Mod-Ordner löscht keine Einstellung. Ausnahme Kleiderschrank (6g, Cyberpunk): vor dem
-  Abgleich setzt `_wardrobe_auto()` für Kleidung unter markierten Trennern Ziele und Ausnahmen neu
-  (nur für das gewählte bzw. gekoppelte Profil) – eine Wahl im Dialog „In Profilen aktivieren …“
-  für solche Kleidung hält dort also nur, solange sie zum Körper passt.
+  fehlender Mod-Ordner löscht keine Einstellung. Kleidung im Kleiderschrank (6g, Cyberpunk) wird
+  nicht geteilt, sondern liegt über `mod_owners` (6d) in den passenden Profilen; `_wardrobe_auto()`
+  läuft vor diesem Abgleich.
 - **Anzeige im Zielprofil:** geteilte Mods und Trenner stehen **an ihrem Platz** in der
   Reihenfolge des Profils in der normalen Liste, eingefärbt (seit 30.11.2026: Hintergrund
   in der Zweitfarbe des Themes `accent2`, sonst `accent`, Alpha 55 — `_shared_color()` in
@@ -1162,19 +1161,34 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
 
 ## 6g. Kleiderschrank (`anvil/core/wardrobe.py`, `wardrobe_scan.py`, seit 12.12.2026, nur Cyberpunk 2077)
 
-Kleidung für mehrere Körper (EBB, EBBP, EVE, Solo, Angel …) liegt in **Default** unter Trennern,
-die per Rechtsklick „Hier liegt Kleidung (Kleiderschrank)“ markiert sind (nur Haupt-Trenner, nur in
-Default). Jedes Profil steht für einen Körper. Die Körper-Mods bleiben in ihren Profilen –
-Anvil verschiebt keine Körper.
+Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Profilen“): sie liegt in allen Profilen, deren Körper passt
+(EBB, EBBP, EVE, Solo, Angel …), und steht dort nicht in der Mod-Liste, sondern nur im Bereich
+„Kleiderschrank“. Die Körper-Mods bleiben in ihren Profilen – Anvil verschiebt keine Körper.
 
-- **Nur bei getrennten Profilen (6d).** Dort gehört die Kleidung Default und kommt nur über das
-  Teilen (6c) in ein Profil; Ziehen in der Liste lässt ausgeblendete Blöcke an ihrem Platz
-  (`apply_visible_move`). Ohne Trennung gibt es weder Bereich noch Menüpunkt noch Abgleich.
-  Mods, die einem anderen Profil gehören (`_shared_exclude()`), zählen nicht zum Kleiderschrank,
-  auch wenn sie in Default unter einem Kleidungs-Trenner stehen – sie bleiben in ihrem Profil.
-- **Ablage:** `.profiles/Default/wardrobe.json` `{"separators": [...], "profile_bodies": {Profil: Kürzel}}`.
-  `profile_bodies` enthält nur von Hand Gesetztes (`""` = kein Körper). Steht in der Sicherung (7b).
-  Umbenennen/Löschen von Trennern (`rename_mod_globally`/`remove_mod_globally`) und Profilen ziehen mit.
+- **Nur bei getrennten Profilen (6d)** und mit der Einstellung „Kleiderschrank verwenden“
+  (`.anvil.ini` `[General] use_wardrobe`, Vorgabe an; im Dialog nur bei Cyberpunk, nur wählbar mit
+  „Profile trennen“). Sonst: kein Bereich, kein Menüpunkt, kein Abgleich – die Kleidung bleibt, wo sie
+  liegt, und steht als normale Mods unter dem Trenner „Kleiderschrank“ in der Liste.
+- **Ablage:** `.profiles/Default/wardrobe.json`
+  `{"separator", "groups": [...], "mods": {Mod: Gruppe}, "pins": {Mod: {Profil: bool}}, "profile_bodies": {Profil: Kürzel}}`.
+  `mods` sagt, was im Kleiderschrank liegt; Gruppen sind nur Überschriften im Bereich (leere fallen weg).
+  `pins` = „Trotzdem in diesem Profil“ / „Nicht in diesem Profil“. `profile_bodies` nur von Hand Gesetztes
+  (`""` = kein Körper). Steht in der Sicherung (7b). Umbenennen/Löschen von Mods
+  (`rename_mod_globally`/`remove_mod_globally` → `wardrobe.rename_mod`/`remove_mod`) und Profilen ziehen mit.
+- **Eigener Trenner:** `<„Kleiderschrank“ in der Sprache>_separator` (besetzt → mit Zahl), angelegt beim
+  ersten Hineinlegen, gehört Default, steht in `known` (sonst nimmt ihn das gewählte Profil), wird nie
+  geteilt. In jeder Reihenfolge steht er mit der Kleidung als Block **ganz unten** (niedrigste Priorität;
+  `normalize_order`, Reihenfolge nach Gruppen). Er und die Kleidung sind in allen Profilen ausgeblendet.
+- **Hineinlegen** (`anvil/_mainwindow/wardrobe_sync.py`): Rechtsklick in der Liste „In den Kleiderschrank (n)“ → Gruppe
+  oder „Neue Gruppe …“; auf einem Haupt-Trenner „Alles in den Kleiderschrank“ (Gruppe = Trennername,
+  mit Rückfrage). Möglich für Mods, die das Profil hat, und für Default-Mods, die hier geteilt sind; in
+  Default nur für Default-Mods. Was Default gehört, zieht um (`mod_owners.move` + `set_profiles`) in die
+  Profile, in denen es an ist (sonst ins gewählte bzw. gekoppelte Profil, dort aus; sonst bleibt es draußen, Log);
+  es wird aus `shared.applied` genommen, damit der Abgleich der geteilten Mods es nicht ausschaltet.
+  Danach wird ein leer gewordener Trenner (und seine leeren Unter-Trenner) entfernt – nur Ordner mit
+  höchstens einer `meta.ini` (die Rückfrage sagt das). Vorher Sicherung; läuft das Spiel, passiert nichts.
+- **Herausnehmen:** wieder normale Mods, sie bleiben in den Profilen, in denen sie liegen, und stehen dort
+  über dem Block wieder in der Liste.
 - **Körper einer Kleidung** (je Mod in der meta.ini: `wardrobeBodies`, `wardrobeSource`, `wardrobeSig`):
   WolvenKit-CLI listet die Meshes aller zu prüfenden Archive (`archiveinfo … -l -w *.mesh`, `nice 19`,
   je Aufruf bis zu 150 Archive, höchstens 15 min je Aufruf, abbrechbar). `cp77tools` kommt aus
@@ -1186,34 +1200,47 @@ Anvil verschiebt keine Körper.
   Nichts gefunden oder kein WolvenKit → aus Mod- und Archivnamen (`bodies_from_name`; `-` und `_` zählen
   als Leerzeichen, „Vanilla Butt“ ist kein Vanilla-Körper, „Big Butt“/„Big Booty“ = RB). Neu geprüft wird,
   wenn sich die Archive ändern (`wardrobeSig`); „von Hand“ (`manual`) wird nie überschrieben, verlinkte
-  Mod-Ordner bekommen keine Einträge. Prüfung im Hintergrund (`_WardrobeScan`); was in einer Sitzung schon
-  geprüft wurde, wird erst wieder automatisch geprüft, wenn sich seine Archive ändern (z. B. nach einem Update). Instanzwechsel beendet die Prüfung.
+  Mod-Ordner bekommen keine Einträge. Prüfung im Hintergrund (`_WardrobeScan`), nur für Mods im
+  Kleiderschrank; was in einer Sitzung schon geprüft wurde, wird erst wieder automatisch geprüft, wenn sich
+  seine Archive ändern. Instanzwechsel beendet die Prüfung.
 - **Körper eines Profils:** von Hand (Rechtsklick im Bereich), sonst von oben nach unten die erste
   eingeschaltete Mod mit dem Rumpf-Mesh (`BODY_MESH["f"]`, Mod-Index), die ein Kürzel liefert – aus ihrer
-  `.xl` (`bodyTypes: [EVE]`), sonst aus ihrem Namen –, sonst der Profilname, wenn er genau ein Kürzel ergibt.
-  `ALSO_FITS`: VTK Vanilla HD trägt auch Vanilla-Kleidung.
-- **Automatisch:** `_split_shared` ruft vor dem Abgleich `_wardrobe_auto()`: für das gewählte Profil
-  (in Default: das gekoppelte) setzt `apply_targets` die geteilten Mods – passt → eigener Eintrag
-  bzw. Ausnahme am geteilten Trenner entfernt; passt nicht → Eintrag weg bzw. Ausnahme (`exceptions`).
-  Unerkannte Kleidung und Profile ohne Körper bleiben unberührt. Danach schaltet der normale Abgleich;
-  der Hauptschalter aus 6c gilt: passende Kleidung kommt nur an, wenn sie in Default an ist.
-  Vor der ersten Änderung nach Programmstart bzw. Instanzwechsel eine normale Sicherung
-  (`_wardrobe_backup`, `backup_….zip`, ohne Aufräumen alter Sicherungen); jede Änderung steht im Log
-  (an/aus mit allen Namen, zehn je Zeile). Läuft das Spiel oder schlägt die Sicherung fehl: nichts ändern,
-  Warnung im Log; angepasst wird beim nächsten Neuaufbau der Liste.
-- **Zurück:** Eine Sicherung zurückzuspielen reicht nicht – beim Neuaufbau gleicht der Kleiderschrank sofort
-  wieder ab (die Markierungen stecken in der gesicherten `wardrobe.json`). Erst die Markierung der Trenner
-  entfernen (oder dem Profil „Kein Körper“ geben), dann zurückspielen.
+  `.xl` (`bodyTypes: [EVE]`), sonst aus ihrem Namen. Kleidung zählt nicht mit. **Keine Körper-Mod → kein
+  Körper** (der Profilname zählt nicht): so ein Profil bekommt keine Kleidung dazu, behält aber, was es hat.
+  `ALSO_FITS`: VTK Vanilla HD trägt auch Vanilla-Kleidung. Die Erkennung läuft bei jedem Neuaufbau; wird
+  eine Mod mit Rumpf-Mesh geschaltet (`_wardrobe_after_toggle` aus `_after_own_toggle`), wird gleich neu
+  aufgebaut – so folgt die Kleidung einer neu installierten oder umgeschalteten Körper-Mod.
+- **Abgleich** (`_wardrobe_auto`, aus `_split_shared` vor `_sync_shared_mods`): für jede Kleidung
+  `targets()` = alle Profile, deren Körper passt, plus Profile ohne Körper, in denen sie schon liegt,
+  plus/minus `pins`; passt keins oder ist nichts erkannt, bleibt sie, wo sie liegt (nie leer).
+  `set_profiles` setzt die Profile (wo sie wegfällt, aus); wo sie dazukommt, wird sie angeschaltet.
+  Gehört eine Kleidung Default (ihr einziges Profil wurde gelöscht), wird sie wie beim Hineinlegen in die
+  passenden Profile gelegt (`_wardrobe_adopt`); passt keins, kommt sie aus dem Kleiderschrank und steht
+  wieder in Default (Log). Der Trenner wird bei jedem Abgleich wieder Default gegeben, falls eine erste
+  Zuordnung (`auto_sort`) ihn einem Profil gegeben hat. Danach `normalize_order` in allen Profilen (nur
+  Reihenfolge: ohne Sicherung und Log). Vor der ersten Änderung der Profile einer Kleidung je Instanz und
+  Programmstart eine normale Sicherung (`_wardrobe_backup`, `backup_….zip`, ohne Aufräumen alter
+  Sicherungen); jede solche Änderung steht im Log („dazu“/„weg“ mit allen Namen, zehn je Zeile), dazu ein Toast.
+  Läuft das Spiel oder schlägt die Sicherung fehl: nichts ändern, Warnung im Log; angepasst wird beim
+  nächsten Neuaufbau der Liste.
+- **Zurück:** Eine Sicherung zurückzuspielen reicht nicht allein – beim Neuaufbau gleicht der Kleiderschrank
+  wieder ab (die Zuordnung steckt in der gesicherten `wardrobe.json`). Erst den Kleiderschrank in den
+  Einstellungen ausschalten, dann zurückspielen.
 - **Anzeige:** Bereich „Kleiderschrank“ unter der Mod-Liste (`WardrobePane`, `_mod_list/wardrobe.py`, letzter
-  Splitter-Bereich). In Profilen außer Default stehen die Kleidung und ihre Trenner nicht in der Mod-Liste
-  (bleiben in `_current_mod_entries`, wie Presets); in Default zusätzlich in der Liste. Gezeigt wird, was an ist;
-  „Alle zeigen“ zeigt alles nach Trennern. Spalten Name, Version, Körper, Passt: ✓ / ✗ (rot) / ? – in Default
-  die Profile, auf deren Körper das Stück passt. **Updates wie in der Mod-Liste:** Update-Symbol in der
-  Versionsspalte (Klick → `update_clicked` → `_update_symbol_clicked`), Rechtsklick „Update holen“,
-  „Version überspringen“, „wieder anbieten“ (gemeinsam mit der Liste: `_update_skip_entry`).
-  In Profilen bleibt ein Kleidungs-Trenner in der Liste stehen, solange darunter eine Mod sichtbar bleibt
-  (eigene oder geteilte; `keep_headers`, Reihenfolge des Profils) – Trenner stehen vor ihren Mods. „Neu prüfen“ liest alle (außer „von Hand“) neu; danach wird
-  neu aufgebaut und damit auch abgeglichen.
+  Splitter-Bereich), nach Gruppen. Im Profil: was das Profil hat, mit Haken (an/aus in diesem Profil,
+  `mod_toggled` → `_wardrobe_toggle_mod`); „Alle zeigen“ zeigt auch den Rest (grau, ohne Haken). In Default:
+  alles, „Passt“ nennt die Profile, in denen es liegt. Leer: Hinweis, wie man etwas hineinlegt.
+  Spalten Name, Version, Körper, Passt: ✓ / ✗ (rot) / ?. Rechtsklick: Gruppe, „In „Profil““ (pins),
+  „Passt zu Körper“, „Körper neu erkennen“, „Aus dem Kleiderschrank nehmen“, Körper des Profils.
+  **Updates wie in der Mod-Liste:** Update-Symbol in der Versionsspalte (Klick → `update_clicked` →
+  `_update_symbol_clicked`), Rechtsklick „Update holen“, „Version überspringen“, „wieder anbieten“
+  (gemeinsam mit der Liste: `_update_skip_entry`). „Neu prüfen“ liest alle (außer „von Hand“) neu; danach
+  wird neu aufgebaut und damit auch abgeglichen. Der Haken rechnet wie der Schalter der Liste die
+  Konfliktspalte neu.
+- **Anderswo ausgeblendet:** Der Trenner des Kleiderschranks wird bei „In Profil verschieben“ nicht als Ziel
+  angeboten (`_move_separator_targets`) und steht nicht im Fenster „Default für neues Profil“. Die
+  Crash-Helper-Seite „Reihenfolge“ (6f) prüft nur die sichtbaren Zeilen, Kleidung im Kleiderschrank also
+  nicht (sie steht ohnehin ganz unten, mit der niedrigsten Priorität).
 
 ## 7. modlist.txt
 
@@ -1288,7 +1315,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `profiles/<Profil>/groups.json` | Mod-Gruppen des Profils |
 | `profiles/Default/shared_mods.json` | Mods aus Default für andere Profile (6c) |
 | `profiles/Default/mod_owners.json` | Profile trennen: welche Mod welchem Profil gehört (6d) |
-| `profiles/Default/wardrobe.json` | Kleiderschrank: Kleidungs-Trenner, Körper je Profil (6g; Zurückspielen allein macht einen Abgleich nicht rückgängig, siehe 6g „Zurück“) |
+| `profiles/Default/wardrobe.json` | Kleiderschrank: Trenner, Gruppen, Kleidung, Wahl von Hand, Körper je Profil (6g; Zurückspielen allein macht einen Abgleich nicht rückgängig, siehe 6g „Zurück“) |
 | `profiles/<Profil>/game_settings/<Datei>` | Kopie der Spiel-Einstellungen des Profils („Lokale INIs", Abschnitt 7c) |
 | `categories.json` | Kategorien der Instanz |
 | `properties.json` | eigene Eigenschaften der Instanz |
@@ -2596,7 +2623,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
