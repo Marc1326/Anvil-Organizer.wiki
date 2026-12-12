@@ -61,6 +61,7 @@ Un gestore di mod nativo per Linux — l'alternativa open-source a Mod Organizer
 - Definizioni di framework basate su JSON
 - Sistema di profili con mod attivi per profilo (meglio di MO2!)
 - Sottoseparatori: un livello dentro un separatore, come una sottocartella (clic destro → Tutte le mod → Crea sottoseparatore). Sono rientrati e si possono comprimere, trascinare (le loro mod li seguono), rinominare e colorare. Ciò che regola un separatore (condivisione da Default, cartella di destinazione, profilo) vale ancora per tutto il suo blocco. Non per Baldur's Gate 3
+- Attivare le mod di un separatore: clic destro sul separatore → «Attiva tutte nel separatore» o «Disattiva tutte nel separatore». Sono incluse le mod dei suoi sottoseparatori. «Attiva tutti» (tutto il profilo) chiede prima conferma.
 - Primo collegamento di un profilo appena creato a Default: una finestra chiede quali mod di Default riceve il profilo – copiare da un altro profilo, iniziare vuoto o spuntarle una per una. Prima viene fatto un backup
 - Distribuzione tramite link simbolici per impostazione predefinita, con OverlayFS opzionale
 - Integrazione API Nexus Mods (SSO-Login, chiave API, download diretti, link nxm://)

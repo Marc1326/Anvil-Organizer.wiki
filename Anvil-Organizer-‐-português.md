@@ -61,6 +61,7 @@ Um gerenciador de mods nativo para Linux — a alternativa de código aberto ao 
 - Definições de frameworks baseadas em JSON
 - Sistema de perfis com mods ativos por perfil (melhor que o MO2!)
 - Subseparadores: um nível dentro de um separador, como uma subpasta (clique direito → Todos os mods → Criar subseparador). Ficam recuados e podem ser recolhidos, arrastados (os seus mods vão junto), renomeados e coloridos. O que um separador controla (partilha a partir do Default, pasta de destino, perfil) continua a valer para todo o seu bloco. Não para Baldur's Gate 3
+- Ativar os mods de um separador: clique direito no separador → «Ativar todos no separador» ou «Desativar todos no separador». Os mods dos seus subseparadores contam também. «Ativar todos» (perfil inteiro) pergunta antes.
 - Primeira ligação de um perfil recém-criado ao Default: uma janela pergunta quais mods do Default o perfil recebe – copiar de outro perfil, começar vazio ou marcá-los um a um. Antes é feito um backup
 - Implantação por links simbólicos como predefinição, com OverlayFS opcional
 - Integração com a API do Nexus Mods (SSO-Login, chave API, downloads diretos, links nxm://)

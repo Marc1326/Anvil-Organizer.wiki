@@ -61,6 +61,7 @@ Un gestionnaire de mods natif pour Linux — l'alternative open-source à Mod Or
 - Définitions de frameworks basées sur JSON
 - Système de profils avec mods actifs par profil (mieux que MO2 !)
 - Sous-séparateurs : un niveau à l’intérieur d’un séparateur, comme un sous-dossier (clic droit → Tous les mods → Créer un sous-séparateur). Ils sont en retrait et peuvent être repliés, déplacés (leurs mods suivent), renommés et colorés. Ce que règle un séparateur (partage depuis Default, dossier cible, profil) vaut toujours pour tout son bloc. Pas pour Baldur's Gate 3
+- Activer les mods d’un séparateur : clic droit sur le séparateur → « Tout activer dans le séparateur » ou « Tout désactiver dans le séparateur ». Les mods de ses sous-séparateurs sont inclus. « Tout activer » (tout le profil) demande d’abord confirmation.
 - Première liaison d’un profil nouvellement créé à Default : une fenêtre demande quels mods de Default le profil reçoit – reprendre d’un autre profil, démarrer vide ou les cocher un par un. Une sauvegarde est faite avant
 - Déploiement par liens symboliques par défaut, avec OverlayFS en option
 - Intégration de l'API Nexus Mods (SSO-Login, clé API, téléchargements directs, liens nxm://)
