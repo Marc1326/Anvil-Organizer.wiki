@@ -1227,15 +1227,18 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   wieder ab (die Zuordnung steckt in der gesicherten `wardrobe.json`). Erst den Kleiderschrank in den
   Einstellungen ausschalten, dann zurückspielen.
 - **Anzeige:** Bereich „Kleiderschrank“ unter der Mod-Liste (`WardrobePane`, `_mod_list/wardrobe.py`, letzter
-  Splitter-Bereich), nach Gruppen. Im Profil: was das Profil hat, mit Haken (an/aus in diesem Profil,
-  `mod_toggled` → `_wardrobe_toggle_mod`); „Alle zeigen“ zeigt auch den Rest (grau, ohne Haken). In Default:
+  Splitter-Bereich), nach Gruppen. Im Profil: was das Profil hat, mit Schiebe-Schalter wie in der Mod-Liste (eigene erste Spalte,
+  `_SwitchDelegate` auf `CheckboxDelegate`; an/aus in diesem Profil, `mod_toggled` → `_wardrobe_toggle_mod`);
+  „Alle zeigen“ zeigt auch den Rest (grau, ohne Schalter). Gruppen-Köpfe gehen über alle Spalten. Die
+  Item-Rollen des Bereichs (`FOLDER_ROLE` …) liegen ab `UserRole + 101` – der Schalter liest die Rollen der
+  Mod-Liste (`ROLE_IS_SEPARATOR` = `UserRole + 1`) und hielte sonst jede Zeile für einen Trenner. In Default:
   alles, „Passt“ nennt die Profile, in denen es liegt. Leer: Hinweis, wie man etwas hineinlegt.
   Spalten Name, Version, Körper, Passt: ✓ / ✗ (rot) / ?. Rechtsklick: Gruppe, „In „Profil““ (pins),
   „Passt zu Körper“, „Körper neu erkennen“, „Aus dem Kleiderschrank nehmen“, Körper des Profils.
   **Updates wie in der Mod-Liste:** Update-Symbol in der Versionsspalte (Klick → `update_clicked` →
   `_update_symbol_clicked`), Rechtsklick „Update holen“, „Version überspringen“, „wieder anbieten“
   (gemeinsam mit der Liste: `_update_skip_entry`). „Neu prüfen“ liest alle (außer „von Hand“) neu; danach
-  wird neu aufgebaut und damit auch abgeglichen. Der Haken rechnet wie der Schalter der Liste die
+  wird neu aufgebaut und damit auch abgeglichen. Der Schalter rechnet wie der in der Liste die
   Konfliktspalte neu.
 - **Anderswo ausgeblendet:** Der Trenner des Kleiderschranks wird bei „In Profil verschieben“ nicht als Ziel
   angeboten (`_move_separator_targets`) und steht nicht im Fenster „Default für neues Profil“. Die
