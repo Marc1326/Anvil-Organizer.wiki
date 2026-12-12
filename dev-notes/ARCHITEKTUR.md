@@ -499,7 +499,12 @@ Marcs Entscheidung, gilt für alle Spiele außer BG3 und Ghost Recon Breakpoint)
 - **Pfad:** `path_frameworks_directory` steht wie die anderen Orte in `_PATH_KEYS`,
   `_STORAGE_COMPONENTS` und im Speicherort-Umzug (`frameworks`, Zielordner `Frameworks`); `framework_store` liest ihn über
   `InstanceManager.load_instance()`, ein ungültiger Wert fällt auf die Standardorte zurück.
-- Rechtsklick auf die freie Fläche der Framework-Liste: „Auf Updates prüfen“. Framework-Menü: „Auf Nexus öffnen“.
+- Rechtsklick auf die freie Fläche der Framework-Liste: „Framework installieren…“ und „Auf Updates prüfen“.
+  Framework-Menü: „Framework installieren…“ (oben) und „Auf Nexus öffnen“. „Framework installieren…“
+  (`_fw_install_from_file`) öffnet den Dateidialog im Download-Ordner (sonst Home; Filter auch „Alle Dateien“
+  für Nexus-Downloads ohne Endung), sortiert Nicht-Archive mit Hinweis aus (`is_installable_archive`) und gibt
+  die Archive an `_on_fw_archives_dropped` weiter, also derselbe Weg wie Hineinziehen. Läuft das Spiel, lehnt es
+  ab – vor dem Dialog und noch einmal danach.
   Läuft das Spiel und ist das Glas weggeklickt, steht in beiden Menüs oben „Wieder sperren“ (`_fw_add_relock`).
 - Die Erkennung ob ein Archiv ein Framework ist geschieht über `is_framework_mod()` mit Datei-Patterns
 - Frameworks dürfen echte Dateien im Game-Verzeichnis überdecken (Safety-Check wird bypassed); aus der
