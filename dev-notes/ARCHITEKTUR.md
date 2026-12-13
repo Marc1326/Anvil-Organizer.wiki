@@ -1170,7 +1170,8 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   „Profile trennen“). Sonst: kein Bereich, kein Menüpunkt, kein Abgleich – die Kleidung bleibt, wo sie
   liegt, und steht als normale Mods unter dem Trenner „Kleiderschrank“ in der Liste.
 - **Ablage:** `.profiles/Default/wardrobe.json`
-  `{"separator", "groups": [...], "mods": {Mod: Gruppe}, "pins": {Mod: {Profil: bool}}, "profile_bodies": {Profil: Kürzel}}`.
+  `{"separator", "groups": [...], "mods": {Mod: Gruppe}, "pins": {Mod: {Profil: bool}}, "profile_bodies": {Profil: Kürzel},
+  "choices": {Profil: {Körper-Mod: {Mod: bool}}}}` (`choices` siehe 6h).
   `mods` sagt, was im Kleiderschrank liegt; Gruppen sind nur Überschriften im Bereich (leere fallen weg).
   `pins` = „Trotzdem in diesem Profil“ / „Nicht in diesem Profil“. `profile_bodies` nur von Hand Gesetztes
   (`""` = kein Körper). Steht in der Sicherung (7b). Umbenennen/Löschen von Mods
@@ -1198,11 +1199,19 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   → Kürzel (`MESH_ALIASES`); liegt neben `top_ebb.mesh` ein `top.mesh`, kommt „vanilla“ dazu
   (nicht bei RB-Endungen: `skirt.mesh` + `skirt_rb.mesh` ist meist eine Mod mit und ohne Big Butt).
   Nichts gefunden oder kein WolvenKit → aus Mod- und Archivnamen (`bodies_from_name`; `-` und `_` zählen
-  als Leerzeichen, „Vanilla Butt“ ist kein Vanilla-Körper, „Big Butt“/„Big Booty“ = RB). Neu geprüft wird,
+  als Leerzeichen, „Vanilla Butt“ ist kein Vanilla-Körper, „Big Butt“/„Big Booty“/„bigbutt“ = RB). Steht der Körper
+  vorne (`ebbp_top.mesh`, `solo_small_upper.mesh`), zählt das auch – hinten geht vor; vorne nur eindeutige
+  Namen (`_PREFIX_ALIASES`: nicht angel, eve, uv, rb, lush, vanilla – `angel_wings.mesh` ist kein Körper). Neu geprüft wird,
   wenn sich die Archive ändern (`wardrobeSig`); „von Hand“ (`manual`) wird nie überschrieben, verlinkte
   Mod-Ordner bekommen keine Einträge. Prüfung im Hintergrund (`_WardrobeScan`), nur für Mods im
   Kleiderschrank; was in einer Sitzung schon geprüft wurde, wird erst wieder automatisch geprüft, wenn sich
   seine Archive ändern. Instanzwechsel beendet die Prüfung.
+  **Dritte Stufe – das Fach:** Steht in der Mod nichts (geprüft, aber leer), gilt der Name ihrer Gruppe
+  (`effective`, `bodies_from_group`; nur angezeigt und verteilt, nie in die meta.ini geschrieben):
+  Körpernamen wie oben, „hyst“ = EBB/EBBP/EBBN, „all“/„alle“ = alle Körper – **ohne RB**. RB zählt nur, wenn
+  es ausdrücklich dasteht (in der Mod oder im Fachnamen, z. B. „EBB RB“); sonst sagt die Anzeige bei
+  Hyst-Körpern „(aus dem Fach) · RB ?“. Von Hand Gesetztes geht immer vor.
+  `ALSO_FITS`: Kleidung nur für „RB“ passt auf jeden RB-Körper (EBB RB, EBBP RB, EBBN RB).
 - **Körper eines Profils:** von Hand (Rechtsklick im Bereich), sonst von oben nach unten die erste
   eingeschaltete Mod mit dem Rumpf-Mesh (`BODY_MESH["f"]`, Mod-Index), die ein Kürzel liefert – aus ihrer
   `.xl` (`bodyTypes: [EVE]`), sonst aus ihrem Namen. Kleidung zählt nicht mit. **Keine Körper-Mod → kein
@@ -1211,9 +1220,12 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   eine Mod mit Rumpf-Mesh geschaltet (`_wardrobe_after_toggle` aus `_after_own_toggle`), wird gleich neu
   aufgebaut – so folgt die Kleidung einer neu installierten oder umgeschalteten Körper-Mod.
 - **Abgleich** (`_wardrobe_auto`, aus `_split_shared` vor `_sync_shared_mods`): für jede Kleidung
-  `targets()` = alle Profile, deren Körper passt, plus Profile ohne Körper, in denen sie schon liegt,
+  `targets()` = alle Profile, von deren Körpern einer passt (`_wardrobe_profile_all_bodies`: alle
+  Körper-Mods des Profils, an oder aus, eigene und aus Default hier eingeschaltete – 6h; ist der Körper von
+  Hand gesetzt, zählt nur dieser), plus Profile ohne Körper, in denen sie schon liegt,
   plus/minus `pins`; passt keins oder ist nichts erkannt, bleibt sie, wo sie liegt (nie leer).
-  `set_profiles` setzt die Profile (wo sie wegfällt, aus); wo sie dazukommt, wird sie angeschaltet.
+  `set_profiles` setzt die Profile (wo sie wegfällt, aus); wo sie dazukommt, wird sie angeschaltet – nur,
+  wenn sie zum **eingeschalteten** Körper passt (sonst aus). Beim Hineinlegen ebenso.
   Gehört eine Kleidung Default (ihr einziges Profil wurde gelöscht), wird sie wie beim Hineinlegen in die
   passenden Profile gelegt (`_wardrobe_adopt`); passt keins, kommt sie aus dem Kleiderschrank und steht
   wieder in Default (Log). Der Trenner wird bei jedem Abgleich wieder Default gegeben, falls eine erste
@@ -1244,6 +1256,50 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   angeboten (`_move_separator_targets`) und steht nicht im Fenster „Default für neues Profil“. Die
   Crash-Helper-Seite „Reihenfolge“ (6f) prüft nur die sichtbaren Zeilen, Kleidung im Kleiderschrank also
   nicht (sie steht ohnehin ganz unten, mit der niedrigsten Priorität).
+
+## 6h. Körper wählen (`anvil/core/body_choice.py`, `_mainwindow/body_choice.py`, seit 13.12.2026, nur mit Kleiderschrank)
+
+Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB, EBBP, EBBP RB); an ist genau eine.
+
+- **Familien** (`wardrobe.FAMILIES`, `family_of`): Hyst = EBB, EBBP, EBBN je mit RB · Solo = Solo, Solo Small ·
+  Vanilla = Vanilla, VTK Vanilla HD · jeder andere Körper (EVB, EVE, Angel, Lush, SoLush, UV, RB) ist seine
+  eigene Familie. Männliche Körper kennt Anvil noch nicht (später).
+- **Sperre** (`_body_family_blocked`, Default nie): Eine Körper-Mod kommt nicht in ein Profil, in dem schon ein
+  Körper einer anderen Familie liegt – beim Verschieben (auch mit ihrem Trenner oder Unter-Trenner; dann gar
+  nicht), bei „Auch in Profil …“, beim Installieren in mehrere Profile und beim Teilen aus Default. Anschalten
+  in der Liste (einzeln und gesammelt) und durch eine Collection wird ebenso abgelehnt. Immer mit Toast, warum.
+  Neu ins aktuelle Profil Installiertes ist aus und lässt sich dann nicht anschalten. Kleidung im
+  Kleiderschrank zählt nie als Körper. Eine Körper-Mod, deren Körper Anvil nicht erkennt, wird nie gesperrt.
+  Was schon vorher gemischt im Profil lag, ändert Anvil nicht von selbst: beim Anschalten zählen nur
+  eingeschaltete Körper (so lässt sich abwechselnd nutzen, was schon drin liegt), und im Fenster stehen nur
+  Körper der Familie des eingeschalteten. Kommt ein Körper ins Profil (verschieben, „Auch in“), in dem schon
+  einer an ist, bleibt er dort aus (`_body_arrived`). Ändert ein Wechsel nichts, passiert nichts (keine
+  Sicherung, kein Log).
+- **Mods am Körper** (`related_groups`): Mods des Profils, die eine Datei ändern, die auch eine seiner
+  Körper-Mods ändert (Prüfsummen aus dem Mod-Index: Haut, Tattoos, Füße …). Im Fenster und beim Wechsel
+  zählen nur **eigene** Mods des Profils (aus Default Geteiltes schaltet man nur in Default); für die Sperre
+  und die Verteilung der Kleidung zählen auch aus Default hier eingeschaltete Körper. Ist ein solcher
+  geteilter Körper an, lehnen Fenster und Wechsel ab (`_body_shared_refused`, Hinweis: in Default ausschalten)
+  – sonst wären zwei Körper an; der geteilte gewinnt: jeder eigene eingeschaltete Körper geht dabei aus
+  (auch nach „Aktiviere alle“). Nach jedem Abgleich der geteilten Mods (`_sync_all_profiles`) gilt dasselbe
+  für jedes geänderte Profil: ist dort ein geteilter Körper an (geteilt und in Default an), gehen die eigenen
+  eingeschalteten Körper aus (`_body_shared_wins`, Log). Kleidung zählt dabei nicht. **Kopf und Augen zählen nicht**
+  (Kopf-/Augen-Dateien aus `KEY_BY_HASH` fallen heraus – EBB und EBB RB haben denselben Kopf). Was sich (auch über eine Kette)
+  Dateien teilt, ist eine Gruppe; schaltet man im Fenster eine an, gehen nur die aus, die sich mit ihr direkt
+  eine Datei teilen (`clashes`).
+- **Fenster „Körper wählen“** (`dialogs/body_choice_dialog.py`, Schiebe-Schalter wie in der Mod-Liste):
+  Körper (immer genau einer an), darunter die Gruppen, dann „Weitere Mods am Körper“ (Gruppen aus einer
+  Mod). Wählt man einen anderen Körper, stehen die Schalter so, wie sie für ihn zuletzt waren. Öffnet über den
+  Knopf „Körper wählen …“ im Kleiderschrank (im Profil dieses, in Default das gekoppelte) und beim Wechsel
+  auf das Profil in der Profil-Leiste (nicht beim Klick aufs schon gewählte), wenn es mindestens zwei Körper-Mods hat und nicht mit Default gekoppelt ist.
+- **Wechsel** (`_body_apply` → `body_choice.switch`): neue Körper-Mod an, die anderen aus; Kleidung, die zum
+  neuen Körper nicht passt, aus; passende, die nur wegen des alten Körpers aus war (oder war vorher gar kein
+  Körper an: jede passende), an; dann das für diesen
+  Körper Gemerkte (`choices`) und das im Fenster Gewählte. Vorher merkt sich Anvil den Stand des alten Körpers.
+  Läuft das Spiel: nichts. Vor der ersten Änderung je Programmstart eine Sicherung (wie der Kleiderschrank),
+  Log-Zeile, danach Neuaufbau und Deploy. **In der Liste** eine Körper-Mod anschalten ist derselbe Wechsel
+  (`_body_after_toggle` aus `_wardrobe_after_toggle`); gehen mehrere auf einmal an („Aktiviere alle“), bleibt
+  die oberste an.
 
 ## 7. modlist.txt
 
@@ -2626,7 +2682,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
