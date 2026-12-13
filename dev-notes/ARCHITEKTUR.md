@@ -1306,8 +1306,8 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
 Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB, EBBP, EBBP RB); an ist genau eine.
 
 - **Familien** (`wardrobe.FAMILIES`, `family_of`): Hyst = EBB, EBBP, EBBN je mit RB · Solo = Solo, Solo Small ·
-  Vanilla = Vanilla, VTK Vanilla HD · jeder andere Körper (EVB, EVE, Angel, Lush, SoLush, UV, RB) ist seine
-  eigene Familie. Männliche Körper kennt Anvil noch nicht (später).
+  Vanilla = Vanilla, VTK Vanilla HD, EVB (VHD und EVB tragen Vanilla-Kleidung, Marc 13.12.) · jeder andere
+  Körper (EVE, Angel, Lush, SoLush, UV, RB) ist seine eigene Familie. Männliche Körper kennt Anvil noch nicht (später).
 - **Sperre** (`_body_family_blocked`, Default nie): Eine Körper-Mod kommt nicht in ein Profil, in dem schon ein
   Körper einer anderen Familie liegt – beim Verschieben (auch mit ihrem Trenner oder Unter-Trenner; dann gar
   nicht), bei „Auch in Profil …“, beim Installieren in mehrere Profile und beim Teilen aus Default. Anschalten
