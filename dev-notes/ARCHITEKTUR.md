@@ -1368,6 +1368,16 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
 - Verknüpfung in der meta.ini der **Übersetzung**: `translationOf` (Ordner des Originals), `translationLang`
   (Kürzel, `LANGUAGES`), `translationSeen` (Version des Originals beim Verknüpfen bzw. bei „Übersetzung ist aktuell“).
   `ModEntry.translation_of/_lang/_seen`; `lang_badge`/`lang_tip` werden am Original berechnet (nicht gespeichert).
+- **Automatisch** (`_translations_auto_link`, Marc 13.12.): Jede noch nicht verknüpfte Mod, die nach Übersetzung
+  aussieht, wird je Sitzung einmal geprüft – beim Laden der Instanz und nach jedem Installieren (Neuladen), nicht
+  solange das Spiel läuft. Verknüpft wird nur, wenn das Original **sicher** ist (`sure_original`): jedes Kernwort
+  der Übersetzung (ohne Sprach-/Füll-/Versionswörter, mindestens 4 Buchstaben) steckt im Namen des Originals,
+  Leerzeichen/Großschreibung egal; passen mehrere, nur das eine, dessen Wörter auch alle in der Übersetzung stehen.
+  Lieber zu wenig als falsch (an Marcs 75 Übersetzungen: 70 sicher, 5 unsicher, keine falsch). Vor dem ersten
+  Schreiben Sicherung (`_translation_backup`, einmal je Instanz), Log-Zeile, danach Reihenfolge richten.
+  **Unsicher:** Die Mod bleibt sichtbar mit „DE ⚠“ (`translation.tip_unsure`) → Rechtsklick hilft.
+  **Gelöst bleibt gelöst:** „Verknüpfung lösen“ setzt `translationAuto=off` – nie wieder automatisch, kein ⚠;
+  von Hand verknüpfen löscht es.
 - Rechtsklick → „Als Übersetzung verknüpfen …“ (`TranslationLinkDialog`): Original und Sprache werden aus dem Namen
   vorgeschlagen (`guess_original` über gemeinsame Wörter ohne Sprach-/Übersetzungswörter, `guess_lang`: lange
   Sprachwörter überall, kurze Kürzel wie „DE“/„IT“ nur als erstes oder letztes Wort).
