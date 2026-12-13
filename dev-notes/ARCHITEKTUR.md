@@ -1159,7 +1159,7 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   normale Rot und weiße Schrift auf der Fläche; keine neuen Tokens). Knopf „Schließen“ in der Kopfleiste (niri hat keine Titelleiste).
   Filterknöpfe (`#crashChip`) immer gleich fett, sonst passt „Nur markierte“ gedrückt nicht in den Knopf.
 
-## 6g. Kleiderschrank (`anvil/core/wardrobe.py`, `wardrobe_scan.py`, seit 12.12.2026, nur Cyberpunk 2077)
+## 6g. Kleiderschrank (`anvil/core/wardrobe.py`, `wardrobe_scan.py`, `wardrobe_kind.py`, `wardrobe_groups.py`, seit 12.12.2026, nur Cyberpunk 2077)
 
 Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Profilen“): sie liegt in allen Profilen, deren Körper passt
 (EBB, EBBP, EVE, Solo, Angel …), und steht dort nicht in der Mod-Liste, sondern nur im Bereich
@@ -1171,8 +1171,10 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   liegt, und steht als normale Mods unter dem Trenner „Kleiderschrank“ in der Liste.
 - **Ablage:** `.profiles/Default/wardrobe.json`
   `{"separator", "groups": [...], "mods": {Mod: Gruppe}, "pins": {Mod: {Profil: bool}}, "profile_bodies": {Profil: Kürzel},
-  "choices": {Profil: {Körper-Mod: {Mod: bool}}}}` (`choices` siehe 6h).
-  `mods` sagt, was im Kleiderschrank liegt; Gruppen sind nur Überschriften im Bereich (leere fallen weg).
+  "choices": {Profil: {Körper-Mod: {Mod: bool}}}, "kinds": {Fach: Art}, "auto": [Mod], "origin": {Mod: Trennername}}`
+  (`choices` siehe 6h, `kinds`/`auto`/`origin` siehe „Feste Fächer“).
+  `mods` sagt, was im Kleiderschrank liegt; Gruppen (= Fächer) sind nur Überschriften im Bereich (leere fallen
+  weg, außer feste Fächer).
   `pins` = „Trotzdem in diesem Profil“ / „Nicht in diesem Profil“. `profile_bodies` nur von Hand Gesetztes
   (`""` = kein Körper). Steht in der Sicherung (7b). Umbenennen/Löschen von Mods
   (`rename_mod_globally`/`remove_mod_globally` → `wardrobe.rename_mod`/`remove_mod`) und Profilen ziehen mit.
@@ -1180,9 +1182,9 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   ersten Hineinlegen, gehört Default, steht in `known` (sonst nimmt ihn das gewählte Profil), wird nie
   geteilt. In jeder Reihenfolge steht er mit der Kleidung als Block **ganz unten** (niedrigste Priorität;
   `normalize_order`, Reihenfolge nach Gruppen). Er und die Kleidung sind in allen Profilen ausgeblendet.
-- **Hineinlegen** (`anvil/_mainwindow/wardrobe_sync.py`): Rechtsklick in der Liste „In den Kleiderschrank (n)“ → Gruppe
-  oder „Neue Gruppe …“; auf einem Haupt-Trenner „Alles in den Kleiderschrank“ (Gruppe = Trennername,
-  mit Rückfrage). Möglich für Mods, die das Profil hat, und für Default-Mods, die hier geteilt sind; in
+- **Hineinlegen** (`anvil/_mainwindow/wardrobe_sync.py`): Rechtsklick in der Liste „In den Kleiderschrank (n)“ →
+  „Automatisch einsortieren“, ein Fach oder „Neues Fach …“; auf einem Haupt-Trenner „Alles in den Kleiderschrank“
+  (automatisch einsortiert, Trennername als `origin`, mit Rückfrage). Möglich für Mods, die das Profil hat, und für Default-Mods, die hier geteilt sind; in
   Default nur für Default-Mods. Was Default gehört, zieht um (`mod_owners.move` + `set_profiles`) in die
   Profile, in denen es an ist (sonst ins gewählte bzw. gekoppelte Profil, dort aus; sonst bleibt es draußen, Log);
   es wird aus `shared.applied` genommen, damit der Abgleich der geteilten Mods es nicht ausschaltet.
@@ -1190,7 +1192,7 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   höchstens einer `meta.ini` (die Rückfrage sagt das). Vorher Sicherung; läuft das Spiel, passiert nichts.
 - **Herausnehmen:** wieder normale Mods, sie bleiben in den Profilen, in denen sie liegen, und stehen dort
   über dem Block wieder in der Liste.
-- **Körper einer Kleidung** (je Mod in der meta.ini: `wardrobeBodies`, `wardrobeSource`, `wardrobeSig`):
+- **Körper einer Kleidung** (je Mod in der meta.ini: `wardrobeBodies`, `wardrobeSource`, `wardrobeSig`, `wardrobeKind`):
   WolvenKit-CLI listet die Meshes aller zu prüfenden Archive (`archiveinfo … -l -w *.mesh`, `nice 19`,
   je Aufruf bis zu 150 Archive, höchstens 15 min je Aufruf, abbrechbar). `cp77tools` kommt aus
   `~/.dotnet/tools` (Standardort von `dotnet tool install -g`), sonst über `host_which` (PATH, im Flatpak
@@ -1211,7 +1213,45 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   Körpernamen wie oben, „hyst“ = EBB/EBBP/EBBN, „all“/„alle“ = alle Körper – **ohne RB**. RB zählt nur, wenn
   es ausdrücklich dasteht (in der Mod oder im Fachnamen, z. B. „EBB RB“); sonst sagt die Anzeige bei
   Hyst-Körpern „(aus dem Fach) · RB ?“. Von Hand Gesetztes geht immer vor.
-  `ALSO_FITS`: Kleidung nur für „RB“ passt auf jeden RB-Körper (EBB RB, EBBP RB, EBBN RB).
+  In festen Fächern steht kein Körper im Namen – dort gilt der Name des Trenners, aus dem die Kleidung kam
+  (`origin`, `hint_text`).
+  `ALSO_FITS`: Kleidung nur für „RB“ passt auf jeden RB-Körper (EBB RB, EBBP RB, EBBN RB); EVB und VHD tragen
+  Vanilla-Kleidung (`base_body`, so steht es auch im ArchiveXL-Wiki).
+  **Was noch zählt:** Mesh-Pfade aus den `.xl` der Mod (`meshes_from_xl`: `patch`/`link`, z. B.
+  `…_rb.mesh → …_ebbrb.mesh`) – auch ohne WolvenKit (dann Quelle `name_only`: kommt WolvenKit dazu, wird neu
+  geprüft). Nur ein Spiel-Mesh `…_pwa_…` ohne Körper-Endung und ohne Körper im Mod-Namen → Vanilla, Quelle `pwa`
+  (nur mit WolvenKit gelesen – sonst `name_only`, dann wird nachgeprüft)
+  (ein Replacer „MESH - EBB (F)“ hat dieselbe `pwa`-Datei, ist aber EBB): sagt das Fach bzw. der Trenner einen
+  Körper, gilt der (`effective`), sonst Vanilla.
+  **Big/Small** (Mod „FemV Small or Big Body“, ArchiveXL-Tags `big`/`small`): eigene Familie; an Kleidung nur als
+  `…_w_big.mesh`/`…_pwa_big.mesh` (nicht `bag_big.mesh`; vorne nie – `_PREFIX_ALIASES` ohne big/small), im
+  Namen „Small Body“/„Big Body“.
+  **Hosen-Regel** (`for_kind`): Für Hosen & Röcke zählt nur der Po – Vanilla-Beine passen auf Vanilla, VHD,
+  EVB, EBB, EBBP, EBBN; RB-Beine auf RB, EBB RB, EBBP RB, EBBN RB. Big/Small nicht (nicht entschieden, nicht
+  gemessen). Oberteile bleiben streng. Von Hand gesetzte Körper gelten genau so (keine Regel).
+  Gemessen an JUST JEANS: den Rock gibt es nur für Vanilla/Angel/EVE/RB, das Oberteil auch für EBB/EBBP.
+- **Feste Fächer** (`wardrobe_kind.py`, `wardrobe_groups.py`, `_mainwindow/wardrobe_groups.py`): Oberteile,
+  Hosen & Röcke, Outfits, Schuhe, Kopf & Gesicht (darunter Schmuck, Brillen & Masken, Kopfbedeckung),
+  Sonstiges. Jedes hat in `kinds` eine Art (`top`, `legs`, `outfit`, `feet`, `head`, `jewelry`, `glasses`,
+  `headwear`, `other`); der Name ist frei (Rechtsklick auf das Fach → „Fach umbenennen …“, `rename_group`).
+  Angelegt beim ersten automatischen Einsortieren (`ensure_fixed`, Namen in der Sprache; ein eigenes Fach mit
+  genau diesem Namen wird zum festen), feste Fächer stehen vorn. Eigene Fächer haben keine Art.
+  **Art erkennen** (`detect`): je Eintrag der `.yaml` (`r6/tweaks`) der Equipment-EX-Platz (`OutfitSlots.Torso…`
+  → oben, `Legs…` → Hose, `Feet` → Schuhe, `Body…` → Outfit, `Neckwear`/`Ear…`/`Fingers…` → Schmuck,
+  `Glasses`/`Mask` → Brillen & Masken, `Head` → Kopfbedeckung), sonst `$base: Items.Generic…Clothing`;
+  dann die Mesh-Pfade im Archiv (Ordner `garment/torso`, `clothes/bottom` …, Spiel-Kürzel `t1_`/`l1_`/`s1_`/`h1_`
+  – `t0_`/`l0_`/`h0_` sind der Körper –, Wörter, in Dateinamen auch zusammengeklebt; Bein-Wörter vor
+  Schuh-Wörtern: „Latex Pants with Heels“, `tights_flat_shoes.mesh` sind Hosen); zuletzt der Mod-Name.
+  Zwei Hauptstellen (oben, Hose, Schuhe) → Outfit; Ganzkörper-Plätze zählen nur ohne Hauptstelle (Schuhe
+  mit Aufdrucken über `BodyUnder` bleiben Schuhe). Nichts → Sonstiges. Gemessen an 243 Mods (13.12.).
+  Die Art steht nach der Prüfung in der meta.ini (`wardrobeKind`; ältere Prüfungen ohne sie werden einmal
+  wiederholt), vorher kommt sie schnell aus `.yaml` und Name (`kind_of`).
+  **Einsortieren:** „Automatisch“ legt jede Mod ins Fach ihrer Art und merkt sie in `auto`; nach jeder
+  Prüfung und bei jedem Abgleich wandern sie mit, wenn die Art genauer erkannt wird (`resort`, Log
+  „„Mod“ → Fach“; nicht, während das Spiel läuft). Von Hand in ein Fach gelegt: raus aus `auto`, bleibt.
+  Kommt eine Kleidung aus einem eigenen Fach in ein festes, wird der alte Fachname ihr `origin`. Für die
+  Hosen-Regel zählt die Art des festen Fachs (von Hand gewählt), sonst die erkannte (ohne meta.ini-Eintrag
+  je Sitzung einmal erkannt, `_wr_kinds`). Umbenennen gleicht neu ab (ein eigenes Fach sagt den Körper).
 - **Körper eines Profils:** von Hand (Rechtsklick im Bereich), sonst von oben nach unten die erste
   eingeschaltete Mod mit dem Rumpf-Mesh (`BODY_MESH["f"]`, Mod-Index), die ein Kürzel liefert – aus ihrer
   `.xl` (`bodyTypes: [EVE]`), sonst aus ihrem Namen. Kleidung zählt nicht mit. **Keine Körper-Mod → kein
@@ -1239,13 +1279,17 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   wieder ab (die Zuordnung steckt in der gesicherten `wardrobe.json`). Erst den Kleiderschrank in den
   Einstellungen ausschalten, dann zurückspielen.
 - **Anzeige:** Bereich „Kleiderschrank“ unter der Mod-Liste (`WardrobePane`, `_mod_list/wardrobe.py`, letzter
-  Splitter-Bereich), nach Gruppen. Im Profil: was das Profil hat, mit Schiebe-Schalter wie in der Mod-Liste (eigene erste Spalte,
+  Splitter-Bereich), nach Fächern, zwei Ebenen (Kopf & Gesicht → Unterfächer), auf- und zuklappbar (zugeklappte
+  Fächer merkt sich `QSettings` `wardrobe/closed_groups`, auch über Neustart und Umbenennen). Im Profil: was das Profil hat, mit Schiebe-Schalter wie in der Mod-Liste (eigene erste Spalte,
   `_SwitchDelegate` auf `CheckboxDelegate`; an/aus in diesem Profil, `mod_toggled` → `_wardrobe_toggle_mod`);
   „Alle zeigen“ zeigt auch den Rest (grau, ohne Schalter). Gruppen-Köpfe gehen über alle Spalten. Die
   Item-Rollen des Bereichs (`FOLDER_ROLE` …) liegen ab `UserRole + 101` – der Schalter liest die Rollen der
   Mod-Liste (`ROLE_IS_SEPARATOR` = `UserRole + 1`) und hielte sonst jede Zeile für einen Trenner. In Default:
   alles, „Passt“ nennt die Profile, in denen es liegt. Leer: Hinweis, wie man etwas hineinlegt.
-  Spalten Name, Version, Körper, Passt: ✓ / ✗ (rot) / ?. Rechtsklick: Gruppe, „In „Profil““ (pins),
+  Spalten Name, Version, Markierungen (die Körper, die die Mod nennt, „ · “ getrennt; bei Hosen nennt der Tooltip
+  alle, auf die sie nach der Hosen-Regel passt), Passt: ✓ / ✗ (rot) / ?. Liegt eine Kleidung in mehreren
+  Profilen, steht ihr Name in der Farbe der geteilten Mods. Rechtsklick auf ein Fach: „Fach umbenennen …“ und
+  darunter das Menü der ausgewählten Mods. Rechtsklick auf Mods: Fach, „In „Profil““ (pins),
   „Passt zu Körper“, „Körper neu erkennen“, „Aus dem Kleiderschrank nehmen“, Körper des Profils.
   **Updates wie in der Mod-Liste:** Update-Symbol in der Versionsspalte (Klick → `update_clicked` →
   `_update_symbol_clicked`), Rechtsklick „Update holen“, „Version überspringen“, „wieder anbieten“
@@ -2682,7 +2726,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
