@@ -1363,6 +1363,23 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   (alle an, abhaken = bleibt an) → angehakte aus. Läuft das Spiel: nichts (Toast). Vorher Sicherung wie beim
   Abgleich, Log-Zeile, Neuaufbau und Deploy. Die Zahl folgt jedem Haken im Bereich (`_wardrobe_show_unfitting`).
 
+## 6i. Übersetzungs-Mods (`anvil/core/mod_translations.py`, `_mainwindow/translations.py`, seit 13.12.2026)
+
+- Verknüpfung in der meta.ini der **Übersetzung**: `translationOf` (Ordner des Originals), `translationLang`
+  (Kürzel, `LANGUAGES`), `translationSeen` (Version des Originals beim Verknüpfen bzw. bei „Übersetzung ist aktuell“).
+  `ModEntry.translation_of/_lang/_seen`; `lang_badge`/`lang_tip` werden am Original berechnet (nicht gespeichert).
+- Rechtsklick → „Als Übersetzung verknüpfen …“ (`TranslationLinkDialog`): Original und Sprache werden aus dem Namen
+  vorgeschlagen (`guess_original` über gemeinsame Wörter ohne Sprach-/Übersetzungswörter, `guess_lang`: lange
+  Sprachwörter überall, kurze Kürzel wie „DE“/„IT“ nur als erstes oder letztes Wort).
+- `_split_translations` (nach `_split_wardrobe`, an allen drei Stellen, die die sichtbaren Einträge bauen): verknüpfte
+  Übersetzungen fehlen in der Liste, bleiben aber in `_current_mod_entries` → modlist/active_mods und Reihenfolge
+  unverändert, nichts wird verschoben. Nur wenn das Original existiert.
+- Spalte „Markierungen“ des Originals: Kürzel jeder Sprache einmal („DE FR“), `⚠`, wenn `version` ≠ `translationSeen`
+  einer Übersetzung; Tooltip nennt sie.
+- Mod-Fenster: Reiter „Übersetzung“ vorn (`ModDetailDialog(extra_tabs=…)`): an/aus im Profil (wie der Haken, gesperrt
+  für Mods anderer Profile), Ordner öffnen, „Übersetzung ist aktuell“, „Verknüpfung lösen“.
+- Abschaltbar pro Instanz (`use_translations`, Einstellungen → Profile); aus = alles wie vorher. Nicht bei BG3.
+
 ## 7. modlist.txt
 
 ### Format (v2)
