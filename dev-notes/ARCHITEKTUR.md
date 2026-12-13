@@ -1234,7 +1234,12 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   Namen „Small Body“/„Big Body“.
   **Hosen-Regel** (`for_kind`): Für Hosen & Röcke zählt nur der Po – Vanilla-Beine passen auf Vanilla, VHD,
   EVB, EBB, EBBP, EBBN; RB-Beine auf RB, EBB RB, EBBP RB, EBBN RB. Big/Small nicht (nicht entschieden, nicht
-  gemessen). Oberteile bleiben streng. Von Hand gesetzte Körper gelten genau so (keine Regel).
+  gemessen). **Oberteile** (Art `top`): nur die Brust zählt – EBB ↔ EBB RB, EBBP ↔ EBBP RB, EBBN ↔ EBBN RB
+  (`_TOP_PAIRS`); Vanilla ↔ RB nicht (nicht gemessen). Kleider (`wardrobe_kind.is_dress`: „dress“, „gown“,
+  „kleid“ im Ordnernamen, nicht „Kleidung“) bleiben streng – sie reichen über den Po. Grenze: ein Kleid, das
+  nur über `$base: Items.Dress` oder Mesh-Namen als Oberteil erkannt wurde, gilt als Oberteil. Folge im
+  Abgleich: EBB-RB-Oberteile liegen auch in EBB-Profilen (und umgekehrt). Von Hand gesetzte Körper gelten
+  genau so (keine Regel).
   Gemessen an JUST JEANS: den Rock gibt es nur für Vanilla/Angel/EVE/RB, das Oberteil auch für EBB/EBBP.
 - **Feste Fächer** (`wardrobe_kind.py`, `wardrobe_groups.py`, `_mainwindow/wardrobe_groups.py`): Oberteile,
   Hosen & Röcke, Outfits, Schuhe, Kopf & Gesicht (darunter Schmuck, Brillen & Masken, Kopfbedeckung),
@@ -1351,6 +1356,12 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   Log-Zeile, danach Neuaufbau und Deploy. **In der Liste** eine Körper-Mod anschalten ist derselbe Wechsel
   (`_body_after_toggle` aus `_wardrobe_after_toggle`); gehen mehrere auf einmal an („Aktiviere alle“), bleibt
   die oberste an.
+- **Unpassende aus** (seit 13.12.2026, `W.unfitting`, `_wardrobe_unfitting_off`, `dialogs/unfitting_dialog.py`):
+  Knopf „Unpassende aus (N)“ in der Kleiderschrank-Leiste, nur im Profil und nur wenn N > 0 – N = eingeschaltete
+  Kleidung des Profils, die nicht zum Körper passt (ohne Pin „trotzdem in diesem Profil“). Grund: Anvil schaltet
+  Unpassendes sonst nur bei einem Körperwechsel aus; was vorher schon an war, blieb an. Klick → Liste mit Haken
+  (alle an, abhaken = bleibt an) → angehakte aus. Läuft das Spiel: nichts (Toast). Vorher Sicherung wie beim
+  Abgleich, Log-Zeile, Neuaufbau und Deploy. Die Zahl folgt jedem Haken im Bereich (`_wardrobe_show_unfitting`).
 
 ## 7. modlist.txt
 
