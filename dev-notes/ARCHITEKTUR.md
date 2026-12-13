@@ -1205,11 +1205,11 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   Datei (`download_name`: `installationFile`, sonst `newestFileName` nur bei `fileid == newestFileId`;
   Quelle `name`/`name_only`). Erst wenn die nichts sagen, zählt der frei änderbare Ordnername (Quelle
   `own`/`own_only`) – Marc benennt Mods um („… EBB“) und kann sich irren (13.12.). `bodies_from_name`: `-` und `_` zählen
-  als Leerzeichen, „Vanilla Butt“ ist kein Vanilla-Körper, „Big Butt“/„Big Booty“/„bigbutt“ = RB). Steht der Körper
+  als Leerzeichen, „Vanilla Butt“ ist kein Vanilla-Körper, „Big Butt“/„Big Booty“/„bigbutt“ = RB; „(Enhanced) Big Breasts“/„Big Boobs“/„BigBooba“ = EBB, mit RB dahinter EBB RB; „EBBPN“ = EBBP + EBBN, „EBBPN RB“ = EBBP RB + EBBN RB). EBBN-Zusätze behalten oft die EBB-Mesh-Namen: nennen Archiv- oder Download-Dateiname EBBN (bzw. EBBN RB), kommt das zu den gelesenen EBB/EBBP-Körpern dazu (`n_variants`). Steht der Körper
   vorne (`ebbp_top.mesh`, `solo_small_upper.mesh`), zählt das auch – hinten geht vor; vorne nur eindeutige
   Namen (`_PREFIX_ALIASES`: nicht angel, eve, uv, rb, lush, vanilla – `angel_wings.mesh` ist kein Körper). Neu geprüft wird,
-  wenn sich die Archive ändern (`wardrobeSig`) oder die Regeln (`wardrobeScan` ≠ `SCAN_VERSION`, alte Einträge
-  ohne den Schlüssel einmal); „von Hand“ (`manual`) wird nie überschrieben, verlinkte
+  wenn sich die Archive ändern (`wardrobeSig`) oder die Regeln (`wardrobeScan` ≠ `SCAN_VERSION`, jetzt 3; alte Einträge
+  einmal); „von Hand“ (`manual`) wird nie überschrieben, verlinkte
   Mod-Ordner bekommen keine Einträge. Prüfung im Hintergrund (`_WardrobeScan`), nur für Mods im
   Kleiderschrank; was in einer Sitzung schon geprüft wurde, wird erst wieder automatisch geprüft, wenn sich
   seine Archive ändern. Instanzwechsel beendet die Prüfung.
