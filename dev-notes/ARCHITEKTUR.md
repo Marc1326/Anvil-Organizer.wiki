@@ -1382,6 +1382,13 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
 - **Reihenfolge:** Jede Übersetzung steht direkt über ihrem Original (höhere Priorität, gewinnt die Dateikonflikte).
   `place_above` läuft nach jedem Umsortieren in `_on_mods_reordered` (Ziehen und „ganz nach oben/unten“) und beim
   Verknüpfen. Sonst zöge man das Original unbemerkt über die unsichtbare Übersetzung.
+  `_translations_fix_profiles` richtet danach **alle** Profil-Reihenfolgen (eigene und gekoppelte), dazu einmal je
+  Instanz beim Laden (alte Daten). Nur die Reihenfolge, es wird nichts verschoben.
+  **Nur im eigenen Trenner:** Liegt das Original unter einem anderen Trenner, bleibt die Übersetzung, wo sie ist –
+  ein Trennerwechsel würde sie über geteilte Trenner in anderen Profilen an- oder ausschalten. Unter-Trenner sind
+  keine Grenze. **Ketten** (Übersetzung einer Übersetzung) zählen bis zum obersten Original, Kreise bleiben stehen;
+  `place_above` verliert nie einen Namen. Ketten werden nicht ausgeblendet (Log `[TRANSLATION] chain ignored`), und
+  eine Mod mit eigenen Übersetzungen kann man nicht selbst als Übersetzung verknüpfen.
 - **Getrennte Profile:** Ausgeblendet wird nur, wenn Original und Übersetzung hier zu sehen sind (nicht in
   `_owner_hidden`) – sonst stünde die Übersetzung nirgends.
 - **Umbenennen** des Originals zieht `translationOf` mit (`_translations_follow_rename`); **Löschen** löst die
