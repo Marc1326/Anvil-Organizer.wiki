@@ -1379,6 +1379,21 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
 - Mod-Fenster: Reiter „Übersetzung“ vorn (`ModDetailDialog(extra_tabs=…)`): an/aus im Profil (wie der Haken, gesperrt
   für Mods anderer Profile), Ordner öffnen, „Übersetzung ist aktuell“, „Verknüpfung lösen“.
 - Abschaltbar pro Instanz (`use_translations`, Einstellungen → Profile); aus = alles wie vorher. Nicht bei BG3.
+- **Reihenfolge:** Jede Übersetzung steht direkt über ihrem Original (höhere Priorität, gewinnt die Dateikonflikte).
+  `place_above` läuft nach jedem Umsortieren in `_on_mods_reordered` (Ziehen und „ganz nach oben/unten“) und beim
+  Verknüpfen. Sonst zöge man das Original unbemerkt über die unsichtbare Übersetzung.
+- **Getrennte Profile:** Ausgeblendet wird nur, wenn Original und Übersetzung hier zu sehen sind (nicht in
+  `_owner_hidden`) – sonst stünde die Übersetzung nirgends.
+- **Umbenennen** des Originals zieht `translationOf` mit (`_translations_follow_rename`); **Löschen** löst die
+  Verknüpfung (`_translations_forget`), damit sie sich nicht an eine spätere Mod gleichen Namens hängt.
+- Schalter im Reiter = Weg des Hakens: gesperrt für aus Default Geteiltes (`_shared_forced`) und Körper anderer
+  Familien, danach Konflikte neu. Geht es nicht, springt der Schalter zurück.
+- Vorschlag: CamelCase wird zerlegt; Übersetzungen (`looks_like_translation`) sind keine Kandidaten; Füllwörter wie
+  Archiv/Skript/Stimme/Ergänzung zählen nicht; Gleichstand → kürzerer Name. Sprache nur abgesetzt („DE - …“,
+  „… - German“, „[FR]“) oder neben einem Übersetzungswort – „French Glam …“, „CZ Scorpion“ sind keine.
+- Versionen: führendes „v“ und Leerzeichen zählen nicht; leeres `translationSeen` → kein ⚠.
+- Zähler (bewusst so): Trenner zählen sichtbare Zeilen (ohne Übersetzungen, wie Presets/Kleiderschrank), „aktiv x von
+  y“ zählt alles, was ins Spiel geht – Übersetzungen eingeschlossen.
 
 ## 7. modlist.txt
 
