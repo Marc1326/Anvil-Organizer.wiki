@@ -1319,27 +1319,25 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   Körper der Familie des eingeschalteten. Kommt ein Körper ins Profil (verschieben, „Auch in“), in dem schon
   einer an ist, bleibt er dort aus (`_body_arrived`). Ändert ein Wechsel nichts, passiert nichts (keine
   Sicherung, kein Log).
-- **Mods am Körper** (`related_groups`): Mods des Profils, die eine Datei ändern, die auch eine seiner
-  Körper-Mods ändert (Prüfsummen aus dem Mod-Index: Haut, Tattoos, Füße …). Im Fenster und beim Wechsel
-  zählen nur **eigene** Mods des Profils (aus Default Geteiltes schaltet man nur in Default); für die Sperre
-  und die Verteilung der Kleidung zählen auch aus Default hier eingeschaltete Körper. Ist ein solcher
-  geteilter Körper an, lehnen Fenster und Wechsel ab (`_body_shared_refused`, Hinweis: in Default ausschalten)
-  – sonst wären zwei Körper an; der geteilte gewinnt: jeder eigene eingeschaltete Körper geht dabei aus
-  (auch nach „Aktiviere alle“). Nach jedem Abgleich der geteilten Mods (`_sync_all_profiles`) gilt dasselbe
-  für jedes geänderte Profil: ist dort ein geteilter Körper an (geteilt und in Default an), gehen die eigenen
-  eingeschalteten Körper aus (`_body_shared_wins`, Log). Kleidung zählt dabei nicht. **Kopf und Augen zählen nicht**
-  (Kopf-/Augen-Dateien aus `KEY_BY_HASH` fallen heraus – EBB und EBB RB haben denselben Kopf). Was sich (auch über eine Kette)
-  Dateien teilt, ist eine Gruppe; schaltet man im Fenster eine an, gehen nur die aus, die sich mit ihr direkt
-  eine Datei teilen (`clashes`).
+- **Nur Körper:** Mods am Körper (Haut, Tattoos, Kopf, Togglable Feet …) fasst die Körperwahl nicht an – sie
+  bleiben in der Liste, wie man sie geschaltet hat (Marc 13.12.: „nur Body-Mods“; die Gruppen „ändern
+  ähnliche Stellen“ sind wieder ausgebaut). Im Fenster und beim Wechsel zählen nur **eigene** Körper des
+  Profils (aus Default Geteiltes schaltet man nur in Default); für die Sperre und die Verteilung der Kleidung
+  zählen auch aus Default hier eingeschaltete Körper. Ist ein solcher geteilter Körper an, lehnen Fenster und
+  Wechsel ab (`_body_shared_refused`, Hinweis: in Default ausschalten) – sonst wären zwei Körper an; der
+  geteilte gewinnt: jeder eigene eingeschaltete Körper geht dabei aus (auch nach „Aktiviere alle“). Nach jedem
+  Abgleich der geteilten Mods (`_sync_all_profiles`) gilt dasselbe für jedes geänderte Profil: ist dort ein
+  geteilter Körper an (geteilt und in Default an), gehen die eigenen eingeschalteten Körper aus
+  (`_body_shared_wins`, Log). Kleidung zählt dabei nicht.
 - **Fenster „Körper wählen“** (`dialogs/body_choice_dialog.py`, Schiebe-Schalter wie in der Mod-Liste):
-  Körper (immer genau einer an), darunter die Gruppen, dann „Weitere Mods am Körper“ (Gruppen aus einer
-  Mod). Wählt man einen anderen Körper, stehen die Schalter so, wie sie für ihn zuletzt waren. Öffnet über den
+  nur die Körper (immer genau einer an). Öffnet über den
   Knopf „Körper wählen …“ im Kleiderschrank (im Profil dieses, in Default das gekoppelte) und beim Wechsel
   auf das Profil in der Profil-Leiste (nicht beim Klick aufs schon gewählte), wenn es mindestens zwei Körper-Mods hat und nicht mit Default gekoppelt ist.
 - **Wechsel** (`_body_apply` → `body_choice.switch`): neue Körper-Mod an, die anderen aus; Kleidung, die zum
   neuen Körper nicht passt, aus; passende, die nur wegen des alten Körpers aus war (oder war vorher gar kein
   Körper an: jede passende), an; dann das für diesen
-  Körper Gemerkte (`choices`) und das im Fenster Gewählte. Vorher merkt sich Anvil den Stand des alten Körpers.
+  Körper Gemerkte (`choices`, nur Kleidung; ältere Einträge für Haut & Co. zählen nicht mehr). Vorher merkt
+  sich Anvil den Stand der Kleidung des alten Körpers.
   Läuft das Spiel: nichts. Vor der ersten Änderung je Programmstart eine Sicherung (wie der Kleiderschrank),
   Log-Zeile, danach Neuaufbau und Deploy. **In der Liste** eine Körper-Mod anschalten ist derselbe Wechsel
   (`_body_after_toggle` aus `_wardrobe_after_toggle`); gehen mehrere auf einmal an („Aktiviere alle“), bleibt
