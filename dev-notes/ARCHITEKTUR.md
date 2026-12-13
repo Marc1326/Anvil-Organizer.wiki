@@ -1192,7 +1192,8 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   höchstens einer `meta.ini` (die Rückfrage sagt das). Vorher Sicherung; läuft das Spiel, passiert nichts.
 - **Herausnehmen:** wieder normale Mods, sie bleiben in den Profilen, in denen sie liegen, und stehen dort
   über dem Block wieder in der Liste.
-- **Körper einer Kleidung** (je Mod in der meta.ini: `wardrobeBodies`, `wardrobeSource`, `wardrobeSig`, `wardrobeKind`):
+- **Körper einer Kleidung** (je Mod in der meta.ini: `wardrobeBodies`, `wardrobeSource`, `wardrobeSig`, `wardrobeKind`,
+  `wardrobeScan`; Quellen `archive`, `name`, `name_only`, `own`, `own_only`, `pwa`, `manual`):
   WolvenKit-CLI listet die Meshes aller zu prüfenden Archive (`archiveinfo … -l -w *.mesh`, `nice 19`,
   je Aufruf bis zu 150 Archive, höchstens 15 min je Aufruf, abbrechbar). `cp77tools` kommt aus
   `~/.dotnet/tools` (Standardort von `dotnet tool install -g`), sonst über `host_which` (PATH, im Flatpak
@@ -1200,15 +1201,20 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   seine FNV-1a-Prüfsumme (`path_hash`) im Archiv der Mod. Endungen wie `_ebbp`, `_base_body`, `_solo_og`
   → Kürzel (`MESH_ALIASES`); liegt neben `top_ebb.mesh` ein `top.mesh`, kommt „vanilla“ dazu
   (nicht bei RB-Endungen: `skirt.mesh` + `skirt_rb.mesh` ist meist eine Mod mit und ohne Big Butt).
-  Nichts gefunden oder kein WolvenKit → aus Mod- und Archivnamen (`bodies_from_name`; `-` und `_` zählen
+  Nichts gefunden oder kein WolvenKit → erst aus den Dateinamen der Mod: Archive und die heruntergeladene
+  Datei (`download_name`: `installationFile`, sonst `newestFileName` nur bei `fileid == newestFileId`;
+  Quelle `name`/`name_only`). Erst wenn die nichts sagen, zählt der frei änderbare Ordnername (Quelle
+  `own`/`own_only`) – Marc benennt Mods um („… EBB“) und kann sich irren (13.12.). `bodies_from_name`: `-` und `_` zählen
   als Leerzeichen, „Vanilla Butt“ ist kein Vanilla-Körper, „Big Butt“/„Big Booty“/„bigbutt“ = RB). Steht der Körper
   vorne (`ebbp_top.mesh`, `solo_small_upper.mesh`), zählt das auch – hinten geht vor; vorne nur eindeutige
   Namen (`_PREFIX_ALIASES`: nicht angel, eve, uv, rb, lush, vanilla – `angel_wings.mesh` ist kein Körper). Neu geprüft wird,
-  wenn sich die Archive ändern (`wardrobeSig`); „von Hand“ (`manual`) wird nie überschrieben, verlinkte
+  wenn sich die Archive ändern (`wardrobeSig`) oder die Regeln (`wardrobeScan` ≠ `SCAN_VERSION`, alte Einträge
+  ohne den Schlüssel einmal); „von Hand“ (`manual`) wird nie überschrieben, verlinkte
   Mod-Ordner bekommen keine Einträge. Prüfung im Hintergrund (`_WardrobeScan`), nur für Mods im
   Kleiderschrank; was in einer Sitzung schon geprüft wurde, wird erst wieder automatisch geprüft, wenn sich
   seine Archive ändern. Instanzwechsel beendet die Prüfung.
-  **Dritte Stufe – das Fach:** Steht in der Mod nichts (geprüft, aber leer), gilt der Name ihrer Gruppe
+  **Letzte Stufe – das Fach:** Ein Körper im Ordnernamen (`own`) geht dem Fach vor. Steht weder in der Mod
+  noch im Ordnernamen etwas (geprüft, aber leer), gilt der Name ihrer Gruppe
   (`effective`, `bodies_from_group`; nur angezeigt und verteilt, nie in die meta.ini geschrieben):
   Körpernamen wie oben, „hyst“ = EBB/EBBP/EBBN, „all“/„alle“ = alle Körper – **ohne RB**. RB zählt nur, wenn
   es ausdrücklich dasteht (in der Mod oder im Fachnamen, z. B. „EBB RB“); sonst sagt die Anzeige bei
@@ -1219,8 +1225,8 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   Vanilla-Kleidung (`base_body`, so steht es auch im ArchiveXL-Wiki).
   **Was noch zählt:** Mesh-Pfade aus den `.xl` der Mod (`meshes_from_xl`: `patch`/`link`, z. B.
   `…_rb.mesh → …_ebbrb.mesh`) – auch ohne WolvenKit (dann Quelle `name_only`: kommt WolvenKit dazu, wird neu
-  geprüft). Nur ein Spiel-Mesh `…_pwa_…` ohne Körper-Endung und ohne Körper im Mod-Namen → Vanilla, Quelle `pwa`
-  (nur mit WolvenKit gelesen – sonst `name_only`, dann wird nachgeprüft)
+  geprüft; ebenso `own_only`). Nur ein Spiel-Mesh `…_pwa_…` ohne Körper-Endung und ohne Körper in Datei-,
+  Download- und Ordnernamen → Vanilla, Quelle `pwa` (nur mit WolvenKit gelesen – sonst `name_only`, dann wird nachgeprüft)
   (ein Replacer „MESH - EBB (F)“ hat dieselbe `pwa`-Datei, ist aber EBB): sagt das Fach bzw. der Trenner einen
   Körper, gilt der (`effective`), sonst Vanilla.
   **Big/Small** (Mod „FemV Small or Big Body“, ArchiveXL-Tags `big`/`small`): eigene Familie; an Kleidung nur als
@@ -1287,7 +1293,10 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   Mod-Liste (`ROLE_IS_SEPARATOR` = `UserRole + 1`) und hielte sonst jede Zeile für einen Trenner. In Default:
   alles, „Passt“ nennt die Profile, in denen es liegt. Leer: Hinweis, wie man etwas hineinlegt.
   Spalten Name, Version, Markierungen (die Körper, die die Mod nennt, „ · “ getrennt; bei Hosen nennt der Tooltip
-  alle, auf die sie nach der Hosen-Regel passt), Passt: ✓ / ✗ (rot) / ?. Liegt eine Kleidung in mehreren
+  alle, auf die sie nach der Hosen-Regel passt, und woher der Körper kommt), Passt: ✓ / ✗ (rot) / ?.
+  **⚠ falsch abgelegt?** (`name_conflict`): Nennt der Ordnername einen Körper, auf den die Mod (bei Hosen nach
+  der Hosen-Regel) nicht passt – verwandt in beide Richtungen –, steht ⚠ vor den Markierungen und der Tooltip
+  nennt beide. Nicht bei `manual`, `own*` und Fach. Liegt eine Kleidung in mehreren
   Profilen, steht ihr Name in der Farbe der geteilten Mods. Rechtsklick auf ein Fach: „Fach umbenennen …“ und
   darunter das Menü der ausgewählten Mods. Rechtsklick auf Mods: Fach, „In „Profil““ (pins),
   „Passt zu Körper“, „Körper neu erkennen“, „Aus dem Kleiderschrank nehmen“, Körper des Profils.
