@@ -2167,6 +2167,12 @@ Log (CollapsibleSectionBar) · Statusleiste
 - Die Einstellung `ModList/slide_bars` (Mod-Liste, Standard an) wird über `slide_enabled()` aus derselben festen Datei gelesen wie im Einstellungsdialog (`~/.config/AnvilOrganizer/AnvilOrganizer.conf`).
   `CollapsibleSectionBar.refresh_slide()` wendet sie sofort an (WeakSet, gelöschte Leisten werden übersprungen).
 - Die Breite wird bei Theme-, Stil- und Schriftwechsel sowie beim Anzeigen neu berechnet.
+- **Schwebend über der Liste** (`anvil/widgets/_mod_list/slide_dock.py`, `SlideDock`): Ist die Einstellung an und die Leiste zu, hängt das Dock sie aus ihrem Bereich und legt sie unten links über den Viewport der Mod-Liste.
+  Der Bereich bekommt Mindest- und Höchsthöhe 0, im Splitter Höhe 0, und sein Griff wird ausgeblendet. `bar._docked` sorgt dafür, dass `_apply_state` die 0 nicht wieder auf Leistenhöhe setzt.
+  Die Höhen setzt das Dock sofort, umgehängt wird per `QTimer.singleShot(0)`, nie mitten im Mausklick der Leiste.
+  Signal `state_applied` (nach jedem `_apply_state`) und `CollapsibleSectionBar._slide_listeners` (für `refresh_slide`) halten das Dock aktuell, ebenso Show/Hide der Bereiche.
+  Versteckter Bereich = kein Stummel. `setMask` auf die Leisten lässt Klicks und Rollen daneben zur Liste durch.
+  `_drag_section` tut bei einem schwebenden Stummel nichts. `_close_section` nimmt `min(Leistenhöhe, maximumHeight)`.
 
 ---
 
