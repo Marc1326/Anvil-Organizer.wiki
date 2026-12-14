@@ -2168,11 +2168,19 @@ Log (CollapsibleSectionBar) · Statusleiste
   `CollapsibleSectionBar.refresh_slide()` wendet sie sofort an (WeakSet, gelöschte Leisten werden übersprungen).
 - Die Breite wird bei Theme-, Stil- und Schriftwechsel sowie beim Anzeigen neu berechnet.
 - **Schwebend über der Liste** (`anvil/widgets/_mod_list/slide_dock.py`, `SlideDock`): Ist die Einstellung an und die Leiste zu, hängt das Dock sie aus ihrem Bereich und legt sie unten links über den Viewport der Mod-Liste.
-  Der Bereich bekommt Mindest- und Höchsthöhe 0, im Splitter Höhe 0, und sein Griff wird ausgeblendet. `bar._docked` sorgt dafür, dass `_apply_state` die 0 nicht wieder auf Leistenhöhe setzt.
+  Der Bereich bekommt Mindest- und Höchsthöhe 0, im Splitter Höhe 0, und sein Griff wird **flach** (0 px, gesperrt). `bar._docked` sorgt dafür, dass `_apply_state` die 0 nicht wieder auf Leistenhöhe setzt.
+  Verstecken (`setVisible(False)`) hält bei Griffen nicht: `QSplitter` blendet sie bei jedem Neuberechnen wieder ein. Deshalb ist der Splitter ein `DockSplitter`, dessen `_FlatHandle` mit `flat = True` als `sizeHint` 0 meldet.
   Die Höhen setzt das Dock sofort, umgehängt wird per `QTimer.singleShot(0)`, nie mitten im Mausklick der Leiste.
   Signal `state_applied` (nach jedem `_apply_state`) und `CollapsibleSectionBar._slide_listeners` (für `refresh_slide`) halten das Dock aktuell, ebenso Show/Hide der Bereiche.
   Versteckter Bereich = kein Stummel. `setMask` auf die Leisten lässt Klicks und Rollen daneben zur Liste durch.
   `_drag_section` tut bei einem schwebenden Stummel nichts. `_close_section` nimmt `min(Leistenhöhe, maximumHeight)`.
+  Kommt das Loslassen einer gedrückten Leiste nie an, wartet `_move_bars` höchstens 20 × 50 ms (solange keine Maustaste mehr gedrückt ist) und setzt `_press_y` dann zurück.
+- **Weiterrollen** (`_DropTreeView.set_extra_bottom`, `updateGeometries`, `_content_bottom` in `tree.py`): Solange Stummel schweben, setzt `SlideDock._place` die Dock-Höhe als Zusatzplatz.
+  Die Liste lässt sich dann so weit unter die letzte Zeile rollen, dass die letzten Mods über den Stummeln stehen und ihr Schalter frei ist.
+  Passt die Liste ganz hinein, wird nur gerollt, wenn die Stummel Zeilen verdecken. `updateGeometries` merkt sich den Rollwert vor `super()` (das kürzt ihn auf das natürliche Maximum) und stellt ihn danach wieder her.
+  Die Trenner-Markierungen der Scrollleiste (`scrollbar.py`) rechnen den Zusatzplatz heraus.
+- **Ziehen über die Stummel:** Der Baum meldet `drag_active` (eigenes `startDrag` sowie Drag-Enter/-Leave/-Drop von außen). Das Dock und seine Leisten sind dann `WA_TransparentForMouseEvents`, damit Auto-Rollen und Ablegen über den Stummeln weitergehen.
+- **Knöpfe in der Leiste:** `CollapsibleSectionBar.set_tool_allowed(widget, ok)` zeigt einen Knopf nur, wenn er etwas zu tun hat, und auch dann nur bei offener Leiste. Beispiel: „Unpassende aus (N)“ bei N > 0. Im Stummel steht so nur „▶“.
 
 ---
 
