@@ -1207,6 +1207,28 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   ersten Hineinlegen, gehört Default, steht in `known` (sonst nimmt ihn das gewählte Profil), wird nie
   geteilt. In jeder Reihenfolge steht er mit der Kleidung als Block **ganz unten** (niedrigste Priorität;
   `normalize_order`, Reihenfolge nach Gruppen). Er und die Kleidung sind in allen Profilen ausgeblendet.
+- **Beim Installieren** (seit 14.12.2026, `anvil/core/wardrobe_new.py`, `_mainwindow/wardrobe_install.py`):
+  Nach dem Installieren (nur Ordner, die es vorher nicht gab – keine Updates, kein „Auch hier verwenden“;
+  Nexus-Collections bewusst nicht, sie behalten ihren Trenner) prüft ein Hintergrund-Thread die neuen Mods in
+  einem Durchgang (`check_new`: `scan_mods` mit WolvenKit, sonst Dateien/Namen; Ergebnis in der `meta.ini`;
+  einsortiert wird nach der gemerkten Art wie beim Einsortieren, die Art aus `judge` ist nur der Vorschlag im Fenster). `judge` sagt je Mod: **keine Kleidung** (kein Archiv, Körper-Mod mit
+  Rumpf-Datei, Übersetzung, nur Pfade unter `characters/common/` bzw. Kürzel `t0_/l0_/s0_/h0_`, auch mit
+  Vorsilbe, keine Art) →
+  bleibt still in der Liste; **sicher** (Archiv + Art aus `.yaml`/Mesh-Pfaden + Körper erkannt, keine
+  Skripte) → hinein wie „Automatisch einsortieren“ und in jedem Profil mit passendem Körper **an**
+  (`_wardrobe_put_in(…, switch_on=True)`: nach Sicherung und Spiel-Prüfung schaltet `_wardrobe_new_homes`
+  Default-Mods in den passenden Profilen an, `_wardrobe_switch_on` sie im eigenen Profil); **fragen** (Art
+  nur aus dem Namen, Skripte `.reds/.lua/.dll`, Körper unbekannt, nur Körperteile aber Kleidung in der
+  `.yaml`) → Fenster „Neue Kleidung – wohin?“ (`dialogs/wardrobe_ask_dialog.py`): Fach oder „Keine
+  Kleidung“, bei unbekanntem Körper ein Körper (wird von Hand gesetzt; bleibt er unbekannt, kommt sie nur ins
+  gewählte bzw. gekoppelte Profil, in Default ohne Kopplung bleibt sie draußen, Warnung). Log je Mod mit Fach, danach
+  Neu-Einsetzen. Läuft das Spiel, eine Installation oder ein modales Fenster, oder schlägt die Sicherung
+  fehl, bleibt das Ergebnis liegen (Spielende, nächster Neuaufbau der Liste bzw. jede Sekunde neu; ein schon
+  beantwortetes Fenster wird dann noch einmal gezeigt; passt nur kein
+  Profil, bleibt es bei der Warnung); Instanzwechsel und
+  Beenden verwerfen es. Sicherung beim Installieren höchstens einmal je Programmstart und Instanz – sonst
+  verdrängt jede Kleidung eine eigene (`backup_*.zip`, „Sicherung erstellen“ behält 10). Ohne WolvenKit wird
+  deutlich öfter gefragt (Körper meist unbekannt).
 - **Hineinlegen** (`anvil/_mainwindow/wardrobe_sync.py`): Rechtsklick in der Liste „In den Kleiderschrank (n)“ →
   „Automatisch einsortieren“, ein Fach oder „Neues Fach …“; auf einem Haupt-Trenner „Alles in den Kleiderschrank“
   (automatisch einsortiert, Trennername als `origin`, mit Rückfrage). Möglich für Mods, die das Profil hat, und für Default-Mods, die hier geteilt sind; in
@@ -2855,7 +2877,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
