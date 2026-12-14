@@ -2182,7 +2182,7 @@ Log (CollapsibleSectionBar) · Statusleiste
   Die Trenner-Markierungen der Scrollleiste (`scrollbar.py`) rechnen den Zusatzplatz heraus.
 - **Durchsichtig** (14.12.): Ein schwebender Stummel steht mit `STUB_OPACITY` (0,5) halb durchsichtig über der Liste (`QGraphicsOpacityEffect`, kein Stylesheet). Bei Hover wird er voll sichtbar (`update_opacity`, 150 ms OutCubic wie die Breite).
   Offene Leisten und Einstellung aus: immer voll. Der Effekt wird erst angelegt, wenn eine Leiste zum ersten Mal durchsichtig sein soll.
-  Nach dem Umhängen (`_move_bars`) prüft das Dock selbst, ob die Maus noch über der Leiste steht. Die Leiste sitzt danach woanders, und ein Leave-Ereignis kommt nicht an. Sonst bliebe ein per Klick zugeklappter Stummel breit und undurchsichtig.
+  Nach dem Umhängen (`_move_bars`) setzt das Dock `_hover` auf `underMouse()`, also auf Qts eigenen Stand. Die Deckkraft wird bei jedem Wechsel von `_docked` in `update_all` sofort angepasst, auch ohne Ereignisschleife dazwischen.
 - **Ziehen über die Stummel:** Der Baum meldet `drag_active` (eigenes `startDrag` sowie Drag-Enter/-Leave/-Drop von außen). Das Dock und seine Leisten sind dann `WA_TransparentForMouseEvents`, damit Auto-Rollen und Ablegen über den Stummeln weitergehen.
 - **Knöpfe in der Leiste:** `CollapsibleSectionBar.set_tool_allowed(widget, ok)` zeigt einen Knopf nur, wenn er etwas zu tun hat, und auch dann nur bei offener Leiste. Beispiel: „Unpassende aus (N)“ bei N > 0. Im Stummel steht so nur „▶“.
   Mit `when_collapsed=True` steht der Knopf auch zugeklappt da, aber nur wenn die Einstellung aus ist. So bleibt „Unpassende aus“ wie früher sichtbar.
