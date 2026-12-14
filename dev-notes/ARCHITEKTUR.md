@@ -2156,7 +2156,20 @@ Log (CollapsibleSectionBar) · Statusleiste
   dabei nichts zu – zugeklappt wird nur durch den Benutzer. Ausgeblendete
   Bereiche behalten bei Qt ihre Höhe.
 
+
+### Leisten nach links einklappen (`anvil/widgets/collapsible_bar.py`, 14.12.)
+
+- `CollapsibleSectionBar(..., slide_left=True)`: nur bei den Leisten ACU-Presets (`mod_list.py`) und Kleiderschrank (`_mod_list/wardrobe.py`).
+  Frameworks-, Log- und BG3-Leiste bleiben unverändert.
+- Zugeklappt und ohne Maus darüber ist die Leiste nur so breit wie Strich und ▶ (`_stub_width()`, Text nur „▶“).
+  `enterEvent` und `leaveEvent` fahren sie animiert auf und zu: eine wiederverwendete `QPropertyAnimation` auf `maximumWidth`, 150 ms.
+- Auf- und Zuklappen (Klick, `expand()`, Ziehen) geht **sofort** ohne Animation, und das Layout wird gleich aktiviert. Sonst wären die Knöpfe in der Leiste kurz zu schmal zum Klicken.
+- Die Einstellung `ModList/slide_bars` (Mod-Liste, Standard an) wird über `slide_enabled()` aus derselben festen Datei gelesen wie im Einstellungsdialog (`~/.config/AnvilOrganizer/AnvilOrganizer.conf`).
+  `CollapsibleSectionBar.refresh_slide()` wendet sie sofort an (WeakSet, gelöschte Leisten werden übersprungen).
+- Die Breite wird bei Theme-, Stil- und Schriftwechsel sowie beim Anzeigen neu berechnet.
+
 ---
+
 
 ## 8c. Design-System (`anvil/styles/dark_theme.py`, seit 28.11.2026 drei Designs, seit 11.12.2026 vier)
 
