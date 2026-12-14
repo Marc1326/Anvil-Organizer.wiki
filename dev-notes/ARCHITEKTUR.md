@@ -491,6 +491,31 @@ Marcs Entscheidung, gilt für alle Spiele außer BG3 und Ghost Recon Breakpoint)
     Spielordner fehlt (Laufwerk) – dann beim nächsten Laden. Bei „Mods nach Spielende liegen lassen“
     bleibt das Manifest liegen; einmal je Sitzung steht dazu ein Hinweis im Protokoll.
   - Danach Gruppen abgleichen (`cleanup_orphans`).
+- **Bibliotheken als Framework (Cyberpunk, seit 14.12.2026):** RedFunctions (bringt RedRequire mit) und
+  Redscript Config Framework stehen in `get_framework_mods()` und `GameDirectInstallMods` (dazu der Nexus-Titel
+  „Redscript Configuration Framework“ als Ordnername) – viele Skript-Mods
+  brauchen sie, als normale Mod ließen sie sich aus Versehen ausschalten. Bestehende Mod-Ordner holt der
+  Umzug oben. RCF wird nur an `RedRCFInput/` und `DVRCF_Registry.reds` erkannt: in
+  `r6/scripts/RedscriptConfigFramework/` legen Übersetzungen ihre Dateien ab, und
+  `r6/storages/RedscriptConfigFramework/` ist die gemeinsame Ablage für die Karten vieler Mods – beides nie als
+  Muster (ein Ordner-Muster räumt beim Framework-Update fremde Dateien weg). Eigene Einstellungen
+  (`RedFunctions.ini`, RCF-Werte) schreibt das Spiel im Overlay nach `.overwrite`, die über der
+  Framework-Schicht liegt; die Pakete bringen keine solche Datei mit. Im Symlink-Betrieb bleiben sie im
+  Spielordner liegen (wie bei allen Frameworks) – wer den Betrieb wechselt, hat zwei getrennte Stände.
+  Nach dem Umzug sind beide in allen Profilen an, auch wo die Mod vorher aus war. Übersetzungen eines
+  Frameworks (z. B. „Redscript Configuration Framework - German“) bekommen kein ⚠ und werden nicht
+  automatisch verknüpft (`_translation_of_framework`): das Original steht nicht in der Mod-Liste. Gilt nur, wenn
+  `T.names_framework` (Anzeige- oder Ordnername) passt: alle Kernwörter des Frameworks im Namen, kein fremdes Wort
+  (Vorsilbe nur ab 4 Buchstaben: „Configuration“ zu „Config“, „Redux“ nicht zu „RED“) – „Codeware - German“ hängt
+  so nicht an „Codeware Extensions“, „DE - Native Texte“ ist kein Native Settings UI. Steht das Framework noch als Mod da (vor dem Umzug; Ordner auch
+  mit Version oder Nexus-Titel, `matches_direct_install`), gilt die Mod. Deinstallieren eines von Hand ins Spiel kopierten RCF löscht alle `DVRCF_*.reds`,
+  DLL, `builds/` und Lizenz in `RedRCFInput/` (der leere Ordner bleibt) und den CET-Teil; die Sprachdateien in `translations/` bleiben (brauchen nur Codeware).
+  Laufzeit-Dateien (`RedFunctions.ini`, `logs/`) stehen bewusst nicht in `detect_installed` – sonst gälte ein
+  Rest davon als von Hand installiertes Framework. Test: `tests/test_rcf_und_redfunctions_framework.py`.
+- **Name = Framework?** Symlink-Weg und Overlay (`OverlayStage.is_direct_install`, seit 14.12.2026) prüfen gleich:
+  `matches_direct_install` – der Name muss mit dem Muster beginnen, danach nichts oder eine Version (was hinter
+  der Version steht, ist egal: „Codeware 1.18.1 - Main File“; Grenze: „RedFunctions 0.22.2 - German“ gälte als Framework). Vorher prüfte
+  das Overlay nur „enthält“: „Hollow Bra ArchiveXL“ galt als ArchiveXL und kam trotz „aus“ ins Spiel.
 - **Script Extender** (SKSE64, F4SE, SFSE): `has_script_extender()` zählt auch die Ablage
   (`setFrameworkInstance` läuft dafür vor `update_game`, also vor der Programmliste; der Start ohne
   Steam prüft die Exe auch in der Ablage, `_binary_in_framework_store` in `_game_panel/launch.py`,
@@ -1378,6 +1403,8 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   **Unsicher:** Die Mod bleibt sichtbar mit „DE ⚠“ (`translation.tip_unsure`) → Rechtsklick hilft.
   **Gelöst bleibt gelöst:** „Verknüpfung lösen“ setzt `translationAuto=off` – nie wieder automatisch, kein ⚠;
   von Hand verknüpfen löscht es.
+  **Übersetzung eines Frameworks** (seit 14.12.): weder ⚠ noch automatisch verknüpft – Regeln in Abschnitt 6
+  („Bibliotheken als Framework“).
 - Rechtsklick → „Als Übersetzung verknüpfen …“ (`TranslationLinkDialog`): Original und Sprache werden aus dem Namen
   vorgeschlagen (`guess_original` über gemeinsame Wörter ohne Sprach-/Übersetzungswörter, `guess_lang`: lange
   Sprachwörter überall, kurze Kürzel wie „DE“/„IT“ nur als erstes oder letztes Wort).
