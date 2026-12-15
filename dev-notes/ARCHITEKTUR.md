@@ -1400,7 +1400,8 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   haben verschiedene Nexus-Nummern („Hyst EBB“ als umbenannter Ordner einer anderen Mod). **Sicher** = genau ein
   starker Treffer (weitere nur über die Nexus-Nummer stören nicht) und die Haupt-Mod liegt im Kleiderschrank oder
   in Default; sonst **fragen** (`AddonAskDialog`, Vorschlag vorgewählt, „Später“ fragt beim nächsten Programmstart
-  wieder). Was im selben Durchgang sicher Zusatz wurde oder gerade mitgefragt wird, steht nicht als
+  wieder; der Zusatz-Name ist ein Link zur Nexus-Seite (`_nexus_mod_url` aus `modid`), ohne Nummer reiner
+  Text, beides mit der Maus markierbar). Was im selben Durchgang sicher Zusatz wurde oder gerade mitgefragt wird, steht nicht als
   Haupt-Mod zur Wahl. Haupt-Mod sein darf
   keine Körper-Mod, kein Trenner oder Unter-Trenner, kein Preset, keine direkt ins Spiel installierte Mod, nichts
   mit Zusatz-Wörtern.
