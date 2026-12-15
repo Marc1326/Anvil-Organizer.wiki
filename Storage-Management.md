@@ -45,6 +45,11 @@ The base directory can also be selected during first run.
 
 Configured external locations fail closed when a drive is unavailable: Anvil does not recreate a missing mount path and does not silently fall back to another directory.
 
+A window tells you which folder is missing and that your mods are **not** deleted:
+
+- **Only the downloads folder is missing:** the game loads normally, only new downloads are off. You can create the folder again (only if the folder above it exists and is not empty – an empty folder is often the mount point of a drive that is not connected), choose another folder, or decide later.
+- **Another folder is missing** (mods, profiles, overwrite, …): the mod list stays empty until the folder is back, so nothing can overwrite your real lists. Connect the drive and press **Try again**, or choose the folder where the data is now – Anvil only accepts it if it finds the matching data there.
+
 Moved components and complete Anvil directories contain identity markers. Use **Settings → Paths → Find moved storage location…** and select the candidate folder. Anvil validates the marker; it never scans complete disks automatically.
 
 ## Recommendations

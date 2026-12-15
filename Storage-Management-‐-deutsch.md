@@ -45,6 +45,11 @@ Das Basisverzeichnis kann außerdem beim ersten Start ausgewählt werden.
 
 Ist ein konfigurierter externer Speicherort nicht verfügbar, arbeitet Anvil fail-closed: Ein fehlender Mountpfad wird nicht neu angelegt und es erfolgt kein stiller Fallback in ein anderes Verzeichnis.
 
+Ein Fenster sagt, welcher Ordner fehlt – und dass deine Mods **nicht** gelöscht sind:
+
+- **Nur der Download-Ordner fehlt:** Das Spiel lädt ganz normal, nur neue Downloads gehen nicht. Du kannst den Ordner neu anlegen (nur, wenn der Ordner darüber da und nicht leer ist – ein leerer Ordner ist oft der Einhängepunkt einer nicht angeschlossenen Festplatte), einen anderen Ordner wählen oder später entscheiden.
+- **Ein anderer Ordner fehlt** (Mods, Profile, Overwrite …): Die Mod-Liste bleibt leer, bis der Ordner wieder da ist – so kann nichts deine echten Listen überschreiben. Schließe die Festplatte an und drücke **Nochmal versuchen**, oder wähle den Ordner, in dem die Daten jetzt liegen. Anvil nimmt ihn nur, wenn es dort die passenden Daten findet.
+
 Verschobene Komponenten und vollständige Anvil-Verzeichnisse erhalten Identitätsmarker. Über **Einstellungen → Pfade → Verschobenen Speicherort finden …** kann ein Kandidatenordner ausgewählt werden. Anvil prüft den Marker und durchsucht niemals automatisch ganze Laufwerke.
 
 ## Empfehlungen

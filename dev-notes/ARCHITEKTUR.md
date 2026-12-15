@@ -974,7 +974,7 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
     das erste weitere Profil Besitzer, das es noch gibt). `auto_sort()` (Trennung aus/an, Sicherung
     zurückgespielt) behält Besitzer und `also`, solange die Mod nur in diesen Profilen an ist; bekommt sie
     einen neuen Besitzer, ist sie wieder eine Mod in einem Profil. `forget_known()` lässt `also` stehen.
-  - Kein Spiel / Speicher nicht erreichbar: Spalte aus (`set_also_in_available(False)` in `instances.py`).
+  - Kein Spiel / Speicher nicht erreichbar: Spalte aus (`set_also_in_available(False)` in `instances.py`; ein fehlender Download-Ordner allein sperrt nicht, siehe 8b „Ordner fehlt“).
 - **Installieren einer Mod, die schon in einem anderen Profil liegt** (seit 09.12.2026, bei getrennten
   Profilen, alle Spiele): Statt „Mod existiert schon“ (`QueryOverwriteDialog`) kommt
   `OtherProfileModDialog` (`anvil/dialogs/other_profile_mod_dialog.py`), wenn `_other_profiles_of()` sie in
@@ -1040,7 +1040,7 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
 ## 6f. Crash-Helper (`anvil/core/crash/`, seit 11.12.2026, nur Cyberpunk 2077)
 
 Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, wenn das Plugin
-`GameShortName == "cyberpunk2077"` hat und die Speicherorte der Instanz erreichbar sind
+`GameShortName == "cyberpunk2077"` hat und die Speicherorte der Instanz erreichbar sind (außer dem Download-Ordner)
 (`_crash_help_update_action(available=False)`; ohne geladene Mod-Liste gibt es weder Fenster noch Auswertung). Liest nur – geschaltet wird nur beim Halbieren und über die Knöpfe der Frühwarnung und des Reihenfolge-Checks, verschoben nur über „Richtig sortieren“ (immer mit Rückfrage und Sicherung).
 
 - **Kern** `anvil/core/crash/` (ohne Qt): `model` (Datenklassen: Sitzung, Berichte, Urteil …), `logs` (Zeitstempel, reine Uhrzeiten werden vom
@@ -1949,6 +1949,57 @@ Die Konstanten stehen in `anvil/models/_mod_list_model/constants.py` (über `mod
   zeigt er auf keinen (`clear_downloads_dir()` — `set_downloads_dir()` legte ihn
   sonst unter dem Mountpunkt an), und ein Nexus-Download wird mit
   `status.no_downloads_folder` abgelehnt.
+- **Ordner fehlt** (seit 15.12.2026, `anvil/_mainwindow/storage_missing.py`,
+  `anvil/dialogs/storage_missing_dialog.py`): Vorher lud Anvil das Spiel bei *jedem*
+  fehlenden selbst gewählten Ordner nicht und zeigte nur einen Toast – die leere Liste
+  sah aus, als wären alle Mods gelöscht (Marc hatte den Download-Ordner gelöscht).
+  `_blocking_unavailable_storage()` (`helpers.py`) lässt den Download-Ordner aus: fehlt
+  nur er (`_missing_downloads()`), lädt das Spiel normal, Downloads sind aus
+  (`clear_downloads_dir()`), und ein Fenster (`open()`, nicht blockierend, per
+  `QTimer.singleShot(0)` erst nach dem Aufbau) bietet „Ordner neu anlegen“ – nur,
+  wenn der Ordner darüber existiert und nicht leer ist oder ein Mountpunkt ist
+  (`may_create`; ein leerer Ordner darüber ist oft der Einhängepunkt einer fehlenden
+  Platte) –, „Anderen Ordner wählen …“ (gespeichert wie in Einstellungen → Pfade, im
+  Instanzordner als `%INSTANCE_DIR%/…`) und „Später“ (Standard-Taste; je Instanz und
+  Pfad in dieser Sitzung nicht mehr von selbst). Vor jedem Download (nxm-Link, Einzel-
+  und Framework-Update über `_handle_nxm_link`, „Alle Updates holen“, Collection)
+  prüft `_downloads_ready()`: Ordner wieder da → übernehmen (`_use_downloads_dir`),
+  sonst Fenster erneut; Collection und „Alle Updates holen“ enden dann mit
+  `status.no_downloads_folder`, statt je Mod 90 s ins Leere zu warten. Fehlt ein anderer Ordner
+  (Mods, Profile, Overwrite, Sicherungen, Cache, Frameworks), bleibt das Spiel
+  gesperrt, aber ein Fenster sagt „Deine Mods sind NICHT gelöscht“: „Nochmal
+  versuchen“ (`switch_instance`), „Anderen Ordner wählen …“ (nur mit passender
+  Marker-Datei oder passendem Inhalt, `looks_like`: Mods = mindestens die Hälfte der
+  Mods aus der Default-`modlist.txt` (ohne sie ein Unterordner mit `meta.ini`),
+  Profile = umgekehrt dieselbe Hälfte-Probe gegen den Mod-Ordner – fehlt der auch,
+  gegen einen gleichnamigen Ordner neben den gewählten Profilen; gibt es keinen, reicht
+  eine `modlist.txt` –, Frameworks = ein Unterordner, Overwrite/Cache = kein Unterordner
+  mit `meta.ini` oder `modlist.txt`, Sicherungen = jeder nutzbare Ordner; nie ein Ordner,
+  der ein anderer Speicherort der Instanz ist, darin liegt oder ihn enthält
+  (`_overlaps`), nie einer im Instanzordner eines anderen Spiels (`_other_instance`) und
+  nie einer, dessen Marker-Datei zu einer anderen Instanz oder einem anderen Bereich
+  gehört; sonst Meldung, nichts geändert, das Fenster kommt wieder),
+  „Schließen“. Fehlen Profile und Mods, fragt das Fenster zuerst nach den Profilen
+  (`_blocking_unavailable_storage`), damit der Mod-Ordner danach an ihrer
+  Reihenfolge geprüft wird. Solange das Spiel gesperrt ist, sind Profilleiste und
+  Framework-Bereich leer (die Leiste auch abgeschaltet), und Anvil installiert, lädt
+  und legt nichts an (`_storage_blocked_notice` in `_install_archives_now`,
+  `_try_install_as_framework`, `_on_fw_archives_dropped`, `_on_fw_active_toggle`,
+  `_on_fw_context_menu`, `_downloads_ready`, im Rechtsklick der Mod-Liste, beim Anlegen
+  von Trennern und in den Profil-Handlern) und öffnet das Fenster erneut. „Neu laden“
+  (F5) wirkt dann wie „Nochmal versuchen“ (`_storage_retry_if_blocked`), und
+  `_reload_mod_list` liest ohne Profil nichts. Wird die Platte während der Sitzung
+  abgezogen, schreibt `_write_current_modlist` nicht in den verschwundenen
+  Profil-Ordner. Ein leerer Ordner unter `/mnt`,
+  `/media`, `/run/media` oder `/var/mnt`, der kein Mountpunkt ist und noch auf derselben
+  Platte wie diese Wurzel liegt (`st_dev`, `_empty_mount_point`), gilt als fehlende
+  Platte: dort wird weder angelegt noch gewählt, das Dateifenster startet dann im
+  Home-Ordner. Verschwindet der Download-Ordner während der Sitzung, merkt es
+  `_downloads_ready()` (nutzbar?), und der Download-Worker legt den Zielordner gar
+  nicht mehr an, sondern bricht mit Fehler ab. Einklapp-Zustand der Trenner und
+  gemerkte Filter werden bei gesperrtem Spiel nicht gespeichert (`_save_ui_state`). Der Abbau einer Instanz schließt
+  offene Fenster (`_close_missing_windows`). „Mods dauerhaft im Spielordner lassen“
+  rollt nach `switch_instance` derselben Instanz nur aus, wenn das Laden geklappt hat.
 - **Plugins** (Standard: Index aufsteigend = Ladereihenfolge): sortiert nur per
   `sortItems`, kein `setSortingEnabled`. Index aufsteigend stellt die
   Ladereihenfolge über die beim Füllen gemerkte Position wieder her. In jeder
@@ -2381,6 +2432,10 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
 5. **Deploy nur während des Spiels** — Nach dem Spiel räumt Anvil wieder ab; mit „Mods nach
    Spielende liegen lassen“ bleiben Symlinks und Kopien bis zum nächsten Abräumen (kein VFS, das
    beendet wird).
+5a. **Fehlende Ordner werden nicht angelegt** — Die Referenz legt beim Start alle Ordner still an
+   (`OrganizerCore::bootstrap()` → `createDirectory`). Anvil lädt ein Spiel ohne Mod-, Profil- oder
+   andere Ordner nicht (nichts landet unter einem fehlenden Mountpunkt) und sagt es in einem Fenster;
+   ein fehlender Download-Ordner allein sperrt nicht (8b „Ordner fehlt“).
 5b. **Löschen nimmt eine Mod in mehreren Profilen nur aus diesem Profil** — Die Referenz löscht beim
    Entfernen immer den Mod-Ordner (`ModListViewActions::removeMods`). Bei „Eine Mod in mehreren Profilen“
    (6d, nur Cyberpunk) bleibt der Ordner, solange noch ein anderes Profil die Mod hat.
@@ -2877,7 +2932,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
