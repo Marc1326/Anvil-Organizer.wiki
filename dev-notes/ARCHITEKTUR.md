@@ -652,7 +652,8 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
 - **Datei** `.profiles/Default/shared_mods.json`: `mods` und `separators`
   (Name → Zielprofile), `applied` (Profil → was es aus Default bekommt, auch solange
   es in Default aus ist), `exceptions` (Mod → Profile, für die ihr geteilter Trenner
-  nicht gilt, siehe 6d).
+  nicht gilt: bei getrennten Profilen verschoben, siehe 6d, oder dort herausgenommen, siehe
+  „Herausnehmen“).
 - **Default ist der Hauptschalter (seit 30.11.2026):** Geteiltes kommt nur in ein Profil,
   solange es in Default an ist. `load_shared()` liest dafür `Default/active_mods.json` in
   `SharedMods.default_on` (nicht gespeichert; fehlt die Datei oder ist sie unlesbar: `None`,
@@ -661,7 +662,7 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   liefert alles, was geteilt *eingestellt* ist — so für `auto_sort` und die Sperre in
   `_move_to_bottom()`. Ausgeschaltetes bleibt in `applied` gemerkt (`alt & eingestellt`)
   und kommt beim Wiederanschalten an seinen alten Platz statt neu nach unten.
-  Nach jedem Schalten in Default (Liste, „Auswahl/Alle an/aus“, Presets) gleicht
+  Nach jedem Schalten in Default (Liste, „Aktiviere/Deaktiviere Ausgewählte“, „Aktiviere/Deaktiviere alle“, Presets) gleicht
   `_after_own_toggle()` sofort ab. Schaltet man im Zielprofil eine geteilte, in Default
   gerade ausgeschaltete Mod selbst an (nur ohne Trennung sichtbar), nimmt
   `_after_own_toggle()` sie aus `applied` — sonst schaltete der nächste Abgleich sie aus.
@@ -716,11 +717,51 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   Trenner-Delegat übernimmt; `ModRow.is_shared`, gesetzt von `_mark_shared_rows()`) und mit Tooltip `tooltip.shared_from_default` bzw.
   `tooltip.shared_separator_from_default`. `_split_shared()` gleicht ab und merkt sich
   `_shared_namen` / `_shared_forced`; in Default Ausgeschaltetes fehlt dort (Hauptschalter),
-  sonst wird nichts ausgeblendet. Sie sind an, solange Default sie anhat; ein Klick
-  auf den Schalter wird zurückgenommen (`_refuse_shared_toggle()` in `_on_mod_toggled` →
-  Toast), „Auswahl/Alle an/aus“ übergeht sie (`_ctx_enable_selected`), und
-  `_write_current_modlist()` hält sie an. Ziehen ist erlaubt — es ist die Reihenfolge
+  sonst wird nichts ausgeblendet. Sie sind an, solange Default sie anhat und das Profil
+  sie nicht herausgenommen hat (siehe „Herausnehmen“); `_write_current_modlist()` hält sie an. Ziehen ist erlaubt — es ist die Reihenfolge
   dieses Profils. Einen eigenen Bereich „Aus Default“ gibt es seit 29.11.2026 nicht mehr.
+- **Herausnehmen (seit 15.12.2026, `anvil/core/shared_take_out.py`):** Eine Mod lässt sich aus
+  einzelnen Profilen wieder herausnehmen – egal, ob sie einzeln oder über ihren Trenner geteilt ist.
+  `take_out()` streicht das Profil aus `mods` und setzt, wenn der Trenner das Profil erreicht, eine
+  Ausnahme in `exceptions`; ein Trenner nimmt dabei auch die einzeln geteilten Mods unter sich mit.
+  `put_back()` macht es rückgängig (Ausnahme weg, sonst einzeln teilen); ein neu geteilter Trenner
+  löscht die Einzel-Einträge der Mods darunter für dieses Profil, lässt Ausnahmen aber stehen (sie
+  gehören auch 6d und `leave_separation`) – außer bei einer Mod, die zuvor einzeln geteilt war
+  (also zurückgeholt). Einzeln Herausgenommenes holt man einzeln zurück.
+  `take_out()` eines Trenners, der dort gar nicht geteilt ist, ändert nichts. `comes_in()` sagt, ob
+  etwas für ein Profil geteilt ist. Wird eine Mod in ein anderes Profil und zurück nach Default
+  verschoben, löscht `move()` alle ihre Ausnahmen – danach gilt ihr Trenner wieder überall (gewollt:
+  Zurückverschieben ist ein Neuanfang). Wege:
+  - Default-Fenster „In Profilen aktivieren …“: Profile, in die eine Mod über den Trenner kommt,
+    stehen als „(über den Trenner)“ da und sind abwählbar (`via` im Dialog statt gesperrt). Es zählen
+    nur Profile, deren Schalter man geändert hat.
+  - Im Zielprofil: Haken raus (`_toggle_shared_row()` → `_take_out_here()`), „Deaktiviere
+    Ausgewählte“ (`_ctx_enable_selected(…, take_out=True)`), Presets, Übersetzungs-Reiter.
+    „Deaktiviere alle“ und der Crash-Helper (6f) schalten ohne `take_out` – Geteiltes bleibt an.
+  - Ein geteilter Trenner („Deaktiviere alle im Trenner“ im Zielprofil oder abgewählt im
+    Default-Fenster) fragt vorher (`_confirm_take_out_separators()`; die Zahl nennt die Mods, die
+    dort gerade ankommen; im Zielprofil zusätzlich alle im Profil darunter gezogenen geteilten Mods und
+    die eigenen Mods darunter, die dabei nur ausgeschaltet werden; Unter-Trenner zählen nicht). „Nein“ im
+    Default-Fenster lässt den Trenner samt mitmarkierten Mods darunter geteilt, der Rest gilt;
+    im Zielprofil bleiben bei „Nein“ die erfragten Trenner mit allem, was im Profil darunter steht;
+    mitmarkierte Trenner, nach denen nicht gefragt wurde, gehen trotzdem aus, samt einer geteilten
+    Mod, die im Profil unter sie gezogen ist (geht einzeln heraus). Bei mehreren Trennern fragt
+    `dialog.take_out_separators_message` (Mehrzahl).
+    Welche Mods ein Trenner mitnimmt, entscheidet die Reihenfolge von Default; eine im Profil
+    darunter gezogene geteilte Mod geht einzeln heraus. Kommt unter einem geteilten Trenner im
+    Zielprofil gerade nichts an (in Default alles aus oder schon herausgenommen, Trenner nicht
+    eingefärbt), fragt „Deaktiviere alle im Trenner“ nicht und lässt ihn geteilt
+    (`_shared_separators_here()`); schaltet Default darunter später etwas an, kommt es wieder.
+    Im Default-Fenster geht so ein Trenner beim Abwählen trotzdem heraus (Rückfrage mit 0).
+  `_take_out_here()` sichert einmal je Instanz und Sitzung (normale Sicherung über
+  `_wardrobe_backup()`, Log-Zeile `[WARDROBE] backup`; schlägt sie fehl: Toast, nichts geändert),
+  speichert, gleicht ab, schaltet das Herausgenommene im Profil aus und zeigt den Weg zurück (Toast).
+  Zurück geht es immer über Default („In Profilen aktivieren …“). Bei getrennten Profilen
+  verschwindet Herausgenommenes aus der Liste des Profils – ein Trenner mit eigenen Mods des
+  Profils darunter bleibt sichtbar, nur nicht mehr eingefärbt. Ohne Trennung bleibt es sichtbar; Haken
+  rein macht es zur eigenen Mod dieses Profils, geteilt wird es dadurch nicht wieder (Anschalten
+  löscht keine Ausnahmen – die gehören auch `leave_separation`, `move()` und `default_intro`).
+  Ein geteilter Unter-Trenner geht bei „Deaktiviere alle im Trenner“ mit heraus.
 - **Installieren und Umsortieren im Zielprofil** ändern nur dessen Reihenfolge (7d) – außer an geteilten
   Mods im mit Default gekoppelten Profil (dort zieht Default nach, siehe „Default koppeln“).
 - **„Trenner aufräumen“** (`_tidy_kandidaten`) lässt Geteiltes in Ruhe.
@@ -733,10 +774,10 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   wird trotzdem ein Trenner zur Mod, wechselt sein Eintrag nach `mods`.
   `_on_profile_created()` und `_on_profile_renamed()` entfernen den neuen Namen
   vorher aus der Datei, damit ein Profil nichts von einem früheren gleichen Namens erbt.
-- **Dialog bei Mehrfachauswahl:** ein Profil, in das alle gewählten Mods schon über
-  ihren Trenner kommen, ist gesperrt. Für Mods, die über den Trenner kommen, legt „an“
-  keinen eigenen Eintrag an, ein nicht angefasster Teilzustand ändert nichts, „aus“
-  entfernt ihn — an bleiben sie trotzdem, das sagt ein Toast.
+- **Dialog bei Mehrfachauswahl:** ein Profil, in das alle gewählten Mods über ihren Trenner
+  kommen, steht als „(über den Trenner)“ da und ist abwählbar. Für Mods, die über den Trenner
+  kommen, legt „an“ keinen eigenen Eintrag an, ein nicht angefasster Teilzustand ändert nichts,
+  „aus“ nimmt sie heraus (siehe „Herausnehmen“).
 - **Trenner geteilt oder aufgehoben:** eigene Einträge der Mods direkt darunter
   (`separator_children()`) für die betroffenen Profile fallen weg — der Trenner regelt
   sie ab da allein, Aufheben schaltet sie also auch aus.
@@ -1476,9 +1517,9 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
 - **Nur Körper:** Mods am Körper (Haut, Tattoos, Kopf, Togglable Feet …) fasst die Körperwahl nicht an – sie
   bleiben in der Liste, wie man sie geschaltet hat (Marc 13.12.: „nur Body-Mods“; die Gruppen „ändern
   ähnliche Stellen“ sind wieder ausgebaut). Im Fenster und beim Wechsel zählen nur **eigene** Körper des
-  Profils (aus Default Geteiltes schaltet man nur in Default); für die Sperre und die Verteilung der Kleidung
+  Profils (aus Default Geteiltes schaltet man dort nicht, man nimmt es höchstens heraus); für die Sperre und die Verteilung der Kleidung
   zählen auch aus Default hier eingeschaltete Körper. Ist ein solcher geteilter Körper an, lehnen Fenster und
-  Wechsel ab (`_body_shared_refused`, Hinweis: in Default ausschalten) – sonst wären zwei Körper an; der
+  Wechsel ab (`_body_shared_refused`, Hinweis: in Default ausschalten oder hier herausnehmen) – sonst wären zwei Körper an; der
   geteilte gewinnt: jeder eigene eingeschaltete Körper geht dabei aus (auch nach „Aktiviere alle“). Nach jedem
   Abgleich der geteilten Mods (`_sync_all_profiles`) gilt dasselbe für jedes geänderte Profil: ist dort ein
   geteilter Körper an (geteilt und in Default an), gehen die eigenen eingeschalteten Körper aus
@@ -1550,8 +1591,10 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   `_owner_hidden`) – sonst stünde die Übersetzung nirgends.
 - **Umbenennen** des Originals zieht `translationOf` mit (`_translations_follow_rename`); **Löschen** löst die
   Verknüpfung (`_translations_forget`), damit sie sich nicht an eine spätere Mod gleichen Namens hängt.
-- Schalter im Reiter = Weg des Hakens: gesperrt für aus Default Geteiltes (`_shared_forced`) und Körper anderer
-  Familien, danach Konflikte neu. Geht es nicht, springt der Schalter zurück.
+- Schalter im Reiter = Weg des Hakens: aus Default Geteiltes (`_shared_forced`) lässt sich nur ausschalten (nimmt
+  es aus dem Profil heraus). Bei getrennten Profilen geht es dann nur über Default wieder an (Toast); ohne
+  Trennung schaltet der Haken sie als eigene Mod an (wie in der Liste). Gesperrt für Körper anderer Familien,
+  danach Konflikte neu. Geht es nicht, springt der Schalter zurück.
 - Vorschlag: CamelCase wird zerlegt; Übersetzungen (`looks_like_translation`) sind keine Kandidaten; Füllwörter wie
   Archiv/Skript/Stimme/Ergänzung zählen nicht; Gleichstand → kürzerer Name. Sprache nur abgesetzt („DE - …“,
   „… - German“, „[FR]“) oder neben einem Übersetzungswort – „French Glam …“, „CZ Scorpion“ sind keine.
