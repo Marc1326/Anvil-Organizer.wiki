@@ -1399,7 +1399,16 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   EBB“ neben „… Vanilla“) und bleiben eigene Mods. Ein Treffer über Name oder Archiv ist **stark**, außer beide
   haben verschiedene Nexus-Nummern („Hyst EBB“ als umbenannter Ordner einer anderen Mod). **Sicher** = genau ein
   starker Treffer (weitere nur über die Nexus-Nummer stören nicht) und die Haupt-Mod liegt im Kleiderschrank oder
-  in Default; sonst **fragen** (`AddonAskDialog`, Vorschlag vorgewählt, „Später“ fragt beim nächsten Programmstart
+  in Default. **Seiten-Regel** (nur Nexus-Nummer, `_only_page_mod` + `_archive_inside`): eine Mesh-Fassung
+  („MESH - …“, „Mesh Replacer“, „Mesh Refit“; nicht „Mesh“ als Stoff, nicht „Replacer“ allein) mit genau einem
+  Treffer ist sicher, wenn (1) die Haupt-Mod die einzige installierte Mod mit dieser modid ist (gezählt: alle
+  Mods außer verbundenen Zusätzen, direkt installierten, Presets und anderen Mesh-Fassungen), (2) in JEDEM
+  Archiv des Zusatzes alle Teile eines Archivnamens der Haupt-Mod stecken (mind. 2, führende Ziffern und
+  „main/core/xl“ egal) und sonst nur eindeutige Wörter stehen: mesh, refit, replacer, hyst, vtk, ebb/ebbp/ebbn/
+  ebbpn (+rb) – nicht „big/small/angel …“, das sind auch Größen und Namen („pinky_dress_long_mesh_ebb“ ≠
+  „pinky_dress“); reine Zahlen müssen gleich sein (`archive_numbers`, „outfit_2“ ≠ „outfit_1“), eine 0 zählt
+  nicht („PinkyDude_0_BohoCroptop_Mesh“: die 0 lädt das Mesh zuerst) – das fängt Haupt-Mods ohne modid ab, die (1) nicht sieht – und (3) die Haupt-Mod schon im Kleiderschrank
+  liegt; sonst **fragen** (`AddonAskDialog`, Vorschlag vorgewählt, „Später“ fragt beim nächsten Programmstart
   wieder; der Zusatz-Name ist ein Link zur Nexus-Seite (`_nexus_mod_url` aus `modid`), ohne Nummer reiner
   Text, beides mit der Maus markierbar). Was im selben Durchgang sicher Zusatz wurde oder gerade mitgefragt wird, steht nicht als
   Haupt-Mod zur Wahl. Haupt-Mod sein darf
