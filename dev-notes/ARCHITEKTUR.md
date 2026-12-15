@@ -385,8 +385,10 @@ Der Helfer löscht nichts – den Arbeitsordner (`work/work`, Rechte 000) legt d
 Nutzers an, Anvil räumt ihn selbst weg (`_räume_work`, vor jedem Deploy und nach dem Abhängen).
 Reste älterer Fassungen (root-eigen unter `.overlay/work/`) bleiben liegen.
 
-Alles, was als root läuft, startet Anvil über `/usr/bin/env PATH=<nur Systemordner> pkexec …` (`_ALS_ROOT`) –
-pkexec sucht Programme sonst im PATH des Aufrufers, der oft mit `~/.local/bin` beginnt. Ohne Einrichtung ruft
+Alles, was als root läuft, startet Anvil über `/usr/bin/env PATH=<nur Systemordner> SHELL=/bin/sh pkexec …`
+(`_ALS_ROOT`) – pkexec sucht Programme sonst im PATH des Aufrufers, der oft mit `~/.local/bin` beginnt, und
+verweigert den Aufruf ganz, wenn `$SHELL` nicht in `/etc/shells` steht (z. B. `/usr/sbin/zsh`). Scheitert das
+Einhängen vor dem Spielstart, startet das Spiel nicht (auch im REDmod-Weg) – sonst liefe es ohne Mods. Ohne Einrichtung ruft
 Anvil `pkexec bash -c <Helfertext>` auf – kein Skript im Home, das sich bis zur
 Passwort-Eingabe austauschen ließe. „Mount ohne Passwort einrichten“ gibt Helfertext und polkit-Regel als
 Argumente an `pkexec sh -c` (ebenfalls keine Datei); das Skript bricht ab (`unsafe_dir`), wenn
@@ -1477,10 +1479,18 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
 
 ## 6j. Suche mit Auswahl (`anvil/core/mod_search.py`, `_mainwindow/search.py`, seit 15.12.2026)
 
-- Nur bei **Profile trennen**: Knopf `#modSearchScope` links neben dem Suchfeld. Wahlen (`SCOPES`): Überall (`all`),
+- Nur bei **Profile trennen**: Knopf `#modSearchScope` vorn **im** Suchfeld (wie eine Browser-Adressleiste): Der
+  Rahmen `#modSearchBox` (`_search_box`) hält Knopf, Strich `#modSearchDivider` (`_search_divider`, 1 px, nur mit
+  Knopf sichtbar) und Feld; `_search_setup()` gibt den Rahmen zurück (beide Aufbauten). Wahlen (`SCOPES`): Überall (`all`),
   Dieses Profil (`profile`), Kleiderschrank: Wo liegt sie? / Wohin geht sie? (`wardrobe_place`/`wardrobe_targets`,
   nur mit Kleiderschrank), Von Default weitergeleitet (`shared`), Presets (`presets`, nur bei Spielen mit Presets).
-  Gemerkt in QSettings `ModList/search_scope`. Ohne Trennen ist der Knopf weg und alles wie vorher.
+  Gemerkt in QSettings `ModList/search_scope`. Ohne Trennen sind Knopf und Strich weg; der Rahmen sieht dann aus
+  wie das alte Feld.
+- Fokus: Nach FocusIn/FocusOut von Feld oder Knopf setzt `_search_box_focus` (per `singleShot(0)`, erst dann steht
+  der Fokus fest; ein offenes Menü nimmt ihn dem Feld nicht) am Rahmen `fieldFocus = Feld oder Knopf hat Fokus`
+  und poliert neu – nicht `focus`, das ist eine feste, nur lesbare Qt-Eigenschaft. Der Knopf hat den Eventfilter
+  nur dafür (keine Größen-Behandlung). Bildschirmleser: `setAccessibleName` mit vollem Namen. `:hover` und `[fieldFocus="true"]`
+  am Rahmen ersetzen die Kante, die sonst `QLineEdit:hover/:focus` zeichnet.
 - **Dieses Profil** filtert die Liste wie immer (`_search_list_text` → `_on_filter_changed`). Alle anderen Wahlen
   lassen die Liste ungefiltert und zeigen Treffer in der Box `SearchPopup` (`anvil/widgets/search_popup.py`):
   Kind des Hauptfensters (kein eigenes Fenster – Wayland), nimmt nie den Fokus; Tasten über einen Eventfilter am
@@ -1503,15 +1513,20 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   (`anvil/dialogs/forwarding_dialog.py`, Tabelle Mod | Profile, bei Trenner/Fach eine Zeile je Mod).
 - Kürzel: Strg+K = Suchfeld, Strg+Umschalt+K = Überall. Strg+F bleibt beim Filter.
 - Lage und Breite: Der Eventfilter hängt auch an den Eltern des Suchfelds (`_SearchKeys.watch`, Eigenschaft
-  `searchWatched`) – Fenstergröße, Filter-Leiste, Trennlinien legen die Box neu (`SearchPopup.place`). Der Knopftext
-  wird nach dem Platz gekürzt (Feld behält ≥ 150 px, ganz eng nur „▾“; voller Name im Tooltip) – gerechnet nur aus
-  der Breite der Such-Zeile `_search_row` und ihren festen Nachbarn, nie aus Knopf oder Feld selbst (die der Text
-  verändert; sonst schaukeln sie sich auf). Lange Mod-Namen in
+  `searchWatched`) – Fenstergröße, Filter-Leiste, Trennlinien legen die Box neu (`SearchPopup.place`), immer unter
+  den ganzen Rahmen (`_search_anchor()`, auch in `show_rows`). Der Knopftext „⌕  Name  ▾“ wird nach dem Platz
+  gekürzt (Feld behält ≥ 150 px, ganz eng nur „⌕▾“; voller Name im Tooltip) – gerechnet nur aus der Breite der
+  Such-Zeile `_search_row`, ihren festen Nachbarn, den Rahmenkanten und dem Strich, nie aus Rahmen, Knopf oder Feld
+  selbst (die der Text verändert; sonst schaukeln sie sich auf). Der Rand des Knopfs wird gemessen wie Qt selbst
+  (`fm.size(TextShowMnemonic, …)`) – mit `horizontalAdvance` rundet er je nach Text anders und der gekürzte Text
+  springt bei jedem Aufruf (in Cyberpunk gemessen). Lange Mod-Namen in
   der Box werden gekürzt (Tooltip voll). Eine Zeile wird nur durch echte Mausbewegung gewählt (ohne Scrollen), nicht weil die Box
   unter dem ruhenden Zeiger aufgeht – Enter nimmt sonst immer die oberste.
-- Aussehen nur per QSS: `#modSearchScope` (+ `::menu-indicator` aus), `#searchPopup`, `#searchPopupScroll`,
+- Aussehen nur per QSS: `#modSearchBox` (+ `:hover`, `[fieldFocus="true"]`), `#modSearchBox QLineEdit` (ohne Kante und
+  Fläche), `#modSearchDivider`, `#modSearchScope` (flach, `txt2`, Hover in Akzent; `::menu-indicator` aus), `#searchPopup`, `#searchPopupScroll`,
   `#searchPopupInner`, `#searchHit[current="true"]`, `#searchHitIcon`, `#searchHitName` (fett), `#searchHitPlace`,
-  `#searchHitEnter`, `#searchPopupEmpty` (auch „… N weitere“), `#forwardingTitle`; Rahmen/Auswahl in Cyberpunk und Cyber-Red überschrieben.
+  `#searchHitEnter`, `#searchPopupEmpty` (auch „… N weitere“), `#forwardingTitle`; Rahmen/Auswahl in Cyberpunk und Cyber-Red überschrieben
+  (Cyber-Red: Rahmenkante und Knopf-Hover in `{{r_select}}`).
 
 ## 7. modlist.txt
 
