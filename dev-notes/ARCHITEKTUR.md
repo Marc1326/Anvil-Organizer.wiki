@@ -1301,7 +1301,12 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   nur über `$base: Items.Dress` oder Mesh-Namen als Oberteil erkannt wurde, gilt als Oberteil. Folge im
   Abgleich: EBB-RB-Oberteile liegen auch in EBB-Profilen (und umgekehrt). **Schuhe** (Art `feet`) passen auf jeden
   Körper (`set(BODIES)`, auch ohne erkannten Körper): die Körper-Mods behalten die Vanilla-Füße, EVE bringt
-  Togglable Feet mit (Marc 15.12.). Folge: ein Schuh liegt in jedem Profil mit Körper und ist dort an. Von Hand gesetzte Körper gelten
+  Togglable Feet mit (Marc 15.12.). Folge: ein Schuh liegt in jedem Profil mit Körper und ist dort an.
+  Ein Schuh-**Zusatz** hat keine eigenen Körper (`_wardrobe_addon_bodies` → leer, außer von Hand): er folgt
+  seiner Haupt-Mod und zieht sie nicht in fremde Profile. Tooltip `wardrobe.feet_tip` statt der Körperliste (`rule_tip`: Regel-Zeile nur bei Oberteilen, Hosen, Schuhen; bei einem Zusatz
+  ohne eigene Körper nach Art und Körpern seiner Haupt-Mod);
+  das Frage-Fenster bei neuer Kleidung blendet die Körperwahl aus, solange das Fach „Schuhe“
+  gewählt ist (`any_body`), und meldet dort keine Körper. Von Hand gesetzte Körper gelten
   genau so (keine Regel).
   Gemessen an JUST JEANS: den Rock gibt es nur für Vanilla/Angel/EVE/RB, das Oberteil auch für EBB/EBBP.
 - **Feste Fächer** (`wardrobe_kind.py`, `wardrobe_groups.py`, `_mainwindow/wardrobe_groups.py`): Oberteile,
@@ -1405,8 +1410,9 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   Zusätze; eine nur in die Liste installierte erst beim nächsten Start). Gefragt wird je Zusatz einmal je Sitzung
   und Instanz. Läuft das Spiel: beim nächsten Neuaufbau; läuft eine Installation oder ist ein Fenster offen
   (`_wardrobe_new_busy`): kurz danach. Vor jeder Verbindung und jedem Lösen eine Sicherung (einmal je
-  Laden der Instanz, gemeinsam mit den anderen Kleiderschrank-Änderungen, `_wr_backup_for`). Liegt die Haupt-Mod noch nicht im Kleiderschrank, kommt sie mit hinein: ins Fach ihres ersten
-  Zusatzes; aus Default in die Profile aller ihrer Zusätze und die, in denen sie schon an ist; an, wo einer von
+  Laden der Instanz, gemeinsam mit den anderen Kleiderschrank-Änderungen, `_wr_backup_for`). Liegt die Haupt-Mod noch nicht im Kleiderschrank, kommt sie mit hinein: ins Fach ihres ersten Zusatzes;
+  ist das ein festes, ins feste Fach ihrer eigenen Art (unbekannt: Sonstiges) als `auto` – ein Schuh-Zusatz im
+  Schuh-Fach machte sie sonst zum Schuh; aus Default in die Profile aller ihrer Zusätze und die, in denen sie schon an ist; an, wo einer von
   ihnen oder sie an ist (`_wardrobe_addons_take_cores`). Log nennt jede Verbindung.
   **Verteilen** (`_wardrobe_plan`): Eigene Körper eines Zusatzes kommen aus der Mod, nicht aus dem Fachnamen
   (`_wardrobe_addon_bodies`). Erst Zusätze mit eigenem Körper (wie jede Kleidung), dann Haupt-Mods (eigene Körper – ohne erkannte bleiben sie, wo sie sind –, dazu die Profile ihrer
