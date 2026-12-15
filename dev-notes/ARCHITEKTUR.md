@@ -1219,9 +1219,18 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   (`_wardrobe_put_in(…, switch_on=True)`: nach Sicherung und Spiel-Prüfung schaltet `_wardrobe_new_homes`
   Default-Mods in den passenden Profilen an, `_wardrobe_switch_on` sie im eigenen Profil); **fragen** (Art
   nur aus dem Namen, Skripte `.reds/.lua/.dll`, Körper unbekannt, nur Körperteile aber Kleidung in der
-  `.yaml`) → Fenster „Neue Kleidung – wohin?“ (`dialogs/wardrobe_ask_dialog.py`): Fach oder „Keine
-  Kleidung“, bei unbekanntem Körper ein Körper (wird von Hand gesetzt; bleibt er unbekannt, kommt sie nur ins
-  gewählte bzw. gekoppelte Profil, in Default ohne Kopplung bleibt sie draußen, Warnung). Log je Mod mit Fach, danach
+  `.yaml`, Körper nicht in den Dateien – nur aus Namen oder Spiel-Mesh geraten: Grund `body_name`, seit
+  15.12.; sicher ist der Körper nur, wenn `bodies_from_meshes` ihn in Mesh-Pfaden findet) → Fenster „Neue
+  Kleidung – wohin?“ (`dialogs/wardrobe_ask_dialog.py`): Fach oder „Keine Kleidung“; ist der Körper nicht
+  von WolvenKit im Archiv gefunden, ein Körper-Knopf → `BodiesDialog` mit Schiebeschaltern (`switch_tree`
+  aus `body_choice_dialog.py`), alle Körper (auch nicht installierte), mehrere an; der Vorschlag ist
+  vorgewählt. Geändert → von Hand (`manual`); unverändert → bleibt, wie erkannt (wird weiter geprüft);
+  alle abgewählt → unbekannt (`name` bzw. ohne WolvenKit `name_only` ohne Körper, Fach-Regel gilt). Bleibt er unbekannt, kommt sie nur ins
+  gewählte bzw. gekoppelte Profil, in Default ohne Kopplung bleibt sie draußen, Warnung. **Abbrechen** (mit
+  Rückfrage) = nicht installieren: `_wardrobe_new_cancel` entfernt die neuen Mods (`_delete_mod_folders`,
+  alle Profile) – außer sie sind inzwischen in einem Profil an –, das Download-Archiv bleibt und wird wieder
+  gezeigt (`download_meta.mark_not_installed`: `installed=false`, `removed` weg nur wo `installed=true` stand). Esc/Fenster-X/Beenden: bleiben in der Mod-Liste. Kommt später
+  ein Körper in ein Profil, reicht der Abgleich (`targets`) die Kleidung dorthin weiter. Log je Mod mit Fach, danach
   Neu-Einsetzen. Läuft das Spiel, eine Installation oder ein modales Fenster, oder schlägt die Sicherung
   fehl, bleibt das Ergebnis liegen (Spielende, nächster Neuaufbau der Liste bzw. jede Sekunde neu; ein schon
   beantwortetes Fenster wird dann noch einmal gezeigt; passt nur kein
@@ -1252,8 +1261,10 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   Datei (`download_name`: `installationFile`, sonst `newestFileName` nur bei `fileid == newestFileId`;
   Quelle `name`/`name_only`). Erst wenn die nichts sagen, zählt der frei änderbare Ordnername (Quelle
   `own`/`own_only`) – Marc benennt Mods um („… EBB“) und kann sich irren (13.12.). `bodies_from_name`: `-` und `_` zählen
-  als Leerzeichen, „Vanilla Butt“ ist kein Vanilla-Körper, „Big Butt“/„Big Booty“/„bigbutt“ = RB; „(Enhanced) Big Breasts“/„Big Boobs“/„BigBooba“ = EBB, mit RB dahinter EBB RB; „EBBPN“ = EBBP + EBBN, „EBBPN RB“ = EBBP RB + EBBN RB). EBBN-Zusätze behalten oft die EBB-Mesh-Namen: nennen Archiv- oder Download-Dateiname EBBN (bzw. EBBN RB), kommt das zu den gelesenen EBB/EBBP-Körpern dazu (`n_variants`). Steht der Körper
-  vorne (`ebbp_top.mesh`, `solo_small_upper.mesh`), zählt das auch – hinten geht vor; vorne nur eindeutige
+  als Leerzeichen, „Vanilla Butt“ und „Vanilla Clothes/Clothing/Outfit/Garment“ (Spiel-Kleidung) sind kein Vanilla-Körper, „Big Butt“/„Big Booty“/„bigbutt“ = RB; „(Enhanced) Big Breasts“/„Big Boobs“/„BigBooba“ = EBB, mit RB dahinter EBB RB; „EBBPN“ = EBBP + EBBN, „EBBPN RB“ = EBBP RB + EBBN RB). EBBN-Zusätze behalten oft die EBB-Mesh-Namen: nennen Archiv- oder Download-Dateiname EBBN (bzw. EBBN RB), kommt das zu den gelesenen EBB/EBBP-Körpern dazu (`n_variants`). Steht der Körper
+  vorne (`ebbp_top.mesh`, `solo_small_upper.mesh`), zählt das auch – hinten geht vor; ein `w` (weiblich)
+  ganz hinten wird vorher abgetrennt (`suit_ebb_w.mesh`, `suit_base_body_w.mesh`, Veegee; 15.12.),
+  `top_w.mesh` neben `top_w_ebb.mesh` bleibt die Vanilla-Fassung; vorne nur eindeutige
   Namen (`_PREFIX_ALIASES`: nicht angel, eve, uv, rb, lush, vanilla – `angel_wings.mesh` ist kein Körper). Neu geprüft wird,
   wenn sich die Archive ändern (`wardrobeSig`) oder die Regeln (`wardrobeScan` ≠ `SCAN_VERSION`, jetzt 3; alte Einträge
   einmal); „von Hand“ (`manual`) wird nie überschrieben, verlinkte
@@ -1463,6 +1474,44 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
 - Versionen: führendes „v“ und Leerzeichen zählen nicht; leeres `translationSeen` → kein ⚠.
 - Zähler (bewusst so): Trenner zählen sichtbare Zeilen (ohne Übersetzungen, wie Presets/Kleiderschrank), „aktiv x von
   y“ zählt alles, was ins Spiel geht – Übersetzungen eingeschlossen.
+
+## 6j. Suche mit Auswahl (`anvil/core/mod_search.py`, `_mainwindow/search.py`, seit 15.12.2026)
+
+- Nur bei **Profile trennen**: Knopf `#modSearchScope` links neben dem Suchfeld. Wahlen (`SCOPES`): Überall (`all`),
+  Dieses Profil (`profile`), Kleiderschrank: Wo liegt sie? / Wohin geht sie? (`wardrobe_place`/`wardrobe_targets`,
+  nur mit Kleiderschrank), Von Default weitergeleitet (`shared`), Presets (`presets`, nur bei Spielen mit Presets).
+  Gemerkt in QSettings `ModList/search_scope`. Ohne Trennen ist der Knopf weg und alles wie vorher.
+- **Dieses Profil** filtert die Liste wie immer (`_search_list_text` → `_on_filter_changed`). Alle anderen Wahlen
+  lassen die Liste ungefiltert und zeigen Treffer in der Box `SearchPopup` (`anvil/widgets/search_popup.py`):
+  Kind des Hauptfensters (kein eigenes Fenster – Wayland), nimmt nie den Fokus; Tasten über einen Eventfilter am
+  Suchfeld (↑/↓, Enter, Esc; Strg+K per `ShortcutOverride` vor dem Textfeld). 150 ms Verzögerung beim Tippen
+  (Enter/Pfeile während der Wartezeit suchen sofort), höchstens 150 Zeilen + „… N weitere“
+  (`row_limits`: reicht der Platz nicht, bekommt der Kleiderschrank mindestens ein Drittel).
+- `mod_search.search(Source, text, scope)` rechnet ohne Qt. `Source` baut `_search_source`: Namen/Autoren/Presets/
+  Frameworks einmal je geladener Liste (Zwischenspeicher, `_search_reset` leert ihn), Reihenfolgen, an/aus, Besitzer,
+  Weiterleitungen und Kleiderschrank bei **jedem** Tippen frisch. Überall: je Profil nur eigene Mods
+  (`mod_owners.owns`), ohne Kleidung, Presets, Frameworks, fremde Einträge und den versteckten Kleiderschrank-Trenner;
+  geteilte Mods erscheinen dadurch nur bei Default. Die Suche schneidet nichts ab; gekürzt wird nur in der Box.
+- Gefunden wird nach Anzeigename, **Ordnername** und Autor (alle Wörter müssen vorkommen). Ein Trenner, Unter-Trenner
+  oder Fach als Treffer bringt alle seine Mods als eingerückte Zeilen mit (ein Hauptfach wie „Kopf & Gesicht“
+  auch die Kleider seiner Unterfächer, `Source.subgroups` aus `wardrobe_groups.tree`). Der Ordnername gilt seit 15.12. auch im
+  normalen Listenfilter (`proxy._entry_matches_filter`).
+- Wahl: Sprung ins Profil (wie ein Klick auf die Profil-Leiste), `ModListView.reveal_mod` klappt Trenner,
+  Unter-Trenner und Gruppe über der Mod auf (bei einem Trenner-Treffer nichts darüber). Verknüpfte Übersetzung →
+  ihr Original. Unsichtbar (Filter) → Toast. Kleiderschrank: `WardrobePane.select` (alle Ebenen, sonst „Alle zeigen“).
+  Presets: `ModListView.select_preset`. Bei `shared` und `wardrobe_targets` danach `ForwardingDialog`
+  (`anvil/dialogs/forwarding_dialog.py`, Tabelle Mod | Profile, bei Trenner/Fach eine Zeile je Mod).
+- Kürzel: Strg+K = Suchfeld, Strg+Umschalt+K = Überall. Strg+F bleibt beim Filter.
+- Lage und Breite: Der Eventfilter hängt auch an den Eltern des Suchfelds (`_SearchKeys.watch`, Eigenschaft
+  `searchWatched`) – Fenstergröße, Filter-Leiste, Trennlinien legen die Box neu (`SearchPopup.place`). Der Knopftext
+  wird nach dem Platz gekürzt (Feld behält ≥ 150 px, ganz eng nur „▾“; voller Name im Tooltip) – gerechnet nur aus
+  der Breite der Such-Zeile `_search_row` und ihren festen Nachbarn, nie aus Knopf oder Feld selbst (die der Text
+  verändert; sonst schaukeln sie sich auf). Lange Mod-Namen in
+  der Box werden gekürzt (Tooltip voll). Eine Zeile wird nur durch echte Mausbewegung gewählt (ohne Scrollen), nicht weil die Box
+  unter dem ruhenden Zeiger aufgeht – Enter nimmt sonst immer die oberste.
+- Aussehen nur per QSS: `#modSearchScope` (+ `::menu-indicator` aus), `#searchPopup`, `#searchPopupScroll`,
+  `#searchPopupInner`, `#searchHit[current="true"]`, `#searchHitIcon`, `#searchHitName` (fett), `#searchHitPlace`,
+  `#searchHitEnter`, `#searchPopupEmpty` (auch „… N weitere“), `#forwardingTitle`; Rahmen/Auswahl in Cyberpunk und Cyber-Red überschrieben.
 
 ## 7. modlist.txt
 
@@ -2439,6 +2488,11 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
 5b. **Löschen nimmt eine Mod in mehreren Profilen nur aus diesem Profil** — Die Referenz löscht beim
    Entfernen immer den Mod-Ordner (`ModListViewActions::removeMods`). Bei „Eine Mod in mehreren Profilen“
    (6d, nur Cyberpunk) bleibt der Ordner, solange noch ein anderes Profil die Mod hat.
+5c. **Abbrechen bei neuer Kleidung entfernt eine schon installierte Mod** (seit 15.12.2026) — Die Referenz
+   bricht ab, bevor der Mod-Ordner entsteht (`RESULT_CANCELED`), und löscht sonst in den Papierkorb
+   (`shellDelete`). Anvil fragt erst nach dem Installieren (WolvenKit braucht die entpackten Dateien): „Abbrechen“
+   im Fenster „Neue Kleidung – wohin?“ entfernt die neuen Mods nach einer Rückfrage endgültig
+   (`_delete_mod_folders`), außer sie sind inzwischen irgendwo an; das Download-Archiv bleibt (6g).
 6. **Zwischengespeicherte Dateilisten** — MO2 liest den Mod-Baum bei jedem Refresh neu
    (`DirectoryRefresher::refresh()`). Anvil merkt sich die Dateiliste je Mod in
    `.modindex.json`, sonst dauert der Start bei mehreren hundert Mods zu lange.
@@ -2711,7 +2765,8 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
      „überspringen“ zurück), `nexusUpdated`, `installDate`, `installationFile`, `fileid`,
      `newestFileId`, `newestFileName`, `fileCategory`, `lastUpdateCheck`, `merged`. Dieselbe Liste gilt für
      „Alle ersetzen“. Erst nach gelungener Installation
-     (`_update_after_success`) gilt die `.meta` des alten Archivs als nicht installiert, und die neue
+     (`_update_after_success`) gelten alle `.meta` des alten Ordners als nicht installiert
+     (`download_meta.mark_not_installed`; Umbenennen: `rename_installed`, ebenfalls alle), und die neue
      Fassung bekommt `installationFile` sowie die gefundene `modid`/`fileid` (auch aus `md5_search`).
      Fertig geladen während das Spiel läuft → keine automatische Installation, der Auftrag bleibt für
      den Download-Reiter; das verzögerte Einspielen prüft vorher, ob der Auftrag noch besteht.
@@ -2932,7 +2987,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
