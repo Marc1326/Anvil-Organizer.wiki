@@ -1442,7 +1442,13 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   man etwas hineinlegt.
   **Filter** (`_mod_list/wardrobe_filter.py`, Knopf „Filter ▾“ in der Leiste, seit 16.12.2026): Menü mit Haken
   in Fach (Haupt- oder Unterfach), Core-Mods (Haupt-Mods mit Zusätzen), Körper (aus den Markierungen),
-  Modder (`nexusAuthor`, sonst `author` der meta.ini; ohne → „Unbekannt“; ab 12 Moddern Suchfeld). In einer
+  Modder (`nexusAuthor`, sonst `author` der meta.ini; ohne → „Unbekannt“; ab 12 Moddern statt einzelner Menü-Haken ein Kasten `_author_box`
+  als `QWidgetAction`: Suchfeld und `QListWidget` mit Haken, 12 Zeilen hoch mit Rollbalken, 260–460 px breit, Schrift
+  14 px aus dem QSS (`#wardrobeAuthorBox`), Höhe aus `sizeHintForRow` (misst schon mit dieser Schrift); Klick auf die Zeile schaltet – die
+  Zeilen sind nicht `ItemIsUserCheckable`, sonst schaltete ein Klick auf den Haken doppelt; Tastatur: beim Öffnen
+  des Untermenüs geht der Fokus ins Suchfeld (`aboutToShow` + `QTimer.singleShot(0, …)`, Qt fokussiert eine einzelne
+  Widget-Aktion nie selbst); `_BoxKeys`: ↓ aus dem Feld in die Liste, ↑ aus der ersten Zeile zurück, Leertaste/Enter
+  schaltet, Enter im Feld den ersten Treffer; ein Klick auf den Rand lässt das Menü offen). In einer
   Gruppe „oder“, zwischen den Gruppen „und“. Passt die Haupt-Mod, kommt sie mit allen Zusätzen, sonst nur mit
   den Zusätzen, die selbst passen („Core-Mods“ erben sie dabei von der Haupt-Mod). Ausgewählte Zeile: „Passt“
   in `txt` wie die übrigen Spalten. Leere Fächer fallen weg. Gefiltert wird in `show_data` (nur Anzeige). Gewähltes,
