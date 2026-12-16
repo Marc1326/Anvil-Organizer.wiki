@@ -1530,6 +1530,31 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   nur die Körper (immer genau einer an). Öffnet über den
   Knopf „Körper wählen …“ im Kleiderschrank (im Profil dieses, in Default das gekoppelte) und beim Wechsel
   auf das Profil in der Profil-Leiste (nicht beim Klick aufs schon gewählte), wenn es mindestens zwei Körper-Mods hat und nicht mit Default gekoppelt ist.
+  Im Aufbau mit Kästen (Cyberpunk, Cyber-Red; dort gibt es die Körper-Knöpfe, unten) öffnet es beim
+  Profil-Klick nicht mehr (`_body_choice_on_profile_off`); im gewohnten Aufbau (Dunkel, Hell) weiter.
+- **Körper-Knöpfe über der Suche** (seit 16.12.2026, `_mainwindow/body_buttons.py`, nur mit Kleiderschrank,
+  nur im Aufbau mit Kästen – gebaut in `layout.py`): flache, blasse Knöpfe (`QPushButton#bodyBtn`) in der Kopfzeile des Mod-Kastens, eingerückt über das Suchfeld.
+  **Kein Körper, kein Knopf:** einen Knopf bekommt nur ein Körper aus `W.BODIES`, dessen Körper-Mod in einem
+  Profil oder in Default liegt (Reihenfolge `ORDER`: EBB, Eve, Angel, Solo, dann wie `W.BODIES`; Spawn0 ist
+  kein Körper, nur Skelett/Regler auf Vanilla). `_body_buttons_find` sucht je Körper das Profil (gekoppeltes
+  zuerst, dann das offene; im Profil zuerst die eingeschaltete Mod) – nur dort, wo ein Klick ihn anschalten
+  kann. Gesperrt (Klick tut nichts; sieht bewusst gleich blass aus, nur Hover fehlt) mit Grund im Tooltip: liegt nur in Default, ein aus Default geteilter Körper ist im Profil an,
+  oder im Profil ist ein Körper einer anderen Familie an. Hervorgehoben ist der Körper, der im gekoppelten
+  Profil an ist (auch ein geteilter; dann gesperrt, geschaltet wird er in Default).
+  **Klick:** `_body_apply(profil, mod)` (derselbe Wechsel wie im Fenster, Kleidung schaltet mit), dann
+  `_set_coupling(profil)` (beim ersten Koppeln dieses Profils kommt dabei das Fenster „Default für neues
+  Profil“). Anvil bleibt im offenen Profil; gespielt wird das gekoppelte Profil nur aus Default heraus (6c).
+  Scheitert das Koppeln, bleibt der Körper umgeschaltet, Toast `not_linked`, kein Rückgängig.
+  Toast (12 s) sagt Körper, Kleider an/aus und mit welchem Profil Default jetzt verbunden ist; **Klick auf den Toast = Rückgängig**: vorher und nachher werden alle `*.json`/`*.txt` der
+  Profile verglichen, zurück kommen nur die geänderten (über eine Temp-Datei + `os.replace`), vorher die alte
+  Kopplung. Abgelehnt, wenn seitdem eine dieser Dateien oder die Kopplung anders ist oder das alte Profil fehlt;
+  läuft das Spiel, auch. Doppelklick nimmt nur einmal zurück. War alles schon so: nur Hinweis `already`.
+  **Ziehen:** Knöpfe lassen sich mit der Maus verschieben (`_DragSorter`); Ziehen klickt nie, andere
+  Maustasten und Tasten während des Ziehens tun nichts. Die Reihenfolge steht in QSettings `body_buttons/order`.
+  Neu gezeichnet (150 ms gesammelt) nach Körperwechsel, Schalten in der Liste, jedem Neuladen der Liste
+  (`_reload_mod_list`: Installieren, Löschen, Verschieben, „Auch in Profil“, Profilwechsel …), jeder
+  Kopplungs-Anzeige (`_refresh_coupling_ui`: Koppeln, Profil- und Instanzwechsel, Profil umbenennen oder
+  löschen) und nach einem Abgleich der geteilten Mods, der etwas geändert hat.
 - **Wechsel** (`_body_apply` → `_body_switch` → `body_choice.switch`, danach die Zusatz-Regeln aus 6g
   „Zusätze“): neue Körper-Mod an, die anderen aus; Kleidung, die zum
   neuen Körper nicht passt, aus; passende, die nur wegen des alten Körpers aus war (oder war vorher gar kein
@@ -2550,6 +2575,9 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
   Schriftgrößen setzt (Mod-Detail, Instanz-Assistent), sind sie auf 13–14 px angehoben.
   Feste Dialoggrößen (Einstellungen, FOMOD, Instanz-Manager) über
   `ui_helpers.fixed_size_on_screen()` – nie größer als der freie Bildschirm.
+- **Menüleiste und Werkzeugleiste** (`{{chrome}}`, auch `#crashBezel`): in Dunkel die Farbe der Kästen
+  (`panel`), in Hell `panel2`; seit 16.12.2026 auch in Cyberpunk (`#0b0f16`) und Cyber-Red (`#140c11`)
+  `panel` – vorher fast schwarz (Marc: „die soll die Farbe bekommen wie die GUI“).
 - **Linkfarbe:** QSS kennt keine; `apply_theme()` setzt `QPalette.Link`/`LinkVisited` der
   QApplication auf `{{accent}}` (`_apply_link_color()`).
 - **Name „Anvil Cyberpunk“:** „Cyberpunk“ allein war ein altes klassisches Theme.
@@ -3173,7 +3201,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), body_buttons (Körper-Knöpfe über der Suche, 6h), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
