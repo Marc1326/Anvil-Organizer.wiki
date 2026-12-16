@@ -676,7 +676,8 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   Liste mehr (6), auch nicht entsperrt.
 - **Wirkung über active_mods.json:** `sync_profiles()` schreibt die geteilten Mods
   in die `active_mods.json` der Zielprofile und schaltet aus, was nicht mehr
-  geteilt ist (Differenz zu `applied`). Deploy, Zähler, Konflikte und ältere
+  geteilt ist (Differenz zu `applied`); danach schaltet der Übersetzungs-Wächter (6i) Übersetzungen ohne
+  Haupt-Mod wieder aus. Deploy, Zähler, Konflikte und ältere
   Anvil-Versionen brauchen dadurch nichts davon zu wissen. Aufgerufen beim
   Laden der Liste (auch beim Profilwechsel, der die Liste neu liest), nach dem
   Umsortieren und nach dem Dialog.
@@ -718,7 +719,8 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   `tooltip.shared_separator_from_default`. `_split_shared()` gleicht ab und merkt sich
   `_shared_namen` / `_shared_forced`; in Default Ausgeschaltetes fehlt dort (Hauptschalter),
   sonst wird nichts ausgeblendet. Sie sind an, solange Default sie anhat und das Profil
-  sie nicht herausgenommen hat (siehe „Herausnehmen“); `_write_current_modlist()` hält sie an. Ziehen ist erlaubt — es ist die Reihenfolge
+  sie nicht herausgenommen hat (siehe „Herausnehmen“); `_write_current_modlist()` hält sie an. Ausnahme: eine
+  geteilte Übersetzung, deren Haupt-Mod hier aus ist, ist aus und nicht erzwungen (6i, „Folgt der Haupt-Mod“). Ziehen ist erlaubt — es ist die Reihenfolge
   dieses Profils. Einen eigenen Bereich „Aus Default“ gibt es seit 29.11.2026 nicht mehr.
 - **Herausnehmen (seit 15.12.2026, `anvil/core/shared_take_out.py`):** Eine Mod lässt sich aus
   einzelnen Profilen wieder herausnehmen – egal, ob sie einzeln oder über ihren Trenner geteilt ist.
@@ -1591,6 +1593,43 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   `_owner_hidden`) – sonst stünde die Übersetzung nirgends.
 - **Umbenennen** des Originals zieht `translationOf` mit (`_translations_follow_rename`); **Löschen** löst die
   Verknüpfung (`_translations_forget`), damit sie sich nicht an eine spätere Mod gleichen Namens hängt.
+- **Folgt der Haupt-Mod** (`anvil/core/translation_follow.py`, Mixin `_mainwindow/translation_follow.py`, Marc
+  15.12.): Übersetzung an, Haupt-Mod aus → die Übersetzung geht aus (sonst bricht sie das Spiel, z. B.
+  Redscript-Ersatzdateien) und kommt in die Merk-Liste `<Profil>/translations_resting.json`; geht die Haupt-Mod
+  wieder an, geht genau sie mit an. Selbst ausgeschaltete Übersetzungen bleiben aus; Ketten folgen bis zum Ende.
+  Ein Wächter statt jeder Schalt-Stelle:
+  - `_translations_follow_here()` am Ende von `_write_current_modlist()` (offenes Profil; Einträge und Zeilen
+    ziehen mit; was dort `_owner_forbidden` ist, bleibt gemerkt, aber aus). Danach gilt eine geteilte Übersetzung
+    als erzwungen (`_shared_forced`), solange ihre Haupt-Mod hier an ist – „aus“ nimmt sie dann heraus wie jede
+    geteilte Mod; ist die Haupt-Mod aus, ist sie es nicht (so auch in `_split_shared`).
+  - `_translations_follow_all()` am Ende von `_sync_all_profiles()` – nach `_enforce_owners` und
+    `_body_shared_wins`, mit derselben Besitz-Regel (`_translations_forbidden()`), auch wenn das Spiel läuft (der
+    Abgleich schreibt dann ja auch). Schaltet der Abgleich eine geteilte Übersetzung ohne Haupt-Mod an, schaltet der
+    Wächter sie gleich wieder aus (und merkt sie); `_sync_all_profiles()` vergleicht den Stand vor/nach
+    (`_profile_states()`) und meldet ein Profil nur, wenn sich netto etwas geändert hat. Log
+    `translation.follow_fixed` und Redeploy (`_translations_followed()`) nur, wenn eine Übersetzung, die der Wächter
+    umgeschaltet hat, jetzt anders steht als vor dem Abgleich (`_translations_net()`), sonst gäbe es das bei jedem
+    Abgleich. Gesichert
+    (`_translation_backup`, einmal je Instanz und Sitzung) wird vor dem ersten Schreiben – nicht, wenn der Wächter
+    nur zurücknimmt, was der Abgleich eben geschrieben hat. Scheitert die Sicherung, schaltet er trotzdem aus (eine
+    Übersetzung ohne Haupt-Mod bricht das Spiel), aber nichts wieder an – Warnung `translation.backup_failed_follow`
+    einmal; kein neuer Versuch, bis `_translation_backup()` gelingt (automatisches Verknüpfen, Reihenfolge richten beim Laden; nicht das Verknüpfen
+    von Hand) oder Anvil neu startet
+    (`_translation_follow_backup()`); andere Sicherungen (Kleiderschrank, Teilen …) heben das Scheitern nicht auf. Bleibt
+    so (oder wegen der Besitz-Regel) ein Glied einer Kette aus, gehen die Übersetzungen dahinter mit aus.
+    Was der Abgleich nicht mehr teilt (Teilen aus, in Default aus), streicht `_translations_unshared()` vorher aus
+    der Merk-Liste – es geht mit der Haupt-Mod nicht wieder an (6c).
+  - Ohne Teilen läuft kein Abgleich: dann `_translations_follow_load()` beim Laden (`_split_translations()`), nicht
+    solange das Spiel läuft; mit Teilen nur, wenn eben neu verknüpft wurde (der Abgleich lief vor dem Verknüpfen) –
+    dann zieht auch `_shared_forced` nach (`_translations_forced()`).
+  - Anschalten ohne eingeschaltete Haupt-Mod verweigern Reiter „Übersetzung“, Haken einer sichtbaren
+    Übersetzung und „Aktiviere Ausgewählte“ (auch „… alle“, „… im Trenner“; geht die Haupt-Mod mit an – auch über
+    eine Kette gemerkter Übersetzungen –, ist es erlaubt; eine von der Körper-Sperre gesperrte Haupt-Mod zählt nicht) – `_translations_need_main()`, Toast `translation.main_off`, gehört die Haupt-Mod einem anderen
+    Profil `translation.main_elsewhere`; dabei wird nichts gemerkt.
+  - Die Merk-Liste steht in der Sicherung (`backup_io`; ein Profil ohne sie in der Sicherung wird beim
+    Zurückspielen geleert); CSV-Import leert sie für das offene Profil, „Übersetzungen“ aus (Einstellungen)
+    in allen Profilen; Umbenennen zieht sie mit, Löschen und Lösen nehmen die Namen heraus (`_translations_unrest()`); gibt es keine
+    Verknüpfung mehr, leert der Wächter alle Merk-Listen.
 - Schalter im Reiter = Weg des Hakens: aus Default Geteiltes (`_shared_forced`) lässt sich nur ausschalten (nimmt
   es aus dem Profil heraus). Bei getrennten Profilen geht es dann nur über Default wieder an (Toast); ohne
   Trennung schaltet der Haken sie als eigene Mod an (wie in der Liste). Gesperrt für Körper anderer Familien,
@@ -1730,6 +1769,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `profiles/Default/shared_mods.json` | Mods aus Default für andere Profile (6c) |
 | `profiles/Default/mod_owners.json` | Profile trennen: welche Mod welchem Profil gehört (6d) |
 | `profiles/Default/wardrobe.json` | Kleiderschrank: Trenner, Gruppen, Kleidung, Wahl von Hand, Körper je Profil, Zusätze (6g; Zurückspielen allein macht einen Abgleich nicht rückgängig, siehe 6g „Zurück“) |
+| `profiles/<Profil>/translations_resting.json` | Übersetzungen, die Anvil mit ihrer Haupt-Mod ausgeschaltet hat (6i) |
 | `profiles/<Profil>/game_settings/<Datei>` | Kopie der Spiel-Einstellungen des Profils („Lokale INIs", Abschnitt 7c) |
 | `categories.json` | Kategorien der Instanz |
 | `properties.json` | eigene Eigenschaften der Instanz |
@@ -1746,7 +1786,7 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
 ### Wiederherstellen
 1. Erst wird die ganze ZIP gelesen — jede JSON-Datei, die geschrieben würde, muss gültig sein und den
    Typ haben, den ihre Lese-Funktion erwartet (`_JSON_TYPEN`: `active_mods.json`, `categories.json`,
-   `properties.json` Liste; `groups.json`, `fomod_choices.json`, `framework_state.json`,
+   `properties.json`, `translations_resting.json` Liste; `groups.json`, `fomod_choices.json`, `framework_state.json`,
    `shared_mods.json`, `mod_owners.json`, `wardrobe.json` Objekt;
    INIs in `game_settings/` werden nicht geprüft) — und der neue
    Stand samt jetziger Reihenfolge und Aktiv-Listen ausgerechnet, dann geschrieben. Reihenfolge und
@@ -1757,7 +1797,9 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    `RestoreResult` (`mit_reihenfolge`, `einstellungen` = Profil → Namen der Spiel-Einstellungen,
    die aus der Sicherung in die Kopie geschrieben wurden; auch bei einem Fehler mittendrin). Geschrieben werden nur Einträge, die in der ZIP stehen — ältere Sicherungen ohne die
    neuen Dateien lassen diese unberührt. Ausnahme: Die jetzige `mod_owners.json` verliert ihr
-   `known`, auch wenn die Sicherung keine enthält (6d). `also` (Mods in mehreren Profilen) kommt mit
+   `known`, auch wenn die Sicherung keine enthält (6d); jedes Profil, dessen An/Aus zurückkommt, bekommt
+   seine `translations_resting.json` aus der Sicherung oder eine leere (sonst schaltete der Wächter, 6i,
+   eine dort ausgeschaltete Übersetzung wieder an). `also` (Mods in mehreren Profilen) kommt mit
    der Datei zurück und übersteht das folgende `auto_sort()`.
 2. Reihenfolge und Aktiv-Status werden über `mod_list_io` geschrieben (`write_profile_modlist`
    mit `propagate=False`, `write_active_mods`; ohne Profil Default `write_global_modlist`), nie als
@@ -1797,7 +1839,7 @@ BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_override
    bleiben in der Kopie (atomar über tmp + `os.replace`).
    Symlinks werden nicht beschrieben: verlinkter `game_settings`-Ordner, verlinkte INI darin,
    verlinkte `plugins.txt`, `groups.json`, `framework_state.json`, `properties.json`,
-   `fomod_choices.json`, `shared_mods.json`, `mod_owners.json`, `wardrobe.json` werden in `backup_io` nicht beschrieben. Bei `meta.ini` werden nur
+   `fomod_choices.json`, `shared_mods.json`, `mod_owners.json`, `wardrobe.json`, `translations_resting.json` werden in `backup_io` nicht beschrieben. Bei `meta.ini` werden nur
    verlinkte Mod-Ordner übersprungen; eine verlinkte `meta.ini` in einem echten Ordner und eine
    verlinkte `categories.json` werden wie bisher durchgeschrieben (`write_bytes` folgt dem Link).
 6. `framework_state.json`: nur für Frameworks, die jetzt installiert sind
@@ -3131,7 +3173,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
