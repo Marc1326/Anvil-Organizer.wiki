@@ -1609,16 +1609,60 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   Instanz beim Laden (alte Daten): nicht solange das Spiel läuft (dann beim nächsten Laden), vor dem ersten
   Schreiben eine normale Sicherung (`_wardrobe_backup`), je geändertem Profil eine Log-Zeile, Redeploy wenn das
   offene Profil betroffen ist; die erste Anzeige wird gleich nachsortiert. Nur die Reihenfolge, nichts verschoben.
-  **Nur im eigenen Trenner:** Liegt das Original unter einem anderen Trenner, bleibt die Übersetzung, wo sie ist –
-  ein Trennerwechsel würde sie über geteilte Trenner in anderen Profilen an- oder ausschalten. Unter-Trenner sind
-  keine Grenze. Solche Übersetzungen (`apart`) bleiben **sichtbar**, damit man sie hinüberziehen kann; das Original
-  zeigt „DE ⚠“ mit Hinweis (`translation.tip_other_separator`). Im selben Trenner werden sie wieder ausgeblendet. **Ketten** (Übersetzung einer Übersetzung) zählen bis zum obersten Original, Kreise bleiben stehen;
+  **Auch über Trenner hinweg** (seit 16.12.2026, Marc: „die Übersetzung muss mitgehen“): Liegt das Original
+  unter einem anderen Trenner, kommt die Übersetzung in dessen Trenner direkt darüber – beim Ziehen, „In Trenner
+  verschieben“, ganz nach oben/unten und beim Lade-Durchlauf (Altfälle, mit Sicherung und Log). Früher blieb sie im
+  eigenen Trenner (ein Wechsel konnte sie über geteilte Trenner woanders an- oder ausschalten); seit sie immer
+  an/aus ist wie ihre Haupt-Mod (unten), fällt der Grund weg. Landet sie so unter einem geteilten Trenner, gilt
+  für sie dessen Teilen wie für ihre Haupt-Mod. `apart()` und der Hinweis „anderer
+  Trenner“ sind weg: eine Übersetzung, deren Original hier zu sehen ist, steht nicht mehr sichtbar unter einem
+  anderen Trenner. **Getrennte Profile:** In jedem Profil richtet Anvil nur Paare, die dort beide liegen (eigen oder
+  aus Default geteilt, `_translation_pairs_in()`) – eine allein liegende Übersetzung zöge sonst unter einen fremden
+  Trenner. **Kleiderschrank:** Nach dem Block-Ordnen (`W.normalize_order` in `_wardrobe_plan`) kommt die Übersetzung
+  wieder direkt über ihre Kleidung im Block, sonst holte jeder Abgleich sie heraus und das Laden zurück. **Ketten** (Übersetzung einer Übersetzung) zählen bis zum obersten Original, Kreise bleiben stehen;
   `place_above` verliert nie einen Namen. Ketten werden nicht ausgeblendet (Log `[TRANSLATION] chain ignored`), und
   eine Mod mit eigenen Übersetzungen kann man nicht selbst als Übersetzung verknüpfen.
 - **Getrennte Profile:** Ausgeblendet wird nur, wenn Original und Übersetzung hier zu sehen sind (nicht in
   `_owner_hidden`) – sonst stünde die Übersetzung nirgends.
 - **Umbenennen** des Originals zieht `translationOf` mit (`_translations_follow_rename`); **Löschen** löst die
   Verknüpfung (`_translations_forget`), damit sie sich nicht an eine spätere Mod gleichen Namens hängt.
+- **Ein Paket mit der Haupt-Mod** (seit 16.12.2026, Marc; Mixin `_mainwindow/translation_follow.py`): Die Übersetzung
+  bleibt ein eigener Mod-Ordner (ein Update der Haupt-Mod überschreibt sie nicht, sie bleibt einzeln abschaltbar),
+  zieht aber überall mit:
+  - **Profile (getrennt):** Vor jedem Umzug `_translation_owner_snapshot()` ({Haupt-Mod: Profile}), danach
+    `_translations_follow_owner(vorher)`: Ist eine Haupt-Mod in andere Profile gekommen, bekommt ihre Übersetzung
+    genau dieselben (Besitzer und `also` wie die Haupt-Mod, auch nach Default). Wo sie wegfällt: aus und nicht mehr
+    gemerkt. Wo sie neu ist: an, wenn sie vorher irgendwo an oder gemerkt war und die Haupt-Mod dort an ist, sonst
+    gemerkt (geht mit der Haupt-Mod an); selbst Ausgeschaltetes bleibt aus.
+    Teilen wie die Haupt-Mod: Ziele (`data.mods`), Ausnahmen und `applied` werden von ihr übernommen (sonst bliebe sie
+    allein geteilt oder der Abgleich schaltete sie aus, wo die Haupt-Mod an bleibt). Danach
+    `_translations_fix_profiles()` (direkt über der Haupt-Mod), Log `translation.moved_with_main`. Eingehängt in:
+    „In Profil verschieben“ (`_ctx_move_to_profile`), „Auch in Profilen“ (`_apply_also_in`), „Auch hier nutzen“ beim
+    Installieren (`_also_here`; hat die Mod eine Übersetzung, wird erst in `_also_place_others` gerichtet, wenn sie ihren Platz hat), „Nur aus diesem Profil löschen“ (`_remove_from_this_profile`), Kleiderschrank (`_wardrobe_put_in`, `_wardrobe_apply`, Haupt-Mods von
+    Zusätzen `_wardrobe_addons_take_cores`).
+  - **Teilen wie die Haupt-Mod:** Vor jedem Abgleich (`_sync_all_profiles`) setzt `_translations_share_like_main()`
+    Ziele und Ausnahmen jeder Übersetzung auf die ihrer Haupt-Mod – egal, auf welchem Weg geteilt wurde (Fenster,
+    Collection, Trennerwechsel). Eigene Ausnahmen der Übersetzung bleiben: wird sie in einem Profil einzeln (ohne
+    ihre Haupt-Mod) ausgeschaltet (`_take_out_here`), merkt sie sich dort eine Ausnahme und wird nicht mehr dorthin
+    geteilt – solange die Haupt-Mod dorthin kommt (`shared_take_out.comes_in`), sonst ist die Ausnahme hinfällig.
+    Zurück: im Profil selbst wieder einschalten (`_translation_back_in`, Toast `translation.taken_out_here` sagt das);
+    oder in Default ein Profil an der Haupt-Mod neu anhaken – nur für neu angehakte Profile löscht
+    `_ctx_share_to_profiles` die Ausnahmen ihrer Übersetzungen. Einzel-Ziele der Übersetzung = die der Haupt-Mod
+    ohne ihre eigenen Ausnahmen; von der Haupt-Mod übernimmt sie nur Ausnahmen, die wirken (Weg über den Trenner).
+    Beim Laden richtet `_translations_fix_profiles()` Default zuerst; rückt dort eine Übersetzung um, läuft der
+    Abgleich (`_sync_shared_mods`) gleich noch einmal, weil er beim Laden schon vorher lief. Liegt die Haupt-Mod in einem Profil selbst (nicht aus Default, an oder aus), streicht Anvil die Übersetzung dort aus `applied`, damit der
+    Abgleich sie nicht ausschaltet (z. B. ohne „Profile trennen“, wenn sie vorher über ihren eigenen Trenner kam). Im
+    Fenster „Default für neues Profil“ stehen Übersetzungen nicht als eigene Zeile; die Wahl nimmt sie mit
+    (`_with_translations`, zählt für die Hälfte-Regel mit).
+  - **Gegenrichtung:** Wird eine (sichtbare) Übersetzung allein verschoben oder allein „auch in“ ein Profil gelegt,
+    geht die Haupt-Mod nicht mit; liegt sie dort nicht (weder eigen noch aus Default geteilt), Toast
+    `translation.alone_main_elsewhere` (dort bleibt die Übersetzung aus).
+  - **Teilen / Herausnehmen** (`_with_translations()`): „In Profilen aktivieren …“ in Default teilt die
+    Übersetzungen der gewählten Mods mit (`_share_entries_by_name`), `_take_out_here` nimmt sie mit heraus – nie
+    einzeln. Trenner nehmen sie ohnehin mit (sie steht direkt über der Haupt-Mod).
+  - **Löschen** (`_ctx_remove_mods` → `_translations_to_delete`): Werden Haupt-Mods gelöscht, fragt Anvil nach der
+    Bestätigung „Übersetzung auch löschen?“ mit den Namen (Standard: Ja). Nein: sie bleibt, die Verknüpfung wird
+    gelöst (wie bisher).
 - **Folgt der Haupt-Mod** (`anvil/core/translation_follow.py`, Mixin `_mainwindow/translation_follow.py`, Marc
   15.12.): Übersetzung an, Haupt-Mod aus → die Übersetzung geht aus (sonst bricht sie das Spiel, z. B.
   Redscript-Ersatzdateien) und kommt in die Merk-Liste `<Profil>/translations_resting.json`; geht die Haupt-Mod
