@@ -1408,7 +1408,25 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   „Alle zeigen“ zeigt auch den Rest (grau, ohne Schalter). Gruppen-Köpfe gehen über alle Spalten. Die
   Item-Rollen des Bereichs (`FOLDER_ROLE` …) liegen ab `UserRole + 101` – der Schalter liest die Rollen der
   Mod-Liste (`ROLE_IS_SEPARATOR` = `UserRole + 1`) und hielte sonst jede Zeile für einen Trenner. In Default:
-  alles, „Passt“ nennt die Profile, in denen es liegt. Leer: Hinweis, wie man etwas hineinlegt.
+  alles, „Passt“ nennt die Profile, in denen es liegt, je Profil ● an (Theme-Farbe `ok`) / ○ aus (`txt3`)
+  aus dessen `active_mods.json` (Zeilenfeld `where`, gemalt von `WhereDelegate`, Rolle `WHERE_ROLE`; der
+  Text der Zelle bleibt „ebb, eve“ für Suche und Sortieren; Tooltip eine Zeile je Profil). Leer: Hinweis, wie
+  man etwas hineinlegt.
+  **Filter** (`_mod_list/wardrobe_filter.py`, Knopf „Filter ▾“ in der Leiste, seit 16.12.2026): Menü mit Haken
+  in Fach (Haupt- oder Unterfach), Core-Mods (Haupt-Mods mit Zusätzen), Körper (aus den Markierungen),
+  Modder (`nexusAuthor`, sonst `author` der meta.ini; ohne → „Unbekannt“; ab 12 Moddern Suchfeld). In einer
+  Gruppe „oder“, zwischen den Gruppen „und“. Passt die Haupt-Mod, kommt sie mit allen Zusätzen, sonst nur mit
+  den Zusätzen, die selbst passen („Core-Mods“ erben sie dabei von der Haupt-Mod). Ausgewählte Zeile: „Passt“
+  in `txt` wie die übrigen Spalten. Leere Fächer fallen weg. Gefiltert wird in `show_data` (nur Anzeige). Gewähltes,
+  das es im Profil gerade nicht gibt, filtert weiter (dann „Keine Kleidung passt zum Filter.“ – nur wenn es
+  ohne Filter Kleidung gäbe, sonst der normale Leer-Hinweis) und steht im Menü
+  zum Abwählen; ein umbenanntes Fach zieht im Filter mit (`rename_state`). Gemerkt in `QSettings`
+  `wardrobe/filter` (JSON). Aktiv: Knopf „Filter (n) ▾“, `checked` → QSS-Regel
+  `#sectionBar QPushButton#sectionBarTool:checked`. Versteckt der Filter das, was die Suche (`select`) zeigen
+  will, wird er gelöscht; gibt es die Mod gar nicht, bleibt er.
+  Filterwechsel und Suche zeichnen aus den gemerkten Daten (`_last`) neu, ohne `_wardrobe_fill`: deshalb trägt
+  `_on_item_changed` den Schalter-Stand dort mit ein, und der Status kommt aus der Leiste (`bar.status()`,
+  „Prüfe …“ setzt die Prüfung direkt).
   Spalten Name, Version, Markierungen (die Körper, die die Mod nennt, „ · “ getrennt; bei Hosen nennt der Tooltip
   alle, auf die sie nach der Hosen-Regel passt, und woher der Körper kommt), Passt: ✓ / ✗ (rot) / ?.
   **⚠ falsch abgelegt?** (`name_conflict`): Nennt der Ordnername einen Körper, auf den die Mod (bei Hosen nach
@@ -3345,7 +3363,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 |---|---|---|
 | `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), game_patch + game_patch_logs (Spiel-Patches, Sanduhr, 6k), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), body_buttons (Körper-Knöpfe über der Suche, 6h), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
-| `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
+| `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank) + wardrobe_filter, tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
 | `anvil/widgets/profile_cards.py` | `anvil/widgets/_profile_cards/` | inline_edit, drag, widgets (Karte) — Aufbau mit Kästen |
 | `anvil/widgets/profile_bar.py` | `anvil/widgets/_profile_bar/` | inline_edit, drag, styles, widgets — gewohnter Aufbau |
