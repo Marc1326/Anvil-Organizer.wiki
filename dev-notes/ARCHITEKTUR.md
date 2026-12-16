@@ -1098,6 +1098,7 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   Erklärtexte je Meldungsart), `analysis` (Urteil, Beweise, Gesundheit, Voraussetzungen, Markierungen),
   `bisect` (Halbieren, reiner Zustand), `vram` (AMD über sysfs, NVIDIA über `nvidia-smi`),
   `inventory` (Liste von Advanced Crash Reporter: Kommt jede Mod im Spiel an?), `cracks` (Frühwarnung),
+  `scripts` (redscript gescheitert: Schuldige und fehlende Module),
   `order_rules` + `order_check` (Reihenfolge-Check, siehe unten).
 - **Reihenfolge-Check** (`order_check`, seit 12.12.2026): prüft die eingeschalteten Mods des **offenen** Profils
   (Mod-Liste des Hauptfensters, oben = gewinnt; Frameworks nicht) anhand der Prüfsummen ihrer Archive aus dem
@@ -1140,8 +1141,9 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   bei der Frühwarnung. Glocke einmal je neuem Fund (`.crash_help/order_seen.json`, Schlüssel Regel + Mods); was
   das offene Fenster zeigt, gilt als gesehen.
 - **Frühwarnung** (`cracks`): Ein „Riss“ ist eine Meldungsart aus `knowledge` bei einer Mod in einem Spiel
-  (Stärke je Regel in `cracks.LEVELS`; Grafiktreiber, Speicher u. Ä. sind keine Risse; redscript-Warnungen sind
-  nie `script_error`, `Rule.errors_only`). Neu = fehlt im letzten sauberen Spiel davor, das Logs hat (Schlüssel
+  (Stärke je Regel in `cracks.LEVELS`; Grafiktreiber, Speicher u. Ä. sind keine Risse). Bei redscript kommt die
+  Stufe aus dem Zeilenkopf `[ERROR - …]`/`[WARN - …]`, nie aus Wörtern im Text; `script_error` ist die letzte
+  Regel in `knowledge.RULES` und trifft jede übrige Fehlerzeile (`Rule.errors_only` = nur Stufe „error“). Neu = fehlt im letzten sauberen Spiel davor, das Logs hat (Schlüssel
   Regel + Mod, ohne Mod die Zeile; Skript-Konflikte je Zeile). Ohne solches Spiel ist nichts neu
   (`Crack.compared = False`, eigene Texte `crash.health.crack_nobase.*`) – kein Verdacht, keine Glocke. Mod-Zuordnung wie
   sonst über `ModLocator` – unbekannt bleibt unbekannt (Knopf nur „Halbieren“). redscript-Meldungen stehen über
@@ -1159,7 +1161,33 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   „Hard Requirement“, darum nicht `Requirement.required`; installiert, aber aus; nicht bei mehreren installierten Fassungen einer Nexus-Nummer; Knöpfe nur für schaltbare
   Mods der offenen Liste, nicht für aus Default Geteiltes und nur, wenn die Mod noch nicht so steht), `nexus:<modid>` (meta.ini), `requirements`, `bisect`. Schalten:
   `CrashHelpProvider.switch_mod` → `_crash_help_switch` (nicht bei laufendem Spiel, Halbieren, gekoppeltem
-  Default, aus Default geteilter Mod; erst Sicherung). Glocke nach sauberem Spiel nur für einen neuen starken Riss (`Result.cracks`).
+  Default, aus Default geteilter Mod; erst Sicherung). Glocke nach sauberem Spiel für einen neuen starken Riss (`Result.cracks`);
+  ist redscript gescheitert, fallen dabei nur die `script_error`-Risse weg (sie stehen in der roten Meldung).
+- **Kein Mod-Skript läuft** (`scripts`, seit 16.12.2026): Steht „REDScript compilation has failed“
+  (`knowledge.SCRIPTS_FAILED`, Regel `scripts_failed` – absichtlich kein Riss) im Log, läuft in diesem Spiel kein
+  einziges Mod-Skript. `logs.problem_lines` hängt die Liste „caused by mods listed below“ mit Zeilenumbruch an
+  (Namen mit Bindestrich bleiben ganz) und erlaubt dafür 4000 statt 500 Zeichen. Folgezeilen von redscript werden
+  nur ganz angehängt; was nicht mehr passt, fällt weg.
+  `scripts.find` (`Analyzer.script_failure`, je Spiel gemerkt) gibt `model.ScriptFailure`: Schuldige als Anvil-Namen
+  (`ModLocator.for_script`: Ordner unter `r6/scripts` oder `red4ext/plugins`, Datei; liegt ein Ordner in mehreren Mods,
+  gehört er der eingeschalteten, dann dem Framework, dann keiner Übersetzung (`mod_translations.looks_like_translation`),
+  dann der Mod mit mehr `.reds` – Übersetzungen legen ein, zwei
+  Dateien in den Ordner ihrer Haupt-Mod; ein `ModLocator` aus einer Liste in dieser Reihenfolge; nennt eine
+  Fehlerzeile eine genaue Datei, entscheidet diese vor dem Ordner – liegt sie in zwei eingeschalteten Mods, gehört
+  sie der Übersetzung, denn deren Kopie steht darüber und landet im Spiel), und je fehlendem Modul
+  („module 'X.Y' has no members or does not exist“) ein `MissingModule`: Wer liefert es? Gelesen wird der Kopf
+  (`module …`) aller `.reds` der installierten Mods (`arrival_files`) und Frameworks (Analyzer-Parameter
+  `fw_files`/`fw_folders`), nur wenn redscript scheiterte. Die Mods mit dem import liefern nie; wer genau das Modul
+  deklariert, gewinnt vor bloß gleicher Wurzel (Zusätze schreiben oft `module EquipmentEx`), dann wer den Ordner
+  `r6/scripts/<Wurzel>` hat, dann die meisten Dateien, dann dieselbe Rangfolge wie bei den Schuldigen.
+  Zustand: nicht installiert / im gespielten Profil aus (`Session.active_mods`; ohne Startprotokoll das offene
+  Profil, dann ohne Profilnamen) / Framework aus / an, fehlt aber (zu alt oder nicht angekommen).
+  Gezeigt: rot ganz oben in der Gesundheit (`Analyzer.health` sortiert sie vor alle anderen, auch wenn es im Spiel
+  davor schon so war), Knöpfe `on:` (nur Mods, Frameworks schaltet man im Framework-Bereich), `off:`/`nexus:` der
+  Schuldigen; Voraussetzungen-Zeile „redscript“ mit Schuldigen; `Result.scripts` für die Glocke: Mixin
+  `crash_scripts.py` meldet „error“ plus Einblendung (`Toast`, 8 s, Klick öffnet den Crash-Helper), nach jedem
+  solchen Spiel. Gründe als `Text` in `scripts.reason(s)`, Namen über `scripts.names` (höchstens 8, dann „(+n)“);
+  ein Tupel von `Text` in einem Platzhalter setzt `widgets.t` zeilenweise zusammen.
 - **Sicherung** `<Instanz>/.crash_help/`: `sessions/<JJJJMMTT-hhmmss>/` mit `session.json`, `logs/`,
   `report/`, `acr/`, `mod-inventory.txt` (nur, wenn ACR sie beim Start dieser Sitzung schrieb: „Captured“
   zwischen Start − 30 s und Start + 300 s); dazu `settings.json`, `launches.json` (Start aus Anvil: Profil, aktive Mods,
@@ -3361,7 +3389,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), game_patch + game_patch_logs (Spiel-Patches, Sanduhr, 6k), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), body_buttons (Körper-Knöpfe über der Suche, 6h), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), game_patch + game_patch_logs (Spiel-Patches, Sanduhr, 6k), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), crash_scripts (Glocke „kein Mod-Skript läuft“, 6f), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), body_buttons (Körper-Knöpfe über der Suche, 6h), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank) + wardrobe_filter, tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
