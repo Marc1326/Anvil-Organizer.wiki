@@ -76,6 +76,7 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 ├── .modindex.json                # Zwischengespeicherte Dateilisten je Mod
 ├── categories.json               # Kategorien
 ├── framework_updates.json        # Ergebnis der Framework-Update-Prüfung (10.22), Cache
+├── game_patch.json               # Spiel-Patches (6k): neuester Patch, gelesene Logs, Cache
 └── properties.json               # Eigene Eigenschaften (Filter-Marker)
 ```
 
@@ -1720,6 +1721,98 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   `#searchHitEnter`, `#searchPopupEmpty` (auch „… N weitere“), `#forwardingTitle`; Rahmen/Auswahl in Cyberpunk und Cyber-Red überschrieben
   (Cyber-Red: Rahmenkante und Knopf-Hover in `{{r_select}}`).
 
+## 6k. Spiel-Patches (`anvil/core/game_patch.py`, `_mainwindow/game_patch.py` + `game_patch_logs.py`, seit 16.12.2026, nur Cyberpunk 2077)
+
+Anlass: Always First Equip 2.2.3 (für Patch 2.51) brach auf Spiel 2.50 das Übersetzen **aller** Skripte ab;
+am 15.12. liefen auf 2.51 neun Mods nicht (RED4ext lehnte sie ab, VNS stürzte ab). Eingeschaltet über das
+Plugin-Attribut `GamePatchWatch = True` (nur `game_cyberpunk2077.py`); BG3 bleibt außen vor.
+
+- **Neueste Version:** offizielle Steam-Neuigkeiten (`ISteamNews/GetNewsForApp`, kein Schlüssel,
+  kein fremder Dienst). `patch_from_title()` liest „Patch 2.51 …“, „Update 2.3 …“, „… Update (2.5) is out“;
+  Ankündigungen und Vorschauen (coming, overview, REDstreams …) zählen nicht, ein Trailer nur mit „is live“,
+  „out now“ o. ä. Datum = erster Beitrag zu dieser Version.
+  Einmal am Tag 9 s nach dem Laden der Instanz (`_game_patch_daily`, QSettings `GamePatch/last_check/<Instanz>`,
+  gesetzt bei jeder fehlerfreien Antwort, auch ohne erkannten Patch), im Hintergrund-Thread.
+  Abschaltbar: Einstellungen → Mod-Liste (`ModList/game_patch_check`, Standard an; der Haken steht nur bei
+  Spielen mit `GamePatchWatch`, erklärt in `BaseGame`). Steam-Nummer über `steam_appid()` (Liste → erste).
+- **Installierte Version:** RED4ext-Log („Product version: 2.50“). Bei Steam zusätzlich die `buildid` aus
+  `appmanifest_1091500.acf`: Sie wird beim ersten Lesen eines neuen Logs gemerkt, samt Zuordnung
+  buildid → Spielversion (`builds`). Ist `LastUpdated` jünger als der Start des Logs, hat Steam erst danach
+  aktualisiert: dann merkt sich Anvil die buildid des Logs als unbekannt (`BUILD_UNKNOWN`) und trägt nichts
+  in `builds` ein. Ist die jetzige buildid dort bekannt, gilt deren Version – so fällt auch
+  ein Zurückrollen per Steam auf. Sonst: hat sie sich seit dem Log geändert und ist `LastUpdated` jünger als
+  der Patch, gilt das Spiel als aktualisiert (`installed_version`).
+- **Vergleich:** `game_key` liest die Nachkommastellen als Bruch: 2.5 = 2.50 < 2.51 < 2.6; 2.3 < 2.31; 2.12 < 2.2.
+- **Ablage:** `game_patch.json` pro Instanz: `patch` (Version, Datum), `log` (mtime, Version, buildid),
+  `builds` (buildid → Version), `seen` (gelesene Logs mit mtime; weggeräumte fallen heraus), `fw_ok`
+  (Framework → Spielversion, mit der es laut Log lief), `file_versions` (Dateiversion → Spielversion, für CET).
+
+### Empfindliche Mods und die Frage vor dem Update
+- `sensitivity()`: `red4ext/plugins/**.dll` → „dll“, `r6/scripts/**.reds` → „script“, sonst nichts
+  (Archive, Texturen, Lua brechen nicht). Frameworks gelten immer als empfindlich.
+- Die Mod-Update-Prüfung merkt sich zur neuesten Datei `newestUploaded` und `newestGameVersions`
+  (Spielversionen aus Name und Beschreibung, `mentioned_versions`; Mod-Versionen wie 2.2.3 zählen nicht) –
+  ohne zusätzliche Nexus-Abfragen. Fehlt das Datum (alte Prüfung), zählt `nexusUpdated`.
+  Frameworks: `FwResult.uploaded` und `FwResult.mentions` (genannte Spielversionen der Hauptdatei). Ein
+  Framework gilt für einen Patch als bereit, wenn seine Hauptdatei nach dem Patch hochgeladen wurde oder
+  den Patch (bzw. eine neuere Version) nennt (`mentions_game`).
+- `update_risk()`: nur wenn das Spiel älter als der neueste Patch ist **und** die Mod empfindlich ist
+  **und** (Datei nach dem Patch hochgeladen **oder** nennt eine Version zwischen installiert und Patch).
+- Fragen (Standardknopf „Nicht holen“): `_update_get_entry(entry, ask_game=True)` (Rechtsklick, Update-Symbol,
+  Kleiderschrank), `_fw_update_get` vor dem Framework-Fenster. „Alle Updates holen“: `UpdateItem.game_risk` –
+  solche Zeilen stehen anfangs aus, Hinweis oben im Fenster; bleiben sie aus, nennt die Glocke sie danach
+  (`_updates_batch_game_skipped`). Der Stapel ruft `_update_get_entry(..., ask_game=False)`.
+
+### Sanduhr: Mods, die beim letzten Start nicht liefen
+- Nach dem Spiel (`_unlock_ui` → `_game_patch_after_game`, 1,5 s später) und beim täglichen Lauf:
+  jedes noch nicht gelesene `red4ext/logs/red4ext-*.log` und `r6/logs/redscript_rCURRENT.log` aus
+  Spielordner und `.overwrite` (`_fw_log_roots`).
+- RED4ext: „Loading plugin from '…\red4ext\plugins\X\Y.dll'“ + „is incompatible with the current patch“ →
+  `owners()` sucht die Mod, die diese Datei mitbringt (Groß/klein egal, eingeschaltete zuerst) →
+  `waitsForGame = <Version>`, `waitsReason = dll`, `waitsSince = <Patch-Datum>`, `waitsFile = <fileid>` in der meta.ini.
+  „has been loaded“ mit gleicher oder neuerer Version nimmt sie weg (im selben Durchgang markiert und wieder
+  gelaufen: keine Meldung). Wartet die Mod schon und läuft wieder eine andere Datei nicht, wird nur
+  `waitsFile` auf diese Datei gesetzt (keine neue Meldung). `waitsFile` merkt sich nur eine Datei, die vor
+  dem Start des gelesenen Laufs installiert war (`installDate` ≤ Start), sonst lief noch die vorige.
+- redscript: `[ERROR …] At …\r6\scripts\….reds:Zeile` → `waitsReason = script`. Ein vollständiger Lauf
+  („Compilation complete“) nimmt die Sanduhr eingeschalteter Mods weg. Version = die des letzten RED4ext-Laufs,
+  der **vor** dem redscript-Lauf begann (Startzeit aus der ersten Zeile beider Logs – RED4ext schreibt bis
+  zum Spielende, seine Änderungszeit ist das Ende der Sitzung).
+- Logs einer älteren Spielversion als der installierten ändern nichts. Zurück auf das alte Spiel (2.51 → 2.50)
+  lässt die Sanduhr stehen: Die Mod wartet weiter auf ein Update für 2.51.
+- Anzeige: `ModRow.game_wait` → `game_wait.svg` in der Spalte „Version“ (das Update-Symbol hat Vorrang,
+  der Tooltip nennt dann beides). `game_wait_ready()` in `rows.py`: „update“ = ein Update kam nach
+  `waitsSince` (Tooltip „Update für <Version> ist da“); „installed“ = die installierte Datei ist nicht die,
+  die nicht lief (`waitsFile`), und kam nach dem Patch (Tooltip „… ist installiert, nächster Start zeigt es“) –
+  beide zählen für „alle wartenden Mods haben ein Update“. Wurde die Sanduhr gesetzt, bevor Anvil den Patch
+  kannte, trägt `_game_patch_fill_since` das Datum nach. Die Zeile wird über `mod_entry_to_row` ganz erneuert.
+  Die Sanduhr ist kein Knopf: `_update_icon_row` und `_update_symbol_clicked` reagieren nur bei `update_info`. Neue Sanduhren kommen gesammelt in die Glocke.
+- Frameworks „liefen“ (`fw_ok`): RED4ext nach „RED4ext has been successfully initialized“, Plugins laut „has been loaded“ (Name oder Datei),
+  redscript nach „Compilation complete“, CET über „Game version 3.0.88.x“ im letzten Startabschnitt des
+  CET-Logs (über `file_versions`; steht dort „Unsupported game version“, zählt er nicht). Die Zeit im
+  redscript-Log wird ohne Systemsprache gelesen (englische Monatsnamen, Qt stellt die Sprache um).
+
+### Hinweise und die Frage vor dem Spielstart
+- Neuer Patch (einmal pro Patch, `GamePatch/announced/<Instanz>`): Glocke + Fenster mit den Frameworks, die noch
+  kein Update nach dem Patch-Datum haben – außer denen, die laut `fw_ok` schon mit ihm liefen, und außer
+  Frameworks ohne Programmteil (`framework_sensitive`: keine DLL/ASI/EXE, z. B. Native Settings UI) –, dazu
+  die Zahl eingeschalteter Mods mit RED4ext-Plugin ohne Update nach dem Patch und der Steam-Tipp
+  „Nur aktualisieren, wenn ich das Spiel starte“. Läuft die Framework-Prüfung gerade, wartet die Meldung auf
+  ihr Ende. Fehlt das Datum, startet Anvil sie einmal (`_game_patch_fw_asked`, nur mit `_updates_allowed`;
+  nach jeder fertigen Framework-Prüfung gesetzt)
+  und meldet danach (`_game_patch_announce_later`; `_on_fw_updates_done` ruft `_game_patch_refresh`).
+- Einmal „alle Frameworks bereit“ (`GamePatch/fw_ready/…`) und „alle wartenden Mods haben ein Update“
+  (`GamePatch/mods_ready/…`, auch auf dem neuen Patch selbst; `_on_updates_done` ruft `_game_patch_refresh`).
+- Fehlt beim Framework-Update das Datum, fragt Anvil vorsichtshalber.
+- **Spielstart** (Launch-Guard `_launch_allowed`: erst `_default_launch_blocked`, dann `_game_patch_launch_ok`): Steht in der appmanifest
+  ein wartendes Update (`StateFlags & 2` oder `TargetBuildID ≠ buildid`), fragt Anvil, solange Frameworks fehlen
+  („Nicht starten“ vorgewählt). Weiß Anvil den Patch nicht, fragt es vorsichtig ohne Liste. Nur beim Spiel
+  selbst (`selected_binary() == GameBinary`, kein `GameLaunchViaProton`) – eigene Werkzeuge, REDprelauncher
+  und Steam offline (keine Vormerkung) fragen nicht. Nur Steam; GOG/Epic nur der Hinweis.
+- Grenzen: Manche Frameworks mit DLL brauchen gar kein Update (z. B. Input Loader) – bis zum ersten Start auf
+  dem neuen Patch stehen sie zu Unrecht in der Liste; Abstürze wie VNS (geladen, dann „Failed to find the address“)
+  erkennt das Log nicht.
+
 ## 7. modlist.txt
 
 ### Format (v2)
@@ -1803,7 +1896,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 
 Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), `.crash_help/` (Crash-Helper; Wiederherstellen beendet ein laufendes Halbieren, 6f), Fenster- und Filter-Zustand
 (QSettings), Trenner-Zustand pro Profil (`ui_state.json`), Caches (`.modindex.json`,
-`nexus_categories.json`, `nexus_requirements.json`, `framework_cache.json`, `framework_updates.json`), die echten Spiel-INIs im Dokumente-Ordner des Spiels
+`nexus_categories.json`, `nexus_requirements.json`, `framework_cache.json`, `framework_updates.json`, `game_patch.json` – die Sanduhr selbst steht in der `meta.ini` und ist damit gesichert), die echten Spiel-INIs im Dokumente-Ordner des Spiels
 (`gameDocumentsDirectory()`, z. B. „My Games" im Prefix — nur die Kopien in den Profilen), die
 BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_overrides`) und
 `profiles_order.json`.
@@ -2842,7 +2935,9 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
      archivierte Datei über `old_file_name`/`old_file_id` der Kette → erst dann Dateititel = Ordnername
      (`find_by_title`), nur wenn eindeutig. Die Version allein reicht **nicht** (Varianten wie Kopf/Körper tragen oft dieselbe).
    - **meta.ini** (`UpdateResult.meta()`): `fileid`, `newestFileId`, `newestFileName`, `newestVersion`,
-     `fileCategory`, `nexusUpdated`, `lastUpdateCheck`, bei Bedarf `modid`. `version` wird nur
+     `fileCategory`, `nexusUpdated`, `lastUpdateCheck`, `newestUploaded`, `newestGameVersions` (6k; immer
+     geschrieben, leer ohne bekannte neueste Datei), bei Bedarf `modid`. Die Referenz kennt keine
+     Spielversion; Anvil fragt vor Updates, die nicht zum Spiel passen (6k). `version` wird nur
      geschrieben, wenn keine echte da ist (leer oder Platzhalter `d<Jahr>.<Monat>.<Tag>.0`) oder die
      Mod frisch geladen wurde (`fileid` aus der `.meta`, noch nie geprüft) – die `.meta` trägt die
      Version der Mod-Seite, die Prüfung die der Datei. `nexusFileStatus` (immer 1) wertet Anvil
@@ -2977,7 +3072,8 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
      bleiben. **Abweichung:** die Referenz übernimmt die alte meta.ini ganz; Anvil lässt
      `_NUR_ALTE_FASSUNG` weg: `version`, `newestVersion`, `ignoredVersion` (ein Update setzt
      „überspringen“ zurück), `nexusUpdated`, `installDate`, `installationFile`, `fileid`,
-     `newestFileId`, `newestFileName`, `fileCategory`, `lastUpdateCheck`, `merged`. Dieselbe Liste gilt für
+     `newestFileId`, `newestFileName`, `fileCategory`, `lastUpdateCheck`, `merged`, `newestUploaded`,
+     `newestGameVersions`. Dieselbe Liste gilt für
      „Alle ersetzen“. Erst nach gelungener Installation
      (`_update_after_success`) gelten alle `.meta` des alten Ordners als nicht installiert
      (`download_meta.mark_not_installed`; Umbenennen: `rename_installed`, ebenfalls alle), und die neue
@@ -2988,7 +3084,7 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
      Dateien in den vorhandenen Ordner (neue gewinnen). Die meta.ini der Mod bleibt, eine meta.ini im
      Archiv wird nicht übernommen (Abweichung: die Referenz kopiert sie mit). Geleert wird
      `_NACH_ZUSAMMENFUEHREN` (`newestFileId`, `newestFileName`, `fileCategory`, `lastUpdateCheck`,
-     `nexusUpdated`) – die Mod wird neu geprüft – und `merged=true` gesetzt.
+     `nexusUpdated`, `newestUploaded`, `newestGameVersions`) – die Mod wird neu geprüft – und `merged=true` gesetzt.
      **Abweichung:** Kommt das Archiv von **derselben** Mod-Seite und kannte die Mod ihre Datei (`fileid`
      und/oder `installationFile`), bleiben diese samt `version`/`newestVersion`; `fileid` und Version des
      Archivs werden nicht übernommen (sonst hielte die Anzeige die Mod für aktuell). Die
@@ -3119,7 +3215,9 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
     Datei-Nummer ist meist unbekannt – bekannt ist nur die Version aus dem Log. Ein Framework hat
     praktisch nur eine Hauptdatei, deshalb genügt sie. Nur dann kommt
     `changelogs.json` dazu (Zeilen zwischen installierter und neuer Version, neueste zuerst, höchstens 60).
-    Ergebnis in `<Instanz>/framework_updates.json` (nicht geprüfte bleiben stehen). Die frühere
+    Ergebnis in `<Instanz>/framework_updates.json` (nicht geprüfte bleiben stehen), je Framework auch
+    `uploaded` (Datum der neuen Hauptdatei) und `mentions` (genannte Spielversionen), beide für 6k. Haken für 6k: `_on_fw_updates_done` ruft
+    `_game_patch_refresh`, `_fw_update_get` fragt vorher `_game_patch_fw_update_ok`. Die frühere
     Einzelprüfung (`update_check_framework`, Tag `fw_update:`) ist entfallen – sie schrieb bei
     unbekannter Version die **Nexus**-Version als installierte in `framework_state.json`.
     **Installierte Version** (`_fw_installed_versions`): Ist das Log jünger als die letzte Installation
@@ -3201,7 +3299,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), body_buttons (Körper-Knöpfe über der Suche, 6h), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), game_patch + game_patch_logs (Spiel-Patches, Sanduhr, 6k), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), body_buttons (Körper-Knöpfe über der Suche, 6h), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank), tree, proxy, delegates, scrollbar, common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
