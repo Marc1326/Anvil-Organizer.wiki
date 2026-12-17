@@ -1709,7 +1709,8 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
     `_translations_follow_owner(vorher)`: Ist eine Haupt-Mod in andere Profile gekommen, bekommt ihre Übersetzung
     genau dieselben (Besitzer und `also` wie die Haupt-Mod, auch nach Default). Wo sie wegfällt: aus und nicht mehr
     gemerkt. Wo sie neu ist: an, wenn sie vorher irgendwo an oder gemerkt war und die Haupt-Mod dort an ist, sonst
-    gemerkt (geht mit der Haupt-Mod an); selbst Ausgeschaltetes bleibt aus.
+    gemerkt (geht mit der Haupt-Mod an); selbst Ausgeschaltetes bleibt aus, solange die Haupt-Mod dort an ist (ist
+    sie aus, merkt es der Wächter wie jede Übersetzung).
     Teilen wie die Haupt-Mod: Ziele (`data.mods`), Ausnahmen und `applied` werden von ihr übernommen (sonst bliebe sie
     allein geteilt oder der Abgleich schaltete sie aus, wo die Haupt-Mod an bleibt). Danach
     `_translations_fix_profiles()` (direkt über der Haupt-Mod), Log `translation.moved_with_main`. Eingehängt in:
@@ -1740,9 +1741,10 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
     Bestätigung „Übersetzung auch löschen?“ mit den Namen (Standard: Ja). Nein: sie bleibt, die Verknüpfung wird
     gelöst (wie bisher).
 - **Folgt der Haupt-Mod** (`anvil/core/translation_follow.py`, Mixin `_mainwindow/translation_follow.py`, Marc
-  15.12.): Übersetzung an, Haupt-Mod aus → die Übersetzung geht aus (sonst bricht sie das Spiel, z. B.
-  Redscript-Ersatzdateien) und kommt in die Merk-Liste `<Profil>/translations_resting.json`; geht die Haupt-Mod
-  wieder an, geht genau sie mit an. Selbst ausgeschaltete Übersetzungen bleiben aus; Ketten folgen bis zum Ende.
+  15.12., erweitert 17.12.): Haupt-Mod aus → jede ihrer Übersetzungen ist aus (sonst bricht sie das Spiel, z. B.
+  Redscript-Ersatzdateien) und steht in der Merk-Liste `<Profil>/translations_resting.json` – auch eine, die nie
+  an war; geht die Haupt-Mod an, gehen die gemerkten mit an. Bei eingeschalteter Haupt-Mod selbst ausgeschaltet
+  bleibt aus, bis die Haupt-Mod einmal aus und wieder an geht; Ketten folgen bis zum Ende.
   Ein Wächter statt jeder Schalt-Stelle:
   - `_translations_follow_here()` am Ende von `_write_current_modlist()` (offenes Profil; Einträge und Zeilen
     ziehen mit; was dort `_owner_forbidden` ist, bleibt gemerkt, aber aus). Danach gilt eine geteilte Übersetzung
@@ -1763,15 +1765,18 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
     von Hand) oder Anvil neu startet
     (`_translation_follow_backup()`); andere Sicherungen (Kleiderschrank, Teilen …) heben das Scheitern nicht auf. Bleibt
     so (oder wegen der Besitz-Regel) ein Glied einer Kette aus, gehen die Übersetzungen dahinter mit aus.
-    Was der Abgleich nicht mehr teilt (Teilen aus, in Default aus), streicht `_translations_unshared()` vorher aus
-    der Merk-Liste – es geht mit der Haupt-Mod nicht wieder an (6c).
+    Nicht neu gemerkt (also nicht mit angeschaltet) wird, was im Profil einem anderen Profil gehört oder dort
+    einzeln aus Default herausgenommen ist (Ausnahme, Haupt-Mod kommt hin: `_translations_taken_out()`, auch ohne
+    Trennung; beides über `_translations_forbidden()`, für das offene Profil in `_translations_follow_here()`);
+    schon Gemerktes bleibt gemerkt. Nicht mehr Geteiltes (Teilen aus, in Default aus) folgt dagegen wie jede
+    Übersetzung der Haupt-Mod. Gesichert wird nur, wenn sich An/Aus ändert – nicht für die Merk-Liste allein.
   - Ohne Teilen läuft kein Abgleich: dann `_translations_follow_load()` beim Laden (`_split_translations()`), nicht
     solange das Spiel läuft; mit Teilen nur, wenn eben neu verknüpft wurde (der Abgleich lief vor dem Verknüpfen) –
     dann zieht auch `_shared_forced` nach (`_translations_forced()`).
   - Anschalten ohne eingeschaltete Haupt-Mod verweigern Reiter „Übersetzung“, Haken einer sichtbaren
     Übersetzung und „Aktiviere Ausgewählte“ (auch „… alle“, „… im Trenner“; geht die Haupt-Mod mit an – auch über
     eine Kette gemerkter Übersetzungen –, ist es erlaubt; eine von der Körper-Sperre gesperrte Haupt-Mod zählt nicht) – `_translations_need_main()`, Toast `translation.main_off`, gehört die Haupt-Mod einem anderen
-    Profil `translation.main_elsewhere`; dabei wird nichts gemerkt.
+    Profil `translation.main_elsewhere`; die Übersetzung bleibt aus und gemerkt (ihre Haupt-Mod ist ja aus).
   - Die Merk-Liste steht in der Sicherung (`backup_io`; ein Profil ohne sie in der Sicherung wird beim
     Zurückspielen geleert); CSV-Import leert sie für das offene Profil, „Übersetzungen“ aus (Einstellungen)
     in allen Profilen; Umbenennen zieht sie mit, Löschen und Lösen nehmen die Namen heraus (`_translations_unrest()`); gibt es keine
@@ -2007,7 +2012,7 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `profiles/Default/shared_mods.json` | Mods aus Default für andere Profile (6c) |
 | `profiles/Default/mod_owners.json` | Profile trennen: welche Mod welchem Profil gehört (6d) |
 | `profiles/Default/wardrobe.json` | Kleiderschrank: Trenner, Gruppen, Kleidung, Wahl von Hand, Körper je Profil, Zusätze (6g; Zurückspielen allein macht einen Abgleich nicht rückgängig, siehe 6g „Zurück“) |
-| `profiles/<Profil>/translations_resting.json` | Übersetzungen, die Anvil mit ihrer Haupt-Mod ausgeschaltet hat (6i) |
+| `profiles/<Profil>/translations_resting.json` | Übersetzungen, die mit ihrer Haupt-Mod angehen (jede einer ausgeschalteten Haupt-Mod, 6i) |
 | `profiles/<Profil>/game_settings/<Datei>` | Kopie der Spiel-Einstellungen des Profils („Lokale INIs", Abschnitt 7c) |
 | `categories.json` | Kategorien der Instanz |
 | `properties.json` | eigene Eigenschaften der Instanz |
