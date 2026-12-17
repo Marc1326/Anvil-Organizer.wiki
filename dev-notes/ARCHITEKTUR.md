@@ -759,7 +759,8 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   `_take_out_here()` sichert einmal je Instanz und Sitzung (normale Sicherung über
   `_wardrobe_backup()`, Log-Zeile `[WARDROBE] backup`; schlägt sie fehl: Toast, nichts geändert),
   speichert, gleicht ab, schaltet das Herausgenommene im Profil aus und zeigt den Weg zurück (Toast).
-  Zurück geht es immer über Default („In Profilen aktivieren …“). Bei getrennten Profilen
+  Zurück geht es über Default („In Profilen aktivieren …“) – oder im Profil selbst, wenn man die Mod dort
+  noch einmal installiert (getrennte Profile: Fenster „In diesem Profil freigeben“, siehe 6d). Bei getrennten Profilen
   verschwindet Herausgenommenes aus der Liste des Profils – ein Trenner mit eigenen Mods des
   Profils darunter bleibt sichtbar, nur nicht mehr eingefärbt. Ohne Trennung bleibt es sichtbar; Haken
   rein macht es zur eigenen Mod dieses Profils, geteilt wird es dadurch nicht wieder (Anschalten
@@ -1043,6 +1044,29 @@ die von Default zusätzlich als `shared_order` für die Ausnahmen.
   `_place_in_profile(…, source=…)` ein – Quelle ist die Reihenfolge hier, ohne dieses Profil die des
   Besitzers; fremde Trenner zählen dort nicht. Überall aus wie jede neue Mod. Ersetzen und Zusammenführen
   gelten für alle Profile (derselbe Ordner) – das Fenster sagt es.
+- **Installieren einer Default-Mod, die hier nicht zu sehen ist** (seit 17.12.2026, getrennte Profile, alle
+  Spiele außer BG3): `_hidden_default_mod()` – gehört Default (nicht in `owners`), steht in `_shared_order()`
+  (keine Frameworks) und fehlt in `shared_names()` dieses Profils. Dann dasselbe `OtherProfileModDialog` mit
+  `default_note` (Grund) statt `QueryOverwriteDialog`, auch nach „Alle ersetzen“ (`_lies_elsewhere()`).
+  „Liegt in“: Default und die Profile, in denen sie gerade zu sehen ist (Ersetzen trifft sie mit).
+  In Default an, hier nur nicht freigegeben: ein Schalter „Aus Default freigeben: dieses Profil“ und die
+  Knöpfe „In diesem Profil freigeben (Dateien bleiben)“, „Ersetzen und …“, „Zusammenführen und …“, „Als
+  eigene Mod mit neuem Namen …“, Abbrechen. Nach gelungener Installation gibt `_also_here()` →
+  `_release_from_default()` sie per `shared_take_out.put_back()` frei, dann `_sync_all_profiles()` – sie
+  kommt hier an und wird eingeschaltet; Besitzer bleibt Default. Ihren Platz gibt die Teilen-Regel
+  (`_move_to_bottom`, neben ihren Nachbarn aus Default), nicht Zielzeile oder Auffang-Trenner.
+  Eine Übersetzung folgt ihrer Haupt-Mod (`_release_root()`): Ist die Haupt-Mod hier nicht da, wird sie mit
+  allen ihren Übersetzungen freigegeben (das Fenster sagt, welche Haupt-Mod mitkommt); ist sie schon da,
+  kommt nur die installierte Übersetzung zurück (ihre Ausnahme für dieses Profil fällt weg) – andere, hier
+  absichtlich herausgenommene bleiben draußen. Gehört die Haupt-Mod einem Profil, bleibt es beim alten
+  Fenster. Die Log-Zeile kommt nur, wenn die Mod danach wirklich hier ankommt. Körper-Sperre
+  (`_body_family_blocked`) schon vor dem Fenster: gesperrt → kein Schalter, Hinweis „Körper einer anderen
+  Familie“; der Toast nach der Installation nennt nur, was gesperrt ist. Bei einer Übersetzung nennen die
+  Hinweise ohne Freigabe zuerst ihre Haupt-Mod und meinen die Mod, die in Default aus ist (meist die Haupt-Mod).
+  In Default aus (Hauptschalter, Marc 17.12.: nur Hinweis): kein Schalter, nur Ersetzen/Zusammenführen/neuer
+  Name; der Hinweis nennt die Profile, in die sie mit dem Einschalten in Default käme – oder, ist dieses
+  Profil nicht freigegeben, den Weg über Rechtsklick in Default → „In Profilen aktivieren …“. An Default
+  und anderen Profilen ändert das Fenster nichts.
 
 ---
 
