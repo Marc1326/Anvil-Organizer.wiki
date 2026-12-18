@@ -69,7 +69,8 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 │                                 #   dazu frameworks-umzug-<Zeit>/ vom Framework-Umzug (6)
 ├── .frameworks/                  # Frameworks, je eins ein Ordner, Aufbau wie im Spielordner (6)
 ├── .crash_help/                  # Nur Cyberpunk: gesicherte Logs/Berichte je Sitzung, settings.json,
-│                                 #   launches.json, seen.json, bisect.json, order_seen.json (siehe 6f)
+│                                 #   launches.json, seen.json, bisect.json, order_seen.json,
+│                                 #   overlap_cache.json, overlap_ok.json, nexus_replaced.json (siehe 6f)
 ├── .overwrite/                   # Schreibschicht im OverlayFS-Betrieb (beim Symlink-Deploy ungenutzt)
 ├── .deploy_manifest.json         # Tracking aller erstellten Symlinks
 ├── .anvil_originals.json         # Merkzettel: Framework-Kopien + Spieldateien darunter (*.anvil_backup, 5)
@@ -1164,6 +1165,22 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   Nicht gesehen: von Hand in den Spielordner gelegte Archive (fremde Einträge, nicht im Mod-Index). Ausschalten über die Knöpfe `off:` wie
   bei der Frühwarnung. Glocke einmal je neuem Fund (`.crash_help/order_seen.json`, Schlüssel Regel + Mods); was
   das offene Fenster zeigt, gilt als gesehen.
+- **Stören sich** (Gruppe `same_job`, seit 18.12.2026): `overlap_scan` liest je Mod, was sie *ersetzt* –
+  TweakXL-Werte ohne `!append` & Co. (auch flache Listen), `@replaceMethod`/`@replaceGlobal` in `.reds`,
+  `TweakDB:SetFlat` in CET-Lua (Muster `"A." .. name .. ".b"` nur mit Namen aus Listen derselben Datei; Tabellen-
+  Schlüssel, wenn per Variable geschrieben), `[Abschnitt] Schlüssel` aus `engine/config/**.ini` (ohne Dateiname,
+  das Spiel liest alle zusammen); Kommentare zählen nicht. Zwischenspeicher `overlap_cache.json` je Mod mit
+  Signatur aus Pfad/Größe/Zeit, gelöschte Mods fliegen raus. `superseded` fragt die öffentliche Nexus-GraphQL
+  (ohne Schlüssel, 50 Mods je Abfrage, höchstens 10 je Auswertung) nach Beschreibung + Voraussetzungen, merkt
+  „ersetzt durch“, „verträgt sich nicht“ (ohne Verneinung) und Voraussetzungen je Mod-Version, höchstens 7 Tage
+  (`nexus_replaced.json`). `overlap.check` → `same_spot` (gleiche Stelle, rot bei gleicher Funktion),
+  `replaced_by`, `incompatible`, `same_topic` (Hinweis: Fahren, Ripperdoc-Läden, Preise, Verkehr). Nie ein Fund:
+  Übersetzungen, Voraussetzungen (Nexus), gleiche Nexus-Mod, Zusatz mit dem Namen der Haupt-Mod (mehrere Wörter
+  oder am Anfang) und Paare aus `overlap_ok.json` („Ist gewollt“, Schlüssel Art + Mods). Fehler darin kosten
+  nie die übrige Auswertung (`overlap.run` fängt alles). „Getrennt testen“ = Halbieren mit `only=[a, b]`.
+  Mods unter Trennern mit eigenem Zielordner fehlen wie beim Reihenfolge-Check (landen nicht im Spiel).
+  Beim Installieren (`_crash_overlap_after_install`) nur aus dem Zwischenspeicher, Glocke ohne Klick-Ziel
+  (die neue Mod ist noch aus).
 - **Frühwarnung** (`cracks`): Ein „Riss“ ist eine Meldungsart aus `knowledge` bei einer Mod in einem Spiel
   (Stärke je Regel in `cracks.LEVELS`; Grafiktreiber, Speicher u. Ä. sind keine Risse). Bei redscript kommt die
   Stufe aus dem Zeilenkopf `[ERROR - …]`/`[WARN - …]`, nie aus Wörtern im Text; `script_error` ist die letzte
@@ -1215,7 +1232,7 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
 - **Sicherung** `<Instanz>/.crash_help/`: `sessions/<JJJJMMTT-hhmmss>/` mit `session.json`, `logs/`,
   `report/`, `acr/`, `mod-inventory.txt` (nur, wenn ACR sie beim Start dieser Sitzung schrieb: „Captured“
   zwischen Start − 30 s und Start + 300 s); dazu `settings.json`, `launches.json` (Start aus Anvil: Profil, aktive Mods,
-  Grafikspeicher), `seen.json` (schon Gesichertes – Ausgedünntes kommt nicht wieder), `bisect.json`, `order_seen.json` (schon gemeldete Reihenfolge-Funde).
+  Grafikspeicher), `seen.json` (schon Gesichertes – Ausgedünntes kommt nicht wieder), `bisect.json`, `order_seen.json` (schon gemeldete Reihenfolge-Funde), `overlap_cache.json`, `overlap_ok.json`, `nexus_replaced.json` („Stören sich“).
   Eine Sitzung = ein RED4ext-Log; „sauber“ nur mit „RED4ext has been shut down“. Wachsende Logs
   (scripting.log, CET-Mods) als Auszug der Sitzungszeilen. Behalten: 30 Abstürze, 5 saubere.
   Berichte nennen ihren Prozessstart (Spiel: Name des Logs in `attch/`, ACR: „Generated“ minus
