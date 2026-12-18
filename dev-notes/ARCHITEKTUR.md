@@ -1457,7 +1457,15 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   Splitter-Bereich), nach Fächern, zwei Ebenen (Kopf & Gesicht → Unterfächer), auf- und zuklappbar (zugeklappte
   Fächer merkt sich `QSettings` `wardrobe/closed_groups`, auch über Neustart und Umbenennen). Im Profil: was das Profil hat, mit Schiebe-Schalter wie in der Mod-Liste (eigene erste Spalte,
   `_SwitchDelegate` auf `CheckboxDelegate`; an/aus in diesem Profil, `mod_toggled` → `_wardrobe_toggle_mod`);
-  „Alle zeigen“ zeigt auch den Rest (grau, ohne Schalter). Gruppen-Köpfe gehen über alle Spalten. Die
+  „Alle zeigen“ zeigt auch den Rest (grau, ohne Schalter). Gruppen-Köpfe gehen über alle Spalten. Spalten
+  sind alle ziehbar, „Passt“ füllt den Rest (`setStretchLastSection`). Name/Version/Markierungen merkt
+  `QSettings` `wardrobe/column_widths` (nach dem Loslassen, 300 ms; Name 0 = nie gezogen). Angezeigt nie
+  breiter als der freie Platz (kein waagrechter Rollbalken): erst gibt Name nach (bis 150), dann
+  Markierungen, dann Version (bis 60). Nur die gerade gezogene Spalte wird gekürzt gemerkt, die anderen
+  behalten ihren Wunsch für ein breiteres Fenster. Name nie von Hand gezogen:
+  füllt die freie Breite. Aufgeklappt per Klick bekommt der Schrank 70 % (`WardrobePane.open_share`) vom
+  Platz aus Liste + Schrank, höchstens so viel, dass der Liste 120 px bleiben (reicht das nicht für eine
+  sichtbare Zeile, gibt wie sonst der offene Nachbar ab). Die
   Item-Rollen des Bereichs (`FOLDER_ROLE` …) liegen ab `UserRole + 101` – der Schalter liest die Rollen der
   Mod-Liste (`ROLE_IS_SEPARATOR` = `UserRole + 1`) und hielte sonst jede Zeile für einen Trenner. In Default:
   alles, „Passt“ nennt die Profile, in denen es liegt, je Profil ● an (Theme-Farbe `ok`) / ○ aus (`txt3`)
@@ -1810,7 +1818,8 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   lassen die Liste ungefiltert und zeigen Treffer in der Box `SearchPopup` (`anvil/widgets/search_popup.py`):
   Kind des Hauptfensters (kein eigenes Fenster – Wayland), nimmt nie den Fokus; Tasten über einen Eventfilter am
   Suchfeld (↑/↓, Enter, Esc; Strg+K per `ShortcutOverride` vor dem Textfeld). 150 ms Verzögerung beim Tippen
-  (Enter/Pfeile während der Wartezeit suchen sofort), höchstens 150 Zeilen + „… N weitere“
+  (Enter/Pfeile während der Wartezeit suchen sofort; Linksklick ins Feld bei zugeklappter Box und Text darin
+  öffnet sie wieder, `_search_reopen`), höchstens 150 Zeilen + „… N weitere“
   (`row_limits`: reicht der Platz nicht, bekommt der Kleiderschrank mindestens ein Drittel).
 - `mod_search.search(Source, text, scope)` rechnet ohne Qt. `Source` baut `_search_source`: Namen/Autoren/Presets/
   Frameworks einmal je geladener Liste (Zwischenspeicher, `_search_reset` leert ihn), Reihenfolgen, an/aus, Besitzer,
@@ -2713,7 +2722,8 @@ Log (CollapsibleSectionBar) · Statusleiste
   mitgeschobener Bereich klappt höchstens zu und behält seine alte Höhe.
 - **Klick zum Aufklappen** (`_open_section`): Qt hebt nur die Höchstgrenze auf
   und ließe den Bereich auf Leistenhöhe stehen. Darum setzt Anvil die Höhen
-  selbst. Ziel ist die gemerkte Höhe, sonst 220 px (`_SECTION_OPEN_HEIGHT`). Den
+  selbst. Ziel ist die gemerkte Höhe, sonst 220 px (`_SECTION_OPEN_HEIGHT`); ein Bereich mit
+  `open_share` (Kleiderschrank) bekommt stattdessen diesen Anteil von Liste + Bereich. Den
   Platz gibt zuerst die Mod-Liste bis auf ihre 120 px. Reicht das nicht, gibt
   ein offener Nachbar ab, aber nur so weit, dass seine Liste sichtbar bleibt.
   Reicht es dann nur für weniger als das Ziel, geht der Bereich kleiner auf,
