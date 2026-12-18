@@ -1179,18 +1179,20 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   `equipArea: EquipmentArea.XxxCW` bzw. Lua `area = "XxxCW"`/`SetFlat(….equipArea, …)`; `Touch.claims/uses`,
   Herkunft in `slot_records` („Platz|Record“) und `slot_lua` („Platz|Datei“). Ein Patch hebt das auf, wenn er
   `<Record>.equipArea` jedes Teils neu setzt und jede Lua-Datei mit dem Platz unter gleichem Pfad weiter oben
-  ersetzt (`_still_uses`); der Patch selbst ist dann auch kein `same_spot` mit dem Original (`_slot_fix_keys`)), `same_topic` (Hinweis: Fahren,
+  ersetzt und das Teil dabei nicht auf demselben Platz lässt (`_still_uses`, Übersetzungen zählen nie); der Patch selbst ist dann auch kein `same_spot` mit dem Original (`_slot_fix_keys`)), `same_topic` (Hinweis: Fahren,
   Ripperdoc-Läden, Preise, Verkehr). `overlap.PAIR_KINDS` = Paar-Arten mit „Getrennt testen“ und „Ist gewollt“. Nie ein Fund:
   Übersetzungen, Voraussetzungen (Nexus), gleiche Nexus-Mod, Zusatz mit dem Namen der Haupt-Mod (mehrere Wörter
   oder am Anfang) und Paare aus `overlap_ok.json` („Ist gewollt“, Schlüssel Art + Mods). Fehler darin kosten
   nie die übrige Auswertung (`overlap.run` fängt alles). „Getrennt testen“ = Halbieren mit `only=[a, b]`.
   Mods unter Trennern mit eigenem Zielordner fehlen wie beim Reihenfolge-Check (landen nicht im Spiel).
-  Beim Installieren (`_crash_overlap_after_install`): die eingeschalteten Mods nur aus dem Zwischenspeicher (leer →
-  keine Meldung, z. B. direkt nach einem Wechsel von `overlap_scan._VERSION`, bis die Seite „Reihenfolge“ einmal
-  ausgewertet hat), die neue Mod per `touches` mit Signatur-Prüfung; Glocke ohne Klick-Ziel (die neue Mod ist noch aus). Beim Einschalten (`_after_own_toggle` → `_crash_overlap_after_toggle`, höchstens
+  Beim Installieren (`_crash_overlap_after_install`): die eingeschalteten Mods aus dem Zwischenspeicher, die neue
+  per `touches` mit Signatur-Prüfung; Glocke ohne Klick-Ziel (die neue Mod ist noch aus). Fehlen eingeschaltete Mods
+  im Speicher (nie ausgewertet, neues Profil, neue `_VERSION`), füllt `_crash_overlap_fill` ihn in einem
+  Hintergrund-Thread (`touches` mit Abbruch beim Instanzwechsel), eine `QTimer`-Uhr wartet darauf und holt die
+  Prüfung einmal nach. Beim Einschalten (`_after_own_toggle` → `_crash_overlap_after_toggle`, höchstens
   10 Mods auf einmal) dieselbe Prüfung, auch die neuen untereinander; Glocke mit Klick zur Seite „Reihenfolge“,
   jedes Paar einmal je Sitzung, und in `order_seen.json` vermerkt (die nächste Auswertung klingelt nicht noch
-  einmal). Leerer Zwischenspeicher: diesmal still, `touches` füllt ihn einmal im Hintergrund-Thread.
+  einmal). Ein Lua-Patch zählt hier nur mit Listenplatz über dem Original (`against(..., pos)`).
 - **Frühwarnung** (`cracks`): Ein „Riss“ ist eine Meldungsart aus `knowledge` bei einer Mod in einem Spiel
   (Stärke je Regel in `cracks.LEVELS`; Grafiktreiber, Speicher u. Ä. sind keine Risse). Bei redscript kommt die
   Stufe aus dem Zeilenkopf `[ERROR - …]`/`[WARN - …]`, nie aus Wörtern im Text; `script_error` ist die letzte
