@@ -1174,13 +1174,23 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
   (ohne Schlüssel, 50 Mods je Abfrage, höchstens 10 je Auswertung) nach Beschreibung + Voraussetzungen, merkt
   „ersetzt durch“, „verträgt sich nicht“ (ohne Verneinung) und Voraussetzungen je Mod-Version, höchstens 7 Tage
   (`nexus_replaced.json`). `overlap.check` → `same_spot` (gleiche Stelle, rot bei gleicher Funktion),
-  `replaced_by`, `incompatible`, `same_topic` (Hinweis: Fahren, Ripperdoc-Läden, Preise, Verkehr). Nie ein Fund:
+  `replaced_by`, `incompatible`, `same_slot` (Cyberware-Platz: eine Mod nimmt ihn per eigenem
+  `EquipmentArea.<Name>` mit `enumName: XxxCW` – Raven Gemini 3 auf `FaceCW` –, eine andere legt eigene Teile darauf,
+  `equipArea: EquipmentArea.XxxCW` bzw. Lua `area = "XxxCW"`/`SetFlat(….equipArea, …)`; `Touch.claims/uses`,
+  Herkunft in `slot_records` („Platz|Record“) und `slot_lua` („Platz|Datei“). Ein Patch hebt das auf, wenn er
+  `<Record>.equipArea` jedes Teils neu setzt und jede Lua-Datei mit dem Platz unter gleichem Pfad weiter oben
+  ersetzt (`_still_uses`); der Patch selbst ist dann auch kein `same_spot` mit dem Original (`_slot_fix_keys`)), `same_topic` (Hinweis: Fahren,
+  Ripperdoc-Läden, Preise, Verkehr). `overlap.PAIR_KINDS` = Paar-Arten mit „Getrennt testen“ und „Ist gewollt“. Nie ein Fund:
   Übersetzungen, Voraussetzungen (Nexus), gleiche Nexus-Mod, Zusatz mit dem Namen der Haupt-Mod (mehrere Wörter
   oder am Anfang) und Paare aus `overlap_ok.json` („Ist gewollt“, Schlüssel Art + Mods). Fehler darin kosten
   nie die übrige Auswertung (`overlap.run` fängt alles). „Getrennt testen“ = Halbieren mit `only=[a, b]`.
   Mods unter Trennern mit eigenem Zielordner fehlen wie beim Reihenfolge-Check (landen nicht im Spiel).
-  Beim Installieren (`_crash_overlap_after_install`) nur aus dem Zwischenspeicher, Glocke ohne Klick-Ziel
-  (die neue Mod ist noch aus).
+  Beim Installieren (`_crash_overlap_after_install`): die eingeschalteten Mods nur aus dem Zwischenspeicher (leer →
+  keine Meldung, z. B. direkt nach einem Wechsel von `overlap_scan._VERSION`, bis die Seite „Reihenfolge“ einmal
+  ausgewertet hat), die neue Mod per `touches` mit Signatur-Prüfung; Glocke ohne Klick-Ziel (die neue Mod ist noch aus). Beim Einschalten (`_after_own_toggle` → `_crash_overlap_after_toggle`, höchstens
+  10 Mods auf einmal) dieselbe Prüfung, auch die neuen untereinander; Glocke mit Klick zur Seite „Reihenfolge“,
+  jedes Paar einmal je Sitzung, und in `order_seen.json` vermerkt (die nächste Auswertung klingelt nicht noch
+  einmal). Leerer Zwischenspeicher: diesmal still, `touches` füllt ihn einmal im Hintergrund-Thread.
 - **Frühwarnung** (`cracks`): Ein „Riss“ ist eine Meldungsart aus `knowledge` bei einer Mod in einem Spiel
   (Stärke je Regel in `cracks.LEVELS`; Grafiktreiber, Speicher u. Ä. sind keine Risse). Bei redscript kommt die
   Stufe aus dem Zeilenkopf `[ERROR - …]`/`[WARN - …]`, nie aus Wörtern im Text; `script_error` ist die letzte
@@ -1871,6 +1881,43 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   `#searchPopupInner`, `#searchHit[current="true"]`, `#searchHitIcon`, `#searchHitName` (fett), `#searchHitPlace`,
   `#searchHitEnter`, `#searchPopupEmpty` (auch „… N weitere“), `#forwardingTitle`; Rahmen/Auswahl in Cyberpunk und Cyber-Red überschrieben
   (Cyber-Red: Rahmenkante und Knopf-Hover in `{{r_select}}`).
+- **Verfeinern (seit 18.12.2026):** `mod_search.parse_query(text, names)` zerlegt in `Query(words, without, phrase)`:
+  `-wort` (Minus am Wortanfang, mehr als nur „-“) schließt aus; heißt einer der `names` genau wie der ganze Text
+  (z. B. „-4x- NSFW …“), gilt das Minus nicht. Nur Minus-Wörter: die Box sucht nichts, die Liste blendet nur aus.
+  Minus-Wörter prüft auch die Liste nur gegen die eigene Zeile (Name, Ordner, Autor), Pflicht-Wörter dort auch
+  gegen Kategorie und verknüpfte Übersetzungen (`query_fits(q, target, own)`). Die Ausnahme „ein Name heißt genau
+  so, dann kein Minus“ prüft die Liste mit denselben Namen wie die Box (`mod_search.all_names`, über
+  `proxy.set_known_names` aus `_search_known_names`; nur gebaut, wenn ein „-“ im Text steht).
+  `query_fits` gilt in der Box und im Listenfilter (`proxy._text_query`, zwischengespeichert je Text und
+  Eintragsliste; `set_mod_entries` leert den Speicher, die Liste wird teils an Ort und Stelle geändert). `same_name` vergleicht ohne
+  Groß/klein und doppelte Leerzeichen: `Hit.exact`, genaue Treffer (oder Trenner/Fächer mit genauem Kind) stehen
+  vorn (stabile Sortierung). Box: Marke `#searchHitExact` „✓ genau“; ohne genauen Treffer oben grau
+  `search.no_exact` (`SearchPopup.show_rows(note_text=…)`).
+- **In Mod-Liste zeigen** (Knopf `#searchPopupToList` „In Mod-Liste zeigen: Profil“, nur bei `all`/`shared`, auch
+  Strg+Enter): gilt für die per **Tastatur** gewählte Zeile (`SearchPopup.list_row`; Überfahren mit der Maus zählt
+  nicht, sonst träfe der Weg zum Knopf die unterste Zeile); hat eine eingerückte Zeile keinen Knopf, gilt ihr
+  Trenner darüber (die erste nicht eingerückte Zeile, selbes Profil), sonst ist der Knopf weg (z. B. Kleidung, sie steht in keiner Mod-Liste); Zeilen ohne Profil
+  (Kleiderschrank) haben keinen Knopf (`show_rows(list_texts=…)`). `_search_to_list` wechselt ins Profil
+  (`_search_open_profile`), setzt `_search_in_list` – dann liefert `_search_list_text` den Suchtext auch außerhalb
+  von „Dieses Profil“ – und klappt Mod oder Trenner auf (`_search_reveal`, verknüpfte Übersetzung → Original;
+  ist sie im Filter nicht zu sehen, Toast `search.not_visible`). Der Listenfilter prüft bei einem Original auch
+  Namen und Ordner seiner verknüpften Übersetzungen mit (`proxy.set_translations`, aus
+  `_search_translation_names` bei jedem `_on_filter_changed` und nach `entries_changed` über
+  `_search_entries_changed`, das bei Textfilter auch `invalidateFilter` ruft) – nur solche, die wirklich in seiner
+  Zeile stehen (Original in der Liste, die Übersetzung selbst nicht; nicht fremd, nicht `_owner_hidden`, keine
+  Kette – wie `_translation_links`, das wegen seiner Log-Zeile nicht je Tastendruck läuft); `exact_names` nennt
+  dann ihren Namen. Mods eines Trenner-Treffers, die selbst nicht zum
+  Text passen, haben keinen Knopf (in der gefilterten Liste stünden sie nicht). Weitertippen
+  filtert nur die Liste (Box bleibt zu, Klick ins Feld öffnet sie). Aus: leeres Feld, Wahl wechseln, ✕ der Leiste,
+  oder eine Zeile der Box wählen (normaler Sprung, sonst verdeckte der Filter die Zeile).
+- Leiste `FilterHint` (`widgets/_mod_list/filter_hint.py`, `#modListFilterHint`, `#modListFilterHintText`) über der
+  Liste, solange nach Text gefiltert wird (`_search_update_hint`, auch nach `proxy.entries_changed`): „Liste gefiltert:
+  „…“ · Genau so heißt: X“ bzw. „Keine Mod heißt genau so“ (`proxy.exact_names`: Mods nur, wenn sie der Filter
+  zeigt; Trenner und Unter-Trenner – bei Filter immer zu sehen – mit ihrem Namen ohne Endung). ✕ (`_search_list_off`): im
+  Listen-Modus nur Liste frei (Text bleibt für die Box), bei „Dieses Profil“ Suchfeld leeren.
+- Ziehen ist gesperrt, solange nach Text gefiltert ist (`proxy.has_text_filter` in `startDrag`, Signal
+  `filter_drag_blocked` → Statuszeile `status.modlist_filter_locked`) – zwischen den Treffern liegen versteckte Mods.
+  Nur Anzeige: modlist.txt und active_mods.json bleiben unberührt.
 
 ## 6k. Spiel-Patches (`anvil/core/game_patch.py`, `_mainwindow/game_patch.py` + `game_patch_logs.py`, seit 16.12.2026, nur Cyberpunk 2077)
 
@@ -2352,13 +2399,15 @@ Seit 14.09.2026 (#111, #112).
   eigenen Wert einsortiert.
 - Die Ränge baut `_build_ranks()` einmal je Sortierung aus
   `ModListModel.sort_value()`. Kein Plattenzugriff beim Sortieren.
-- **Verschieben nur bei Priorität aufsteigend.** Die einzige Abfrage dafür ist
+- **Verschieben nur bei Priorität aufsteigend.** Die Abfrage dafür ist
   `is_priority_order()` (Proxy, von `ModListView` durchgereicht). Liefert sie
   `False`, sind gesperrt: Ziehen (`_DropTreeView.startDrag` sendet
   `reorder_blocked` → Hinweis in der Statusleiste), Ablegen von Mod-Zeilen
   (`canDropMimeData`/`dropMimeData` im Proxy) und „In Trenner verschieben"
   (Menüpunkt ausgegraut, `_ctx_move_to_separator` in `_mainwindow/mod_actions.py`
-  bricht ab). Ein Archiv, das
+  bricht ab). Unabhängig davon sperrt `startDrag` nur das **Ziehen** (nicht Ablegen, nicht „In Trenner
+  verschieben“), solange nach einem Suchtext gefiltert ist (`has_text_filter`, Signal `filter_drag_blocked`, 6j);
+  Chip-Filter sperren nicht. Ein Archiv, das
   von außen auf die sortierte Liste fällt, wird normal installiert; die
   Ablagestelle wird ignoriert.
 - Ansichtszeilen immer über `mapToSource` in Quellzeilen umrechnen —
@@ -2937,6 +2986,7 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
    Ablage und kopiert sie nur während des Spiels ins Game-Dir (Overlay: in die Schicht), siehe 6.
 4b. **Eigene Bereiche statt einer Liste** — MO2 zeigt jede Mod in einer einzigen Liste und filtert höchstens. Anvil zieht ganze Mod-Klassen (Frameworks, Charakter-Presets, Kleidung im Kleiderschrank, 6g) in eigene Bereiche unter der Liste. Aus Default geteilte Mods stehen gedämpft in der Liste (6c).
 4c. **Mods hängen voneinander ab (Zusätze im Kleiderschrank)** — In der Referenz ist jede Mod unabhängig; Abhängigkeiten kennt sie nur zwischen Plugins (Masters). Anvil verbindet im Kleiderschrank Zusätze mit ihrer Haupt-Mod (Name, Archive, `modid` der `meta.ini` – nur Ziffern > 0, dieselbe Nummer allein führt nur zu einer Frage) und verteilt und schaltet sie gemeinsam; die Haupt-Mod kann dabei aus Default in den Kleiderschrank wandern (6g „Zusätze“).
+4d. **Ziehen gesperrt bei Suchtext** — Die Referenz lässt auch in der gefilterten Liste ziehen und zeigt nur einen roten Rahmen mit „Filter aufheben“. Anvil sperrt das Ziehen, solange nach Text gefiltert ist (zwischen den Treffern liegen versteckte Mods), und zeigt die Leiste mit ✕ (6j).
 5. **Deploy nur während des Spiels** — Nach dem Spiel räumt Anvil wieder ab; mit „Mods nach
    Spielende liegen lassen“ bleiben Symlinks und Kopien bis zum nächsten Abräumen (kein VFS, das
    beendet wird).
@@ -3453,7 +3503,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 |---|---|---|
 | `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), game_patch + game_patch_logs (Spiel-Patches, Sanduhr, 6k), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), crash_scripts (Glocke „kein Mod-Skript läuft“, 6f), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), body_buttons (Körper-Knöpfe über der Suche, 6h), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
-| `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank) + wardrobe_filter, tree, proxy, delegates, scrollbar, common |
+| `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank) + wardrobe_filter, tree, proxy, delegates, scrollbar, slide_dock, filter_hint (Leiste „Liste gefiltert“), common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
 | `anvil/widgets/profile_cards.py` | `anvil/widgets/_profile_cards/` | inline_edit, drag, widgets (Karte) — Aufbau mit Kästen |
 | `anvil/widgets/profile_bar.py` | `anvil/widgets/_profile_bar/` | inline_edit, drag, styles, widgets — gewohnter Aufbau |
