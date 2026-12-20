@@ -1868,6 +1868,14 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   (`anvil/dialogs/forwarding_dialog.py`, Tabelle Mod | Profile, bei Trenner/Fach eine Zeile je Mod, bei einer
   Haupt-Mod dazu je Zusatz eine, `forwarding_rows`).
 - Kürzel: Strg+K = Suchfeld, Strg+Umschalt+K = Überall. Strg+F bleibt beim Filter.
+- **Mit Update** (seit 20.12.2026, `UPDATE_SCOPES`, im Menü unter einem Strich): `updates_all` (Mod-Listen +
+  Kleiderschrank + Presets), `updates_list` (nur Mod-Listen), `updates_wardrobe` (nur Kleidung, nur mit Kleiderschrank).
+  Die Box geht auch bei **leerem** Feld auf (`_search_has_input`: Wahl wechseln, Klick ins Feld) und zeigt alle Mods,
+  für die `update_info` (dieselbe Regel wie die Spalte Version, „Version überspringen“ wird beachtet: übersprungene Version = kein Update) etwas meldet; Text
+  macht es weniger. `Source.updates` (Ordner → „alt → neu“ bzw. „auf Nexus geändert am …“ bei Art `date`) füllt
+  `_search_updates` nur bei diesen Wahlen. Jede Mod/jedes Preset einmal: beim Besitzer (`owner_of`), sonst im ersten
+  Profil. Kopfzeile „N Mods mit Update“, Fundort ohne Weiterleitungs-Ziel, kein Knopf „In Mod-Liste zeigen“ (für die
+  Liste: „Filter ▾ → Update verfügbar“). Kein Nexus-Abruf – Stand der letzten Update-Prüfung; Frameworks draußen.
 - Lage und Breite: Der Eventfilter hängt auch an den Eltern des Suchfelds (`_SearchKeys.watch`, Eigenschaft
   `searchWatched`) – Fenstergröße, Filter-Leiste, Trennlinien legen die Box neu (`SearchPopup.place`), immer unter
   den ganzen Rahmen (`_search_anchor()`, auch in `show_rows`). Der Knopftext „⌕  Name  ▾“ wird nach dem Platz
