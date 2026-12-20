@@ -1501,6 +1501,8 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
   aus dessen `active_mods.json` (Zeilenfeld `where`, gemalt von `WhereDelegate`, Rolle `WHERE_ROLE`; der
   Text der Zelle bleibt „ebb, eve“ für Suche und Sortieren; Tooltip eine Zeile je Profil). Leer: Hinweis, wie
   man etwas hineinlegt.
+  **Suche „Mit Update“** (`wardrobe_filter.search`, `WardrobePane.set_search`, 6j) wirkt nach dem Filter-Knopf und
+  zeigt nur Kleidung mit Update.
   **Filter** (`_mod_list/wardrobe_filter.py`, Knopf „Filter ▾“ in der Leiste, seit 16.12.2026): Menü mit Haken
   in Fach (Haupt- oder Unterfach), Core-Mods (Haupt-Mods mit Zusätzen), Körper (aus den Markierungen),
   Modder (`nexusAuthor`, sonst `author` der meta.ini; ohne → „Unbekannt“; ab 12 Moddern statt einzelner Menü-Haken ein Kasten `_author_box`
@@ -1843,7 +1845,8 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   und poliert neu – nicht `focus`, das ist eine feste, nur lesbare Qt-Eigenschaft. Der Knopf hat den Eventfilter
   nur dafür (keine Größen-Behandlung). Bildschirmleser: `setAccessibleName` mit vollem Namen. `:hover` und `[fieldFocus="true"]`
   am Rahmen ersetzen die Kante, die sonst `QLineEdit:hover/:focus` zeichnet.
-- **Dieses Profil** filtert die Liste wie immer (`_search_list_text` → `_on_filter_changed`). Alle anderen Wahlen
+- **Dieses Profil** und die drei **Mit Update**-Wahlen filtern die Liste (und den Kleiderschrank) selbst
+  (`_search_list_text` → `_on_filter_changed`, `_search_box_scope` = False). Alle anderen Wahlen
   lassen die Liste ungefiltert und zeigen Treffer in der Box `SearchPopup` (`anvil/widgets/search_popup.py`):
   Kind des Hauptfensters (kein eigenes Fenster – Wayland), nimmt nie den Fokus; Tasten über einen Eventfilter am
   Suchfeld (↑/↓, Enter, Esc; Strg+K per `ShortcutOverride` vor dem Textfeld). 150 ms Verzögerung beim Tippen
@@ -1859,7 +1862,8 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   oder Fach als Treffer bringt alle seine Mods als eingerückte Zeilen mit (ein Hauptfach wie „Kopf & Gesicht“
   auch die Kleider seiner Unterfächer, `Source.subgroups` aus `wardrobe_groups.tree`; Zusätze stehen dort direkt nach
   ihrer Haupt-Mod, nicht in ihrem eigenen Fach). Eine passende Haupt-Mod bringt ihre Zusätze als eingerückte Zeilen mit
-  (`Source.addons`, 6g „Zusätze“); passt nur der Zusatz, steht er allein. Der Ordnername gilt seit 15.12. auch im
+  (`Source.addons`, 6g „Zusätze“); passt nur der Zusatz, steht er allein. Minus-Wörter gelten auch für diese
+  mitgebrachten Zeilen (`_minus_free`: kein Minus-Wort in Name, Ordner, Autor). Der Ordnername gilt seit 15.12. auch im
   normalen Listenfilter (`proxy._entry_matches_filter`).
 - Wahl: Sprung ins Profil (wie ein Klick auf die Profil-Leiste), `ModListView.reveal_mod` klappt Trenner,
   Unter-Trenner und Gruppe über der Mod auf (bei einem Trenner-Treffer nichts darüber). Verknüpfte Übersetzung →
@@ -1868,14 +1872,37 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   (`anvil/dialogs/forwarding_dialog.py`, Tabelle Mod | Profile, bei Trenner/Fach eine Zeile je Mod, bei einer
   Haupt-Mod dazu je Zusatz eine, `forwarding_rows`).
 - Kürzel: Strg+K = Suchfeld, Strg+Umschalt+K = Überall. Strg+F bleibt beim Filter.
-- **Mit Update** (seit 20.12.2026, `UPDATE_SCOPES`, im Menü unter einem Strich): `updates_all` (Mod-Listen +
-  Kleiderschrank + Presets), `updates_list` (nur Mod-Listen), `updates_wardrobe` (nur Kleidung, nur mit Kleiderschrank).
-  Die Box geht auch bei **leerem** Feld auf (`_search_has_input`: Wahl wechseln, Klick ins Feld) und zeigt alle Mods,
-  für die `update_info` (dieselbe Regel wie die Spalte Version, „Version überspringen“ wird beachtet: übersprungene Version = kein Update) etwas meldet; Text
-  macht es weniger. `Source.updates` (Ordner → „alt → neu“ bzw. „auf Nexus geändert am …“ bei Art `date`) füllt
-  `_search_updates` nur bei diesen Wahlen. Jede Mod/jedes Preset einmal: beim Besitzer (`owner_of`), sonst im ersten
-  Profil. Kopfzeile „N Mods mit Update“, Fundort ohne Weiterleitungs-Ziel, kein Knopf „In Mod-Liste zeigen“ (für die
-  Liste: „Filter ▾ → Update verfügbar“). Kein Nexus-Abruf – Stand der letzten Update-Prüfung; Frameworks draußen.
+- **Mit Update** (seit 20.12.2026, `UPDATE_SCOPES`, im Menü unter einem Strich) – keine Box, die Ansicht filtert
+  sofort, auch bei leerem Feld; Text grenzt weiter ein:
+
+  | Wahl | Mod-Liste | Kleiderschrank |
+  |---|---|---|
+  | `updates_all` | nur Mods mit Update | nur Kleidung mit Update |
+  | `updates_list` | nur Mods mit Update | normal |
+  | `updates_wardrobe` (nur mit Kleiderschrank) | normal | nur Kleidung mit Update |
+
+  `_search_apply_updates` (aus `_on_filter_changed`, also auch nach Profilwechsel und Neuladen; bekannte Namen für
+  Minus-Wörter aus `proxy._known_names`, nicht neu gelesen) setzt
+  `proxy.set_only_updates` (prüft `row.update_info` – dieselbe Regel wie die Spalte Version, übersprungene Version =
+  kein Update) und `WardrobePane.set_search(Query | None)` → `wardrobe_filter.search`: nur Zeilen mit `"update"`, ein
+  passender Fach- oder Haupt-Mod-Name bringt deren Kleidung mit Update mit, eine Haupt-Mod ohne Update bleibt als
+  Rahmen für ihre Zusätze mit Update (ein passendes Fach bringt die Zusätze auch mit, wenn ein Minus-Wort die Haupt-Mod
+  ausschließt), leere Fächer fallen weg, bei der Suche ist alles aufgeklappt (der gemerkte Klapp-Zustand bleibt);
+  Wechsel auf `updates_all`/`updates_wardrobe` klappt den Bereich auf (`bar.expand`; nicht, wenn er versteckt ist – der Klapp-Zustand gilt für alle Spiele). Hinweis „Nur
+  Kleidung mit Update“ bzw. „Keine passende Kleidung mit Update“. Leiste über der Liste: „Nur Mods mit Update“
+  (+ Text); ihr ✕ leert das Feld und schaltet auf „Dieses Profil“ zurück. Die Wahl wird gemerkt, gilt aber nach
+  einem Neustart nicht (Start mit „Dieses Profil“ – ein Filter, der fast alles versteckt, sähe aus wie verlorene Mods). Kein Nexus-Abruf – Stand der letzten
+  Update-Prüfung; Frameworks und Presets bleiben in ihren Bereichen.
+- **Leere Trenner fallen weg – bei jedem Filter** (Text, Mit Update, Filter-Knopf; seit 20.12.2026,
+  `proxy._row_visible`): Ein (Unter-)Trenner ist nur zu sehen, wenn in seinem Block (bis zum nächsten Trenner;
+  beim Unter-Trenner bis zum nächsten Trenner oder Unter-Trenner) eine Mod durchkommt. Passt der **sichtbare** Name
+  eines Trenners zum Text (`_sep_name_fits`: nur der Name ohne „_separator“, nur mit echten Suchwörtern – „-wort“
+  allein passt auf keinen), kommen alle seine Mods mit (Minus-Wörter und die übrigen Filter gelten für sie weiter);
+  ein passender Unter-Trenner hält seinen Trenner. Ist neben dem Text noch ein anderer Filter aktiv, bleibt auch ein
+  passender Trenner nur stehen, wenn darunter eine Mod durchkommt. Je Zeile Trenner/Unter-Trenner darüber:
+  Zwischenspeicher `_parents` (geleert mit `_ranks`). Weil Qt bei `dataChanged` nur die geänderte Zeile neu
+  prüft, filtert der Proxy bei aktivem Filter einmal gebündelt neu (`_refilter_timer`; nicht bei reinen
+  Aussehens-Rollen `_LOOK_ROLES`).
 - Lage und Breite: Der Eventfilter hängt auch an den Eltern des Suchfelds (`_SearchKeys.watch`, Eigenschaft
   `searchWatched`) – Fenstergröße, Filter-Leiste, Trennlinien legen die Box neu (`SearchPopup.place`), immer unter
   den ganzen Rahmen (`_search_anchor()`, auch in `show_rows`). Der Knopftext „⌕  Name  ▾“ wird nach dem Platz
@@ -1916,17 +1943,18 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   `_search_entries_changed`, das bei Textfilter auch `invalidateFilter` ruft) – nur solche, die wirklich in seiner
   Zeile stehen (Original in der Liste, die Übersetzung selbst nicht; nicht fremd, nicht `_owner_hidden`, keine
   Kette – wie `_translation_links`, das wegen seiner Log-Zeile nicht je Tastendruck läuft); `exact_names` nennt
-  dann ihren Namen. Mods eines Trenner-Treffers, die selbst nicht zum
-  Text passen, haben keinen Knopf (in der gefilterten Liste stünden sie nicht). Weitertippen
+  dann ihren Namen. Auch die Mods eines Trenner-Treffers haben den Knopf
+  (die gefilterte Liste zeigt sie mit ihrem Trenner). Weitertippen
   filtert nur die Liste (Box bleibt zu, Klick ins Feld öffnet sie). Aus: leeres Feld, Wahl wechseln, ✕ der Leiste,
   oder eine Zeile der Box wählen (normaler Sprung, sonst verdeckte der Filter die Zeile).
 - Leiste `FilterHint` (`widgets/_mod_list/filter_hint.py`, `#modListFilterHint`, `#modListFilterHintText`) über der
-  Liste, solange nach Text gefiltert wird (`_search_update_hint`, auch nach `proxy.entries_changed`): „Liste gefiltert:
-  „…“ · Genau so heißt: X“ bzw. „Keine Mod heißt genau so“ (`proxy.exact_names`: Mods nur, wenn sie der Filter
-  zeigt; Trenner und Unter-Trenner – bei Filter immer zu sehen – mit ihrem Namen ohne Endung). ✕ (`_search_list_off`): im
+  Liste, solange nach Text oder „Mit Update“ gefiltert wird (`_search_update_hint`, auch nach `proxy.entries_changed`):
+  „Nur Mods mit Update“ · „Liste gefiltert: „…“ · Genau so heißt: X“ bzw. „Keine Mod heißt genau so“
+  (`proxy.exact_names`: Mods und Trenner nur, wenn der Filter sie zeigt; Trenner mit ihrem Namen ohne Endung). ✕ (`_search_list_off`): im
   Listen-Modus nur Liste frei (Text bleibt für die Box), bei „Dieses Profil“ Suchfeld leeren.
-- Ziehen ist gesperrt, solange nach Text gefiltert ist (`proxy.has_text_filter` in `startDrag`, Signal
-  `filter_drag_blocked` → Statuszeile `status.modlist_filter_locked`) – zwischen den Treffern liegen versteckte Mods.
+- Ziehen ist gesperrt, solange **irgendein** Filter aktiv ist (`proxy.has_filter` in `startDrag`: Text, Mit Update,
+  Filter-Knopf; Signal `filter_drag_blocked` → Statuszeile `status.modlist_filter_locked`) – zwischen den Treffern
+  liegen versteckte Mods und Trenner; eine Mod fiele sonst in einen unsichtbaren Trenner.
   Nur Anzeige: modlist.txt und active_mods.json bleiben unberührt.
 
 ## 6k. Spiel-Patches (`anvil/core/game_patch.py`, `_mainwindow/game_patch.py` + `game_patch_logs.py`, seit 16.12.2026, nur Cyberpunk 2077)
@@ -2416,8 +2444,8 @@ Seit 14.09.2026 (#111, #112).
   (`canDropMimeData`/`dropMimeData` im Proxy) und „In Trenner verschieben"
   (Menüpunkt ausgegraut, `_ctx_move_to_separator` in `_mainwindow/mod_actions.py`
   bricht ab). Unabhängig davon sperrt `startDrag` nur das **Ziehen** (nicht Ablegen, nicht „In Trenner
-  verschieben“), solange nach einem Suchtext gefiltert ist (`has_text_filter`, Signal `filter_drag_blocked`, 6j);
-  Chip-Filter sperren nicht. Ein Archiv, das
+  verschieben“), solange irgendein Filter aktiv ist (`has_filter`: Text, Mit Update, Filter-Knopf; Signal
+  `filter_drag_blocked`, 6j) – leere Trenner sind dann versteckt. Ein Archiv, das
   von außen auf die sortierte Liste fällt, wird normal installiert; die
   Ablagestelle wird ignoriert.
 - Ansichtszeilen immer über `mapToSource` in Quellzeilen umrechnen —
@@ -2996,7 +3024,8 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
    Ablage und kopiert sie nur während des Spiels ins Game-Dir (Overlay: in die Schicht), siehe 6.
 4b. **Eigene Bereiche statt einer Liste** — MO2 zeigt jede Mod in einer einzigen Liste und filtert höchstens. Anvil zieht ganze Mod-Klassen (Frameworks, Charakter-Presets, Kleidung im Kleiderschrank, 6g) in eigene Bereiche unter der Liste. Aus Default geteilte Mods stehen gedämpft in der Liste (6c).
 4c. **Mods hängen voneinander ab (Zusätze im Kleiderschrank)** — In der Referenz ist jede Mod unabhängig; Abhängigkeiten kennt sie nur zwischen Plugins (Masters). Anvil verbindet im Kleiderschrank Zusätze mit ihrer Haupt-Mod (Name, Archive, `modid` der `meta.ini` – nur Ziffern > 0, dieselbe Nummer allein führt nur zu einer Frage) und verteilt und schaltet sie gemeinsam; die Haupt-Mod kann dabei aus Default in den Kleiderschrank wandern (6g „Zusätze“).
-4d. **Ziehen gesperrt bei Suchtext** — Die Referenz lässt auch in der gefilterten Liste ziehen und zeigt nur einen roten Rahmen mit „Filter aufheben“. Anvil sperrt das Ziehen, solange nach Text gefiltert ist (zwischen den Treffern liegen versteckte Mods), und zeigt die Leiste mit ✕ (6j).
+4d. **Ziehen gesperrt bei Filter** — Die Referenz lässt auch in der gefilterten Liste ziehen und zeigt nur einen roten Rahmen mit „Filter aufheben“. Anvil sperrt das Ziehen, solange irgendein Filter aktiv ist (Text, Mit Update, Filter-Knopf – zwischen den Treffern liegen versteckte Mods und Trenner), und zeigt bei Text/Mit Update die Leiste mit ✕ (6j).
+4e. **Passender Trenner bringt seine Mods mit** — In der Referenz bleibt ein Trenner beim Filtern stehen, wenn er selbst oder eines seiner Kinder passt; seine übrigen Mods bleiben aber versteckt (dazu eine Wahl Trenner filtern/immer zeigen/immer verstecken). Anvil zeigt bei passendem Trenner-Namen alle seine Mods (Marcs Wunsch 20.12.2026: wer einen Trenner sucht, will seinen Inhalt sehen) und versteckt Trenner ohne passende Mod immer – keine eigene Wahl (6j).
 5. **Deploy nur während des Spiels** — Nach dem Spiel räumt Anvil wieder ab; mit „Mods nach
    Spielende liegen lassen“ bleiben Symlinks und Kopien bis zum nächsten Abräumen (kein VFS, das
    beendet wird).
