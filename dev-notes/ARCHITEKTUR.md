@@ -1940,7 +1940,7 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   ist sie im Filter nicht zu sehen, Toast `search.not_visible`). Der Listenfilter prüft bei einem Original auch
   Namen und Ordner seiner verknüpften Übersetzungen mit (`proxy.set_translations`, aus
   `_search_translation_names` bei jedem `_on_filter_changed` und nach `entries_changed` über
-  `_search_entries_changed`, das bei Textfilter auch `invalidateFilter` ruft) – nur solche, die wirklich in seiner
+  `_search_entries_changed`, das bei jedem Filter auch `invalidateFilter` ruft) – nur solche, die wirklich in seiner
   Zeile stehen (Original in der Liste, die Übersetzung selbst nicht; nicht fremd, nicht `_owner_hidden`, keine
   Kette – wie `_translation_links`, das wegen seiner Log-Zeile nicht je Tastendruck läuft); `exact_names` nennt
   dann ihren Namen. Auch die Mods eines Trenner-Treffers haben den Knopf
@@ -1952,10 +1952,19 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   „Nur Mods mit Update“ · „Liste gefiltert: „…“ · Genau so heißt: X“ bzw. „Keine Mod heißt genau so“
   (`proxy.exact_names`: Mods und Trenner nur, wenn der Filter sie zeigt; Trenner mit ihrem Namen ohne Endung). ✕ (`_search_list_off`): im
   Listen-Modus nur Liste frei (Text bleibt für die Box), bei „Dieses Profil“ Suchfeld leeren.
-- Ziehen ist gesperrt, solange **irgendein** Filter aktiv ist (`proxy.has_filter` in `startDrag`: Text, Mit Update,
-  Filter-Knopf; Signal `filter_drag_blocked` → Statuszeile `status.modlist_filter_locked`) – zwischen den Treffern
-  liegen versteckte Mods und Trenner; eine Mod fiele sonst in einen unsichtbaren Trenner.
-  Nur Anzeige: modlist.txt und active_mods.json bleiben unberührt.
+- Ziehen geht auch gefiltert (seit 21.12.2026, Marc: Treffer per Hand in einen Unter-Trenner schieben). Zwischen
+  den Treffern liegen versteckte Mods und Trenner; Qt legte vor die **nächste sichtbare** Zeile, die Mod fiele dann
+  in einen unsichtbaren Trenner. Darum rechnet `proxy.dropMimeData` bei `has_filter()` die Stelle selbst
+  (`_filtered_drop_row`, gezogene Zeilen aus `_rows_in`): direkt **unter die sichtbare Zeile darüber**
+  (Trenner/Unter-Trenner → Anfang seines Blocks; ins Leere → hinter die letzte); ganz oben → ab Quellzeile 0 (vor der
+  ersten sichtbaren Zeile läge sonst ein versteckter Trenner). Ein gezogener Trenner springt – auch ganz oben – über
+  die versteckten Zeilen dahinter bis zur nächsten sichtbaren Zeile oder zum nächsten (versteckten) Trenner – bei einem
+  Unter-Trenner auch Unter-Trenner –, sonst schluckte er sie (z. B. freie Mods am Listenanfang); zwischen Gruppen-Kopf
+  und versteckte Mitglieder derselben Gruppe kommt nichts (`group_name` der Quellzeilen). Stehen die gezogenen Zeilen
+  sichtbar am Stück und wird in oder direkt an diesem Stück losgelassen (eine oder mehrere; bei mehreren zählen nur
+  Mods, mitgewählte Trenner bewegt das Modell nicht): nichts (-1, `False`).
+  Danach `_refilter_timer`; `_search_entries_changed` filtert bei jedem Filter neu. Versteckte Zeilen bleiben, wo
+  sie sind; geschrieben wird wie beim normalen Ziehen (`_on_mods_reordered` → modlist.txt).
 
 ## 6k. Spiel-Patches (`anvil/core/game_patch.py`, `_mainwindow/game_patch.py` + `game_patch_logs.py`, seit 16.12.2026, nur Cyberpunk 2077)
 
@@ -2443,9 +2452,7 @@ Seit 14.09.2026 (#111, #112).
   `reorder_blocked` → Hinweis in der Statusleiste), Ablegen von Mod-Zeilen
   (`canDropMimeData`/`dropMimeData` im Proxy) und „In Trenner verschieben"
   (Menüpunkt ausgegraut, `_ctx_move_to_separator` in `_mainwindow/mod_actions.py`
-  bricht ab). Unabhängig davon sperrt `startDrag` nur das **Ziehen** (nicht Ablegen, nicht „In Trenner
-  verschieben“), solange irgendein Filter aktiv ist (`has_filter`: Text, Mit Update, Filter-Knopf; Signal
-  `filter_drag_blocked`, 6j) – leere Trenner sind dann versteckt. Ein Archiv, das
+  bricht ab). Ein Filter sperrt nichts: gefiltert legt `_filtered_drop_row` unter die sichtbare Zeile darüber (6j). Ein Archiv, das
   von außen auf die sortierte Liste fällt, wird normal installiert; die
   Ablagestelle wird ignoriert.
 - Ansichtszeilen immer über `mapToSource` in Quellzeilen umrechnen —
@@ -3024,7 +3031,7 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
    Ablage und kopiert sie nur während des Spiels ins Game-Dir (Overlay: in die Schicht), siehe 6.
 4b. **Eigene Bereiche statt einer Liste** — MO2 zeigt jede Mod in einer einzigen Liste und filtert höchstens. Anvil zieht ganze Mod-Klassen (Frameworks, Charakter-Presets, Kleidung im Kleiderschrank, 6g) in eigene Bereiche unter der Liste. Aus Default geteilte Mods stehen gedämpft in der Liste (6c).
 4c. **Mods hängen voneinander ab (Zusätze im Kleiderschrank)** — In der Referenz ist jede Mod unabhängig; Abhängigkeiten kennt sie nur zwischen Plugins (Masters). Anvil verbindet im Kleiderschrank Zusätze mit ihrer Haupt-Mod (Name, Archive, `modid` der `meta.ini` – nur Ziffern > 0, dieselbe Nummer allein führt nur zu einer Frage) und verteilt und schaltet sie gemeinsam; die Haupt-Mod kann dabei aus Default in den Kleiderschrank wandern (6g „Zusätze“).
-4d. **Ziehen gesperrt bei Filter** — Die Referenz lässt auch in der gefilterten Liste ziehen und zeigt nur einen roten Rahmen mit „Filter aufheben“. Anvil sperrt das Ziehen, solange irgendein Filter aktiv ist (Text, Mit Update, Filter-Knopf – zwischen den Treffern liegen versteckte Mods und Trenner), und zeigt bei Text/Mit Update die Leiste mit ✕ (6j).
+4d. **Ziehen bei Filter mit fester Ablage-Regel** — Die Referenz lässt in der gefilterten Liste ziehen und zeigt einen roten Rahmen mit „Filter aufheben“. Anvil lässt auch ziehen, rechnet die Stelle aber selbst (`_filtered_drop_row`: unter die sichtbare Zeile darüber; ganz oben an den Listenanfang; gezogene Trenner hinter versteckte Zeilen; nicht in Gruppen hinein; an eigener Stelle nichts), damit nichts in einen versteckten Trenner fällt und kein Trenner versteckte Mods schluckt; bei Text/Mit Update steht die Leiste mit ✕ (6j). (18.–20.12.2026 war Ziehen beim Filtern gesperrt.)
 4e. **Passender Trenner bringt seine Mods mit** — In der Referenz bleibt ein Trenner beim Filtern stehen, wenn er selbst oder eines seiner Kinder passt; seine übrigen Mods bleiben aber versteckt (dazu eine Wahl Trenner filtern/immer zeigen/immer verstecken). Anvil zeigt bei passendem Trenner-Namen alle seine Mods (Marcs Wunsch 20.12.2026: wer einen Trenner sucht, will seinen Inhalt sehen) und versteckt Trenner ohne passende Mod immer – keine eigene Wahl (6j).
 5. **Deploy nur während des Spiels** — Nach dem Spiel räumt Anvil wieder ab; mit „Mods nach
    Spielende liegen lassen“ bleiben Symlinks und Kopien bis zum nächsten Abräumen (kein VFS, das
