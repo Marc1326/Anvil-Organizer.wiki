@@ -775,7 +775,8 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
   den alten stünde Default beim Wechsel nach Default in falscher Reihenfolge.
 - **Umbenennen/Löschen:** `rename_mod_globally()` / `remove_mod_globally()` und
   `_on_profile_renamed()` / `_on_profile_deleted()` ziehen die Datei mit. Ein
-  umbenannter Trenner behält seine Endung `_separator` (`_rename_mod_folder`);
+  umbenannter Trenner behält seine Endung `_separator` (`_rename_mod_folder`; ist der Name vergeben,
+  still mit Nummer, siehe 8 „Gleichnamige Trenner“);
   wird trotzdem ein Trenner zur Mod, wechselt sein Eintrag nach `mods`.
   `_on_profile_created()` und `_on_profile_renamed()` entfernen den neuen Namen
   vorher aus der Datei, damit ein Profil nichts von einem früheren gleichen Namens erbt.
@@ -2419,6 +2420,21 @@ ziehen sich gegenseitig nach, andere Profile ziehen in Default Verschobenes nach
   - Gruppen dürfen keine Unter-Trenner-Grenze überschreiten. Sammlungen exportieren ihn als Trenner
     mit vollem Ordnernamen. Fremde Namen auf `_subseparator` werden entschärft (`clean_name`).
   - BG3 hat keine Unter-Trenner (`_ctx_create_subseparator` bricht ab).
+- **Gleichnamige Trenner** (seit 21.12.2026, Marc: je Bereich ein Unter-Trenner „deaktiviert“): Der Name ist
+  der Ordner, also eindeutig. Ist er vergeben, bekommt der neue Ordner still eine Nummer –
+  `deaktiviert~2_subseparator`, dann `~3` (`subseparators.free_folder`: Anlegen von Trenner, Unter-Trenner und
+  Preset-Trenner, Umbenennen; dort zählt der eigene alte Ordner als frei – gleicher Ordner zieht nur den
+  meta.ini-Namen nach). Angezeigt wird die Nummer nie: einzige Stelle ist `subseparators.separator_display`
+  (`mod_list_io.separator_label` und `mod_search.separator_label` rufen sie, `mod_entry` über
+  `separator_label`); Lösch-Rückfrage, Statuszeilen, Updates-Fenster und Crash-Helper zeigen `separator_label`.
+  Trenner-Namen auf `~Zahl` lehnt `_separator_number_ok` ab (`dialog.separator_number_name`, beim Umbenennen
+  nach dem Abschneiden der Endung) – nur bei Trennern, Mods dürfen so heißen. Sammlungen exportieren und
+  importieren den Ordnernamen samt Nummer (Rundweg; andere Programme zeigen „HUD~2“). Wo gleiche Namen
+  nebeneinander stehen, nummeriert `subseparators.number_duplicates` die Haupt-Trenner: „HUD (2)“ (zählt weiter, wenn es den Namen schon gibt) (Profil
+  verschieben mit Trennerwahl, In Trenner verschieben, Default-Fenster; Unter-Trenner stehen dort unter ihrem
+  Trenner). Die Suche-Box zeigt bei einem Unter-Trenner seinen Trenner. Verglichen wird immer über den Ordner
+  (Crash-Helper „Mod wechselt den Trenner“: `separator_of(…, folder=True)`). Der BG3-Zweig bleibt bei
+  „existiert bereits“.
 
 ---
 
@@ -3033,6 +3049,9 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
 4c. **Mods hängen voneinander ab (Zusätze im Kleiderschrank)** — In der Referenz ist jede Mod unabhängig; Abhängigkeiten kennt sie nur zwischen Plugins (Masters). Anvil verbindet im Kleiderschrank Zusätze mit ihrer Haupt-Mod (Name, Archive, `modid` der `meta.ini` – nur Ziffern > 0, dieselbe Nummer allein führt nur zu einer Frage) und verteilt und schaltet sie gemeinsam; die Haupt-Mod kann dabei aus Default in den Kleiderschrank wandern (6g „Zusätze“).
 4d. **Ziehen bei Filter mit fester Ablage-Regel** — Die Referenz lässt in der gefilterten Liste ziehen und zeigt einen roten Rahmen mit „Filter aufheben“. Anvil lässt auch ziehen, rechnet die Stelle aber selbst (`_filtered_drop_row`: unter die sichtbare Zeile darüber; ganz oben an den Listenanfang; gezogene Trenner hinter versteckte Zeilen; nicht in Gruppen hinein; an eigener Stelle nichts), damit nichts in einen versteckten Trenner fällt und kein Trenner versteckte Mods schluckt; bei Text/Mit Update steht die Leiste mit ✕ (6j). (18.–20.12.2026 war Ziehen beim Filtern gesperrt.)
 4e. **Passender Trenner bringt seine Mods mit** — In der Referenz bleibt ein Trenner beim Filtern stehen, wenn er selbst oder eines seiner Kinder passt; seine übrigen Mods bleiben aber versteckt (dazu eine Wahl Trenner filtern/immer zeigen/immer verstecken). Anvil zeigt bei passendem Trenner-Namen alle seine Mods (Marcs Wunsch 20.12.2026: wer einen Trenner sucht, will seinen Inhalt sehen) und versteckt Trenner ohne passende Mod immer – keine eigene Wahl (6j).
+4f. **Gleichnamige Trenner** — Die Referenz lehnt einen zweiten Trenner mit gleichem Namen ab. Anvil legt ihn mit
+   stiller Nummer im Ordnernamen an (`deaktiviert~2_subseparator`) und zeigt sie nie (siehe 8) – Marc will je
+   Bereich einen Unter-Trenner „deaktiviert“. In der modlist.txt steht der Ordnername samt Nummer.
 5. **Deploy nur während des Spiels** — Nach dem Spiel räumt Anvil wieder ab; mit „Mods nach
    Spielende liegen lassen“ bleiben Symlinks und Kopien bis zum nächsten Abräumen (kein VFS, das
    beendet wird).
