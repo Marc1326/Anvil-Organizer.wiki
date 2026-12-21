@@ -58,11 +58,20 @@ Anvil Organizer ist ein nativer Linux Mod Manager, inspiriert von MO2 (Mod Organ
 │   │   ├── groups.json           # Mod-Gruppen in Trennern
 │   │   ├── shared_mods.json      # NUR in Default: Mods für andere Profile (siehe 6c)
 │   │   ├── mod_owners.json       # NUR in Default: welche Mod welchem Profil gehört (siehe 6d)
+│   │   ├── main_profile.json     # NUR in Default: Profile „Im Spiel“ (Haupt-Profil, 6l;
+│   │   │                         #   .off = abgeschaltet, ruht)
+│   │   ├── body_memory.json      # NUR in Default: An/Aus je Körper (6l)
 │   │   └── game_settings/        # Kopie der Spiel-INIs des Profils (siehe 7c)
 │   ├── Vanilla/
 │   │   ├── modlist.txt
 │   │   └── active_mods.json
+│   ├── Kleiderschrank/           # Nur mit Haupt-Profil (6l): besitzt alle Kleidung
+│   │   ├── wardrobe_ids.json     # Körper-IDs: Kleidung je Körper + gemerktes An/Aus
+│   │   └── wardrobe_places.json  # Fach je Kleidung (zuletzt gesehen)
+│   ├── profiles_order.json       # Reihenfolge der Profil-Leiste (mit Haupt-Profil = Priorität)
 │   └── ...
+├── .haupt/                       # Haupt-Profil (6l): errechnete modlist.txt + active_mods.json,
+│                                 #   game_settings/; neben einem eigenen Profil-Ordner .haupt-<Name>
 ├── .downloads/                   # Heruntergeladene Archive
 ├── .backups/                     # Sicherungen backup_JJJJ_MM_TT_hh_mm_ss.zip (höchstens 10, siehe 7b;
 │                                 #   Ausnahme: Kleiderschrank räumt nicht auf, 6g),
@@ -640,6 +649,8 @@ schriebe man sie in dessen Ordner hinein.
 
 ## 6c. Mods aus Default in anderen Profilen (`anvil/core/shared_mods.py`, seit 29.11.2026)
 
+> **Mit Haupt-Profil (6l, Cyberpunk mit getrennten Profilen)** gilt dieser Abschnitt nur noch zum Teil – siehe 6l.
+
 Im Profil **Default** gibt es per Rechtsklick „In Profilen aktivieren …“
 (`_ctx_share_to_profiles` in `anvil/_mainwindow/shared.py`, Dialog
 `anvil/dialogs/share_profiles_dialog.py`): je Profil ein Schiebe-Schalter wie in der
@@ -793,6 +804,8 @@ bleibt unverändert, solange man den Schalter nicht anfasst. In anderen Profilen
 ---
 
 ## 6d. Profile trennen (`anvil/core/mod_owners.py`, seit 29.11.2026)
+
+> **Mit Haupt-Profil (6l, Cyberpunk mit getrennten Profilen)** gilt dieser Abschnitt nur noch zum Teil – siehe 6l.
 
 Schalter pro Instanz: `separate_profiles` in `.anvil.ini` (Einstellungen → Allgemein,
 Profil-Standardeinstellungen), anfangs **aus**. Aus: alles wie vorher, jedes Profil zeigt alle Mods.
@@ -1314,6 +1327,8 @@ Eigenes Fenster (☰ bzw. Werkzeuge → „Crash-Helper …“), nur sichtbar, w
 
 ## 6g. Kleiderschrank (`anvil/core/wardrobe.py`, `wardrobe_scan.py`, `wardrobe_kind.py`, `wardrobe_groups.py`, `wardrobe_addons.py`, seit 12.12.2026, nur Cyberpunk 2077)
 
+> **Mit Haupt-Profil (6l, Cyberpunk mit getrennten Profilen)** gilt dieser Abschnitt nur noch zum Teil – siehe 6l.
+
 Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Profilen“): sie liegt in allen Profilen, deren Körper passt
 (EBB, EBBP, EVE, Solo, Angel …), und steht dort nicht in der Mod-Liste, sondern nur im Bereich
 „Kleiderschrank“. Die Körper-Mods bleiben in ihren Profilen – Anvil verschiebt keine Körper.
@@ -1617,6 +1632,8 @@ Kleidung ist eine **Mod in mehreren Profilen** (6d, „Eine Mod in mehreren Prof
 
 ## 6h. Körper wählen (`anvil/core/body_choice.py`, `_mainwindow/body_choice.py`, seit 13.12.2026, nur mit Kleiderschrank)
 
+> **Mit Haupt-Profil (6l, Cyberpunk mit getrennten Profilen)** gilt dieser Abschnitt nur noch zum Teil – siehe 6l.
+
 Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB, EBBP, EBBP RB); an ist genau eine.
 
 - **Familien** (`wardrobe.FAMILIES`, `family_of`): Hyst = EBB, EBBP, EBBN je mit RB, dazu Angel (vom selben Modder: wechselbar, aber eigene Kleidung, Marc 13.12.) · Solo = Solo, Solo Small ·
@@ -1889,7 +1906,7 @@ Ein Profil darf **mehrere Körper-Mods einer Familie** haben (z. B. EBB, EBB RB,
   passender Fach- oder Haupt-Mod-Name bringt deren Kleidung mit Update mit, eine Haupt-Mod ohne Update bleibt als
   Rahmen für ihre Zusätze mit Update (ein passendes Fach bringt die Zusätze auch mit, wenn ein Minus-Wort die Haupt-Mod
   ausschließt), leere Fächer fallen weg, bei der Suche ist alles aufgeklappt (der gemerkte Klapp-Zustand bleibt);
-  Wechsel auf `updates_all`/`updates_wardrobe` klappt den Bereich auf (`bar.expand`; nicht, wenn er versteckt ist – der Klapp-Zustand gilt für alle Spiele). Hinweis „Nur
+  Wechsel auf `updates_all`/`updates_wardrobe` klappt den Bereich auf (`bar.expand`; nicht, wenn er versteckt ist – der Klapp-Zustand gilt für alle Spiele; mit Haupt-Profil nur `updates_wardrobe`, siehe 6l). Hinweis „Nur
   Kleidung mit Update“ bzw. „Keine passende Kleidung mit Update“. Leiste über der Liste: „Nur Mods mit Update“
   (+ Text); ihr ✕ leert das Feld und schaltet auf „Dieses Profil“ zurück. Die Wahl wird gemerkt, gilt aber nach
   einem Neustart nicht (Start mit „Dieses Profil“ – ein Filter, der fast alles versteckt, sähe aus wie verlorene Mods). Kein Nexus-Abruf – Stand der letzten
@@ -2059,6 +2076,61 @@ Plugin-Attribut `GamePatchWatch = True` (nur `game_cyberpunk2077.py`); BG3 bleib
   dem neuen Patch stehen sie zu Unrecht in der Liste; Abstürze wie VNS (geladen, dann „Failed to find the address“)
   erkennt das Log nicht.
 
+## 6l. Haupt-Profil, Kleiderschrank-Profil, Körper-IDs (`anvil/core/main_profile.py`, `body_memory.py`, `wardrobe_places.py`, `wardrobe_ids.py`, seit 21.12.2026, nur Cyberpunk 2077)
+
+Gilt nur bei getrennten Profilen (6d) und nur für Spiele ohne `plugins.txt`, deren Plugin
+`GameModsInSeveralProfiles` setzt (heute Cyberpunk; `_MainProfileMixin._main_on()`). Andere Spiele
+behalten Kopplung und Teilen (6c/6d) unverändert – der Code dafür bleibt.
+
+- **Haupt-Profil = die Liste, die ins Spiel geht.** Kein echtes Profil: liegt neben dem Profil-Ordner in
+  `.haupt/` (`main_dir()`; bei einem eigenen Profil-Ordner `.haupt-<Ordnername>`, damit zwei Instanzen sich
+  keins teilen; ein verlinkter Profil-Ordner zählt am Ziel des Links), mit `modlist.txt` + `active_mods.json`,
+  geschrieben nur von `main_profile.rebuild()` über `write_plain_modlist()`. Ausgerollt wird es über den
+  Profilnamen `main_profile_name()` = `../.haupt` (alle Ausroll-Wege lesen `profiles_dir / profile_name`).
+- **Aufbau (`compute()`):** Default zuerst (gewinnt immer), dann die fürs Spiel aktivierten Profile in der
+  Reihenfolge der Profil-Leiste (`profiles_order.json`), das obere gewinnt; das Profil „Kleiderschrank“
+  immer zuletzt (`wardrobe_last()`). Je Profil nur eingeschaltete Mods und die Trenner, unter denen etwas
+  an ist. Eine Mod, die ein höheres Profil schon bringt, kommt nicht noch einmal.
+- **Aktivierte Profile:** `.profiles/Default/main_profile.json` (`active`), damit es mit in die Sicherung
+  geht. Ihr Dasein ist der Schalter (`in_use()`): „Auch in Profil“ (6d) gilt nicht mehr. Mit
+  `use_main_profile=false` in der `.anvil.ini` ruht sie als `main_profile.json.off` (`pause()`), beim
+  Wiedereinschalten kommt sie zurück. Schalter „Im Spiel“ an jeder Profil-Karte (Aufbau mit Kästen); im
+  gewohnten Aufbau per Rechtsklick auf den Reiter („Im Spiel“, „Haupt-Profil ansehen“), ein Punkt ● vor
+  dem Namen zeigt, was ins Spiel geht.
+- **Ansicht:** Karte „Haupt-Profil“ ganz oben, nur ansehen (kein Ziehen, Schalten, Rechtsklick-Ändern;
+  Installieren springt ins offene Profil zurück). Über ▾ neben PROFILE ausblendbar (QSettings
+  `profiles/main_hidden`). Neuaufbau vor jedem Start und nach jeder Änderung.
+- **Spiel-Einstellungen** (local INIs) gehören dem Haupt-Profil (`.haupt/game_settings`).
+- **Kopplung entfällt:** „Koppeln mit“, „In Profilen aktivieren“, „Auch in Profil“ und das Fenster
+  „Default für neues Profil“ sind im Haupt-Profil-Modus aus. Jede Mod gehört genau einem Profil.
+- **Körper (`body_memory.py`, `_mainwindow/body_sleep.py`):** Alle Körper liegen in Default, nur der
+  eingeschaltete steht in der Liste, „Alle zeigen“ holt die anderen grau zurück. Je Körper merkt
+  `Default/body_memory.json` das An/Aus der übrigen Default-Mods (ohne Kleidung, Körper, Trenner).
+- **Kleiderschrank als Profil (`_mainwindow/wardrobe_profile.py`):** festes Profil „Kleiderschrank“ ganz
+  unten (`wardrobe_last()`, nur mit Haupt-Profil), nicht verschieb-/lösch-/umbenennbar, ohne eigene Karte
+  bzw. eigenen Reiter, besitzt alle Kleidung. Der Ordnername bleibt deutsch, gezeigt wird `tr("wardrobe.title")`. Fächer sind Trenner, Unter-Fächer
+  Unter-Trenner, Zusätze stehen unter ihrer Haupt-Mod; Plätze in
+  `.profiles/Kleiderschrank/wardrobe_places.json`, Regeln in `wardrobe_places.py`. Angezeigt wird er als
+  Bereich unter der Mod-Liste (`_mainwindow/wardrobe_pane_main.py`), der beim Aufklappen bis unter die
+  Suche reicht; er liest und schreibt direkt `Kleiderschrank/active_mods.json`. „Fach umbenennen“ im
+  Bereich benennt das Fach um wie ohne Haupt-Profil (`rename_state`, Filter, Log) und danach seinen Trenner
+  (`_wardrobe_group_separator()` → `_rename_mod_folder_to(…, wardrobe_check=False)`, Ordner =
+  `folder_part()`, „/“ erlaubt); die gemerkten Plätze ziehen mit; scheitert der Ordner, geht das Fach zurück.
+  Zwei Fächer mit demselben Ordner-Teil („A/B“ und „A-B“) lehnen Umbenennen (Fach-Fenster und
+  Trenner in der Liste, `_wp_rename_blocked`) und „Neues Fach“ ab (`wardrobe_groups.folder_taken()`);
+  `_wp_sync` legt dafür kein zweites Fach an. Die stille Nummer gleichnamiger Trenner (`~2`) gehört nicht zum Fachnamen
+  (`wardrobe_places.bare()`); ein Fach, das selbst auf „~Zahl“ endet, bekommt im Ordner „-Zahl“.
+  „Mit Update – alle“ klappt den Bereich nicht auf (er deckte die gefilterte Liste zu), nur „nur
+  Kleiderschrank“.
+- **Körper-IDs (`wardrobe_ids.py`, Datei `.profiles/Kleiderschrank/wardrobe_ids.json`):** je Körper die
+  Kleidung, die dazugehört, und ihr gemerktes An/Aus. Körperwechsel speichert den alten Stand und holt den
+  neuen; fremde Kleidung ist versteckt. Rechtsklick → Kleiderschrank → „Gehört zu Körper …“; „?“-Kleidung
+  fragt einmal das Fenster `dialogs/wardrobe_ids_dialog.py`.
+- **ACU-Presets:** keine eigene Leiste im Haupt-Profil-Modus; Frage „Als ACU-Preset installieren?“ nur bei
+  Paketen mit Preset **und** anderem Inhalt; Downloads-Rechtsklick „Als ACU-Preset installieren“.
+- **Umstieg:** Beim ersten Start mit getrennten Profilen schaltet sich das Haupt-Profil von selbst an und
+  das Profil „Kleiderschrank“ wird angelegt (mit Sicherung). Was in Default an ist, geht danach ins Spiel.
+
 ## 7. modlist.txt
 
 ### Format (v2)
@@ -2133,6 +2205,9 @@ Auswahldialog (`backup_dialog.py`) und Neuladen bleiben im MainWindow (`_mainwin
 | `profiles/Default/shared_mods.json` | Mods aus Default für andere Profile (6c) |
 | `profiles/Default/mod_owners.json` | Profile trennen: welche Mod welchem Profil gehört (6d) |
 | `profiles/Default/wardrobe.json` | Kleiderschrank: Trenner, Gruppen, Kleidung, Wahl von Hand, Körper je Profil, Zusätze (6g; Zurückspielen allein macht einen Abgleich nicht rückgängig, siehe 6g „Zurück“) |
+| `profiles/Default/main_profile.json` (bzw. ruhend `.off`), `profiles/Default/body_memory.json` | Haupt-Profil: Profile „Im Spiel“, An/Aus je Körper (6l) |
+| `profiles/Kleiderschrank/wardrobe_ids.json`, `…/wardrobe_places.json` | Körper-IDs und Fächer der Kleidung (6l) |
+| `profiles/profiles_order.json` | Reihenfolge der Profil-Leiste – bestimmt mit Haupt-Profil, welches Profil gewinnt (6l) |
 | `profiles/<Profil>/translations_resting.json` | Übersetzungen, die mit ihrer Haupt-Mod angehen (jede einer ausgeschalteten Haupt-Mod, 6i) |
 | `profiles/<Profil>/game_settings/<Datei>` | Kopie der Spiel-Einstellungen des Profils („Lokale INIs", Abschnitt 7c) |
 | `categories.json` | Kategorien der Instanz |
@@ -2145,7 +2220,7 @@ Nicht enthalten: Mod-Dateien, Downloads, `.anvil.ini` (Pfade), `.crash_help/` (C
 `nexus_categories.json`, `nexus_requirements.json`, `framework_cache.json`, `framework_updates.json`, `game_patch.json` – die Sanduhr selbst steht in der `meta.ini` und ist damit gesichert), die echten Spiel-INIs im Dokumente-Ordner des Spiels
 (`gameDocumentsDirectory()`, z. B. „My Games" im Prefix — nur die Kopien in den Profilen), die
 BG3-eigenen Dateien (`bg3_modstate.json`, `bg3_separators.json`, `.data_overrides`) und
-`profiles_order.json`.
+das errechnete Haupt-Profil `.haupt/` (wird nach dem Zurückspielen neu gebaut).
 
 ### Wiederherstellen
 1. Erst wird die ganze ZIP gelesen — jede JSON-Datei, die geschrieben würde, muss gültig sein und den
@@ -2730,13 +2805,14 @@ Log (CollapsibleSectionBar) · Statusleiste
   (über `anvil.dialogs.mod_detail_dialog`), baut einen Reiter erst, wenn er sichtbar
   wird, und folgt der Auswahl (120 ms entprellt). Daten liefert
   `_mod_detail_args(ordner)` — dieselbe Funktion wie für den Dialog. Trenner und BG3
-  zeigen nichts. Seit 30.11.2026 nur **vier Reiter** (`_TABS`): Übersicht,
+  zeigen nichts. Seit 30.11.2026 nur wenige Reiter (`_TABS`): Übersicht,
+  CET-Codes (seit 21.12.2026 eigener Reiter, nur Cyberpunk und nur, wenn die Mod welche hat),
   Dateien, Voraussetzungen, Konflikte. Kategorien, Textdateien, INI, Bilder, ESPs und der
   Preset-Reiter gibt es nur noch im Detail-Dialog (Doppelklick).
-  - **Übersicht** (`_build_overview`): bei Cyberpunk oben die **CET-Codes** aus den `.txt`
+  - **CET-Codes** (`_build_cet`, `_has_cet` liest die Textdateien einmal je Mod): die Codes aus den `.txt`
     der Mod (`core/cet_codes.py`: `Game.…(…)`, bloße `Items.x` werden zu
     `Game.AddToInventory("Items.x", 1)`; höchstens 300, Dateien bis 1 MB) mit „Kopieren“ je
-    Zeile und „Ganze Textdatei zeigen“ (`widgets/mod_details_cet.py`), darunter die Nexus-Infos.
+    Zeile und „Ganze Textdatei zeigen“ (`widgets/mod_details_cet.py`). Die Übersicht zeigt die Nexus-Infos.
   - **Voraussetzungen**: `_build_presets_tab` für jede Mod mit Nexus-ID (GraphQL, ohne
     API-Kontingent). Der Lade-Faden hängt nicht an der Seite, sondern bis zu seinem Ende in
     `_LAUFEND` — der Kasten räumt die Seite bei jedem Mod-Wechsel weg. Läuft für dieselbe Mod
@@ -3029,8 +3105,8 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
 2. **NIEMALS** die Ordnerstruktur in `.mods/` verändern (Flatten nur für den obersten Wrapper-Ordner des Archivs, NICHT für Game-Verzeichnisse wie archive/, bin/, r6/). Gilt für **bestehende** Mod-Ordner; wie ein Mod beim Installieren erst zusammengebaut wird, regelt Abschnitt 5 (Groß-/Kleinschreibung)
 3. **NIEMALS** Frameworks in `.mods/` oder modlist.txt ablegen
 4. **NIEMALS** modlist.txt ändern ohne auch active_mods.json zu aktualisieren (bei Rename/Delete)
-5. **NIEMALS** eine Reihenfolge an `mod_list_io` vorbei lesen oder schreiben. Jedes Profil hat seine eigene `<Profil>/modlist.txt` (`read_profile_modlist` / `write_profile_modlist`, für Rename/Delete `rename_mod_globally` / `remove_mod_globally`, die jede Liste anfassen). `.profiles/modlist.txt` ist nur die Reihenfolge von Default für ältere Versionen — sie wird mitgeschrieben, gelesen vor der Umstellung, für ein Profil ohne eigene Datei, beim Laden zum Vergleich mit Default (`shared_changed_elsewhere()`, eine ältere Version kann sie geändert haben, 7d), von `_each_modlist()` (Rename/Delete) und in `backup_io` (Sicherung, Wiederherstellen ohne Profil Default, Nachlesen nach dem Schreiben). Eine alte `<Profil>/modlist.txt` aus Versionen vor der gemeinsamen Liste wird nie gelesen
-6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: `mod_deployer.py` samt Unterpaket `anvil/core/_mod_deployer/` (`deploy.py`, `purge.py`, `load_order.py`, `paths.py`), `GamePanel.silent_deploy`/`silent_purge` (`anvil/widgets/_game_panel/deploy.py`), GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, `originals.py` (Merkzettel), und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen.
+5. **NIEMALS** eine Reihenfolge an `mod_list_io` vorbei lesen oder schreiben. Jedes Profil hat seine eigene `<Profil>/modlist.txt` (`read_profile_modlist` / `write_profile_modlist`, für Rename/Delete `rename_mod_globally` / `remove_mod_globally`, die jede Liste anfassen). `.profiles/modlist.txt` ist nur die Reihenfolge von Default für ältere Versionen — sie wird mitgeschrieben, gelesen vor der Umstellung, für ein Profil ohne eigene Datei, beim Laden zum Vergleich mit Default (`shared_changed_elsewhere()`, eine ältere Version kann sie geändert haben, 7d), von `_each_modlist()` (Rename/Delete) und in `backup_io` (Sicherung, Wiederherstellen ohne Profil Default, Nachlesen nach dem Schreiben). Eine alte `<Profil>/modlist.txt` aus Versionen vor der gemeinsamen Liste wird nie gelesen. Einzige Ausnahme fürs Schreiben ohne Profil-Logik: das errechnete Haupt-Profil `.haupt/` über `write_plain_modlist()` (6l)
+6. **NIEMALS** den Deploy-Mechanismus (Symlinks, Kopien, Manifest, Purge, Frameworks) ändern ohne ausdrückliche Zustimmung von Marc. Das schließt ein: `mod_deployer.py` samt Unterpaket `anvil/core/_mod_deployer/` (`deploy.py`, `purge.py`, `load_order.py`, `paths.py`), `GamePanel.silent_deploy`/`silent_purge` (`anvil/widgets/_game_panel/deploy.py`), GameCopyDeployPaths, GameDirectInstallMods, install_framework(), die Purge-Logik, `originals.py` (Merkzettel), und alles was bestimmt wie Dateien ins Game-Verzeichnis gelangen. Das Haupt-Profil (6l) ändert daran nichts: es leitet nur den Profilnamen um (`main_profile_name()` → `../.haupt`), den der Deployer wie jeden Profilnamen liest.
 7. **NIEMALS** die Mod-Ordnerstruktur durch Flatten zerstören
 8. **NIEMALS** einen Eintrag, der nur aus der ANZEIGE genommen wird (alte Framework-Ordner in `.mods/`, Presets, bei getrennten Profilen die Mods und Trenner der anderen Profile), beim Umsortieren seine Position in der modlist.txt verlieren lassen. Ohne Trennung: `merge_hidden_order()` — Ausgeblendetes hängt am vorherigen sichtbaren Nachbarn. Mit Trennung: `apply_visible_move()` — nur das Gezogene bewegt sich, alles Unsichtbare bleibt stehen (6d). Aus Default Geteiltes ist nicht ausgeblendet, es steht gedämpft in der Liste (6c)
 9. **NIEMALS** Code ändern ohne vorher MO2-Referenz zu lesen (`/home/mob/Projekte/Fremd-Mod Manager/mo2-referenz/src/`)
@@ -3052,6 +3128,7 @@ Es gibt nur noch moderne Designs. Alle vier kommen aus **einem** Token-Template
 4f. **Gleichnamige Trenner** — Die Referenz lehnt einen zweiten Trenner mit gleichem Namen ab. Anvil legt ihn mit
    stiller Nummer im Ordnernamen an (`deaktiviert~2_subseparator`) und zeigt sie nie (siehe 8) – Marc will je
    Bereich einen Unter-Trenner „deaktiviert“. In der modlist.txt steht der Ordnername samt Nummer.
+4g. **Haupt-Profil (6l, nur Cyberpunk mit getrennten Profilen)** — In der Referenz rollt das Spiel genau die `modlist.txt` des gewählten Profils aus (`profile.cpp` `getModlistFileName()`). Anvil fasst mehrere fürs Spiel aktivierte Profile zu einer errechneten Liste `.haupt/` zusammen (Default zuerst, dann nach der Profil-Leiste); ein Trennername darf darin mehrfach stehen (je Profil ein Block).
 5. **Deploy nur während des Spiels** — Nach dem Spiel räumt Anvil wieder ab; mit „Mods nach
    Spielende liegen lassen“ bleiben Symlinks und Kopien bis zum nächsten Abräumen (kein VFS, das
    beendet wird).
@@ -3566,7 +3643,7 @@ einzelne Funktion so lang ist (`_mod_deployer/deploy.py`: `deploy()` — geschü
 
 | Original-Modul | Unterpaket | Teile |
 |---|---|---|
-| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), game_patch + game_patch_logs (Spiel-Patches, Sanduhr, 6k), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), crash_scripts (Glocke „kein Mod-Skript läuft“, 6f), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), body_buttons (Körper-Knöpfe über der Suche, 6h), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
+| `anvil/mainwindow.py` | `anvil/_mainwindow/` | layout (Kästen), layout_classic (gewohnt), layout_switch (Neustart-Hinweis), menus (☰/? und Aktionen), menus_classic (Menüleiste), view_state, instances, profiles, modlist, mod_actions, mod_context_menu, separators, groups, categories, presets, shared (Mods aus Default), owners (Profile trennen), multi_profile (Mod in mehreren Profilen), coupling (Default koppeln), frameworks, framework_menu, install, import_export, backup, storage, storage_missing (Ordner fehlt: Fenster), search (Suche mit Auswahl, Trefferbox, Sprung), folders, tools, conflicts, game_start, nexus, nexus_query, updates (Mod-Updates), updates_batch (Alle Updates holen), fw_updates (Framework-Updates), game_patch + game_patch_logs (Spiel-Patches, Sanduhr, 6k), crash_help (Crash-Helper), crash_order (Reihenfolge-Check), crash_scripts (Glocke „kein Mod-Skript läuft“, 6f), wardrobe (Kleiderschrank: Bereich, Menüs, Prüfung), wardrobe_sync (Kleiderschrank: Abgleich, hineinlegen, herausnehmen), wardrobe_groups (Kleiderschrank: feste Fächer, einsortieren, umbenennen), wardrobe_install (Kleiderschrank: neue Kleidung beim Installieren), wardrobe_addons (Kleiderschrank: Zusätze an ihrer Haupt-Mod), move_menu (Rechtsklick „In Profil verschieben“ mit Trenner-Wahl), marker_menu (eigene Markierungen), main_profile (Haupt-Profil: Schalter „Im Spiel“, Ansicht, Neuaufbau, 6l), body_sleep (nur ein Körper sichtbar, 6l), wardrobe_profile (Profil Kleiderschrank: Fächer als Trenner, Knöpfe, 6l), wardrobe_ids (Körper-IDs, 6l), wardrobe_pane_main (Kleiderschrank-Bereich im Haupt-Profil, 6l), translations (Übersetzungs-Mods, 6i), translation_follow (Übersetzung folgt ihrer Haupt-Mod, 6i), body_choice (Körper wählen, Sperre der Körper-Familien), body_buttons (Körper-Knöpfe über der Suche, 6h), collections + collection_install (Nexus-Collections), mod_picture (Nexus-Vorschaubild), notifications, bg3, helpers |
 | `anvil/widgets/game_panel.py` | `anvil/widgets/_game_panel/` | tabs (Reiter, zwei Anordnungen), deploy, launch, proton_shims, redmod, watcher, executables, plugins, data_tabs, downloads, download_actions, items, helpers |
 | `anvil/widgets/mod_list.py` | `anvil/widgets/_mod_list/` | sections, columns, extras (Frameworks/Presets), wardrobe (Kleiderschrank) + wardrobe_filter, tree, proxy, drop_target (Rahmen um den Ziel-Trenner beim Ziehen), delegates, scrollbar, slide_dock, filter_hint (Leiste „Liste gefiltert“), common |
 | `anvil/models/mod_list_model.py` | `anvil/models/_mod_list_model/` | drag_drop, rows, constants |
